@@ -57,6 +57,4 @@ dependencies {
     testImplementation libs.coroutines.test
     testImplementation libs.assertj.core
     testImplementation libs.junit
-    androidTestImplementation libs.androidx.test.ext.junit
-    androidTestImplementation libs.espresso.core
 }

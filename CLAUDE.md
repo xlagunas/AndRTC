@@ -16,7 +16,7 @@ Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Only its permission logic has unit tests. |
 | `push` | Firebase push token registration. |
 | `signaling` | Socket.IO signaling client used by the conference. |
-| `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend` and JSON fixtures, `MainDispatcherRule`. Re-exports `test-utils-jvm`. |
+| `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend` and JSON fixtures. Re-exports `test-utils-jvm`. |
 | `test-utils-jvm` | Pure-JVM shared test code (`StateRecorder`, `FakeBackend`, `RouteTable`, fixtures), re-exported by `test-utils`. |
 | `e2e-backend` | JVM fake backend (built on `test-utils-jvm` routing (`RouteTable`) and fixtures) that the Maestro E2E flows talk to. |
 
@@ -169,8 +169,12 @@ Every PR that adds or changes behaviour follows these rules:
   tests needing Android classes or Room.
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, trampoline `RxSchedulers`, the `LiveData` executor and a `testScope`
-  for `@ApplicationScope`. `MainDispatcherRule` remains for existing tests. Use Turbine
+  for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine
   (`libs.turbine`) for `Flow`/`StateFlow` and `recordStates(...)` for `LiveData`.
+  `StateRecorder` is `AutoCloseable`: `close()` detaches it from its source, so close the
+  recorders you create (the core harnesses do it in their own `close()`).
+- Never assert "nothing happened" right after an action: wait for the work to finish first
+  (e.g. `awaitHttpIdle()` in `UserCoreHarness` before asserting no navigation).
 - Test names follow `givenX_whenY_thenZ`.
 - Kotlin classes are final. Annotate a class with `@OpenForTesting` (from `core`) to make
   it mockable in debug builds through the `kotlin-allopen` plugin, instead of adding `open`.
@@ -212,7 +216,7 @@ Every PR that adds or changes behaviour follows these rules:
 - `android.nonTransitiveRClass=false`: modules rely on transitive `R` classes. Do not
   flip it without refactoring the `R` imports.
 - `app/build.gradle` excludes `com.google.protobuf:protobuf-lite` everywhere to avoid a
-  Firebase Performance crash in instrumentation tests. Keep that exclusion.
+  Firebase Performance crash seen in past instrumentation tests (none remain). Keep that exclusion.
 - The `development` flavor `ENDPOINT` is a LAN IP (`core/build.gradle`); it is not reachable
   from CI or emulators outside that network.
 - Dependency and plugin versions live only in the version catalog `gradle/libs.versions.toml`.

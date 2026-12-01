@@ -7,6 +7,7 @@ import cat.xlagunas.core.persistence.db.UserEntity
 import io.reactivex.Completable
 import io.reactivex.schedulers.Schedulers
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +27,11 @@ class ApplicationComponentScopeTest {
                 .build()
     }
 
+    @After
+    fun tearDown() {
+        component.vivDabase().close()
+    }
+
     @Test
     fun givenComponent_whenDatabaseRequestedTwice_thenSameInstance() {
         assertThat(component.vivDabase()).isSameAs(component.vivDabase())
@@ -39,18 +45,23 @@ class ApplicationComponentScopeTest {
     @Test
     fun givenDaoFromComponent_whenInsertingThroughAnotherInjection_thenObserverSeesIt() {
         val subscriber = component.vivDabase().friendDao().getUserFriends(USER_ID).test()
-        subscriber.awaitCount(1)
+        try {
+            subscriber.awaitCount(1)
+            assertThat(subscriber.valueCount()).isGreaterThanOrEqualTo(1)
 
-        Completable.fromAction {
-            component.vivDabase().userDao().insert(user())
-            component.friendDao().insert(friend())
+            Completable.fromAction {
+                component.vivDabase().userDao().insert(user())
+                component.friendDao().insert(friend())
+            }
+                .subscribeOn(Schedulers.io())
+                .blockingAwait()
+
+            subscriber.awaitCount(2)
+            assertThat(subscriber.valueCount()).isGreaterThanOrEqualTo(2)
+            assertThat(subscriber.values().last().map { it.friendId }).contains(FRIEND_ID)
+        } finally {
+            subscriber.dispose()
         }
-            .subscribeOn(Schedulers.io())
-            .blockingAwait()
-
-        subscriber.awaitCount(2)
-        assertThat(subscriber.values().last().map { it.friendId }).contains(FRIEND_ID)
-        subscriber.dispose()
     }
 
     private fun user() =

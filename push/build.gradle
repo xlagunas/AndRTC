@@ -7,8 +7,6 @@ android {
 
     defaultConfig {
         minSdk = 24
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -60,6 +58,4 @@ dependencies {
 
     testImplementation project(':test-utils')
     testImplementation libs.junit
-    androidTestImplementation libs.androidx.test.runner
-    androidTestImplementation libs.espresso.core
 }

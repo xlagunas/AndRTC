@@ -8,11 +8,7 @@ appId: cat.xlagunas.viv.e2e.dev
     env:
       BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
       SCENARIO: register
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: search
-    timeout: 20000
+- runFlow: ../subflows/launch_app.yaml
 - tapOn:
     id: action_profile
 - tapOn:

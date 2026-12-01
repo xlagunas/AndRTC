@@ -1,0 +1,15 @@
+appId: cat.xlagunas.viv.e2e.dev
+---
+# Launches the app and waits for the contacts screen.
+# Retried because of an emulator race: right after clearState, Android may still be removing the
+# previous task, and when that removal times out it kills the app's newly started process
+# ("Destroy timeout of remove-task" in logcat), leaving a blank window. By the retry the old task
+# is gone. Only the launch is retried; the flow's own steps and assertions are not.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: search
+          timeout: 20000
