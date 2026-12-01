@@ -1,9 +1,8 @@
 package cat.xlagunas.call
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
-import cat.xlagunas.test.utils.MainDispatcherRule
+import cat.xlagunas.test.utils.CoreTestRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -22,14 +21,11 @@ class CallViewModelTest {
     private val navigator = mock(Navigator::class.java)
 
     @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule()
-
-    @get:Rule
-    val mainDispatcherRule = MainDispatcherRule()
+    val rule = CoreTestRule()
 
     @Test
     fun whenCreateCall_thenStartCallWithCreatedRoom() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             val viewModel = givenViewModel(FakeCallRepository { Call("theRoomId") })
 
             val states = observeStates(viewModel)
@@ -42,7 +38,7 @@ class CallViewModelTest {
 
     @Test
     fun givenCreateCallFails_whenCreateCall_thenErrorAndNoNavigation() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             val viewModel = givenViewModel(FakeCallRepository { throw IOException("No connection") })
             val states = observeStates(viewModel)
 
@@ -54,7 +50,7 @@ class CallViewModelTest {
 
     @Test
     fun givenStartCallFails_whenCreateCall_thenStartedWithoutRetry() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             val repository = FakeCallRepository { Call("theRoomId") }
             doThrow(IllegalStateException("No activity")).`when`(navigator).startCall("theRoomId")
             val viewModel = givenViewModel(repository)
@@ -69,7 +65,7 @@ class CallViewModelTest {
 
     @Test
     fun givenCreateCallFailed_whenRetrySucceeds_thenStartCall() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             var calls = 0
             val viewModel =
                 givenViewModel(
@@ -88,7 +84,7 @@ class CallViewModelTest {
 
     @Test
     fun givenCallBeingCreated_whenCreateCallAgain_thenSingleRequest() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             val pendingCall = CompletableDeferred<Call>()
             val repository = FakeCallRepository { pendingCall.await() }
             val viewModel = givenViewModel(repository)
@@ -101,7 +97,7 @@ class CallViewModelTest {
 
     @Test
     fun givenViewModelClearedWhileCreatingCall_whenCallCreated_thenStillStartCall() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             val pendingCall = CompletableDeferred<Call>()
             val viewModel = givenViewModel(FakeCallRepository { pendingCall.await() })
 
@@ -115,7 +111,7 @@ class CallViewModelTest {
 
     @Test
     fun whenCreateCall_thenRequestedContactsPassedToRepository() =
-        runTest(mainDispatcherRule.testDispatcher) {
+        runTest(rule.testDispatcher) {
             val repository = FakeCallRepository { Call("theRoomId") }
             val viewModel = givenViewModel(repository)
 
@@ -130,7 +126,7 @@ class CallViewModelTest {
         return states
     }
 
-    private fun givenViewModel(repository: CallRepository) = CallViewModel(repository, navigator, mainDispatcherRule.testDispatcher)
+    private fun givenViewModel(repository: CallRepository) = CallViewModel(repository, navigator, rule.testDispatcher)
 
     private class FakeCallRepository(private val onCreateCall: suspend () -> Call) : CallRepository {
         val requestedContacts = mutableListOf<List<Long>>()
