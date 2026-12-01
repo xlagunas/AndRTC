@@ -16,6 +16,7 @@ import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.MessageType
 import com.google.gson.Gson
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -54,6 +55,13 @@ class CallMessageProcessorTest {
         processor.processMessage(callMessage())
 
         assertThat(shadowOf(notificationManager).allNotifications).isEmpty()
+    }
+
+    @Test
+    fun givenCallMessage_whenProcessed_thenWorkRunsInInjectedScope() {
+        processor.processMessage(callMessage())
+
+        assertThat(scope.coroutineContext.job.children.toList()).hasSize(1)
     }
 
     @Test
