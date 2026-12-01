@@ -5,6 +5,7 @@ import cat.xlagunas.core.scheduler.RxSchedulers
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,6 +44,7 @@ class CoreTestRule(
                     try {
                         base.evaluate()
                     } finally {
+                        testScope.cancel()
                         Dispatchers.resetMain()
                     }
                 }
