@@ -7,7 +7,6 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotIn
 import assertk.assertions.isTrue
 import assertk.assertions.single
@@ -247,7 +246,6 @@ class LoginCoreTest {
         val message =
             assertThat(states).single().isInstanceOf(InvalidLoginState::class)
                 .transform { it.errorMessage }
-        message.isNotEmpty()
         message.given { assertThat(it.isNotBlank()).isTrue() }
         message.isNotIn("Authentication error", "User already registered", "Something went wrong")
     }

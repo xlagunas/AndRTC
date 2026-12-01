@@ -12,7 +12,6 @@ android {
 
     defaultConfig {
         minSdk = 24
-
     }
 
     buildTypes {
@@ -89,5 +88,4 @@ dependencies {
     testImplementation libs.assertj.core
     testImplementation libs.androidx.arch.core.testing
     testImplementation libs.androidx.room.testing
-
 }

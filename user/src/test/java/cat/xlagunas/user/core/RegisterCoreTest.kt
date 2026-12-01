@@ -73,7 +73,7 @@ class RegisterCoreTest {
         backend.respondTo("PUT", "/user/", httpError(409))
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-            .prop(RegistrationError::message).isNotNull().contains("409")
+            .prop(RegistrationError::message).isNotNull().contains("409") // Pins current behaviour, see #164
         assertNoNavigation()
     }
 
@@ -82,7 +82,7 @@ class RegisterCoreTest {
         backend.respondTo("PUT", "/user/", httpError(403))
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-            .prop(RegistrationError::message).isNotNull().contains("403")
+            .prop(RegistrationError::message).isNotNull().contains("403") // Pins current behaviour, see #164
         assertNoNavigation()
     }
 
@@ -91,7 +91,7 @@ class RegisterCoreTest {
         backend.respondTo("PUT", "/user/", httpError(500))
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-            .prop(RegistrationError::message).isNotNull().contains("500")
+            .prop(RegistrationError::message).isNotNull().contains("500") // Pins current behaviour, see #164
         assertNoNavigation()
     }
 
