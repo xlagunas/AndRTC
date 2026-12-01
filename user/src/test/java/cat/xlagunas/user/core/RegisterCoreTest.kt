@@ -16,10 +16,8 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
-import cat.xlagunas.test.utils.recordStates
 import cat.xlagunas.user.User
 import cat.xlagunas.user.register.RegistrationError
-import cat.xlagunas.user.register.RegistrationState
 import cat.xlagunas.user.register.Success
 import org.junit.After
 import org.junit.Before
@@ -76,7 +74,7 @@ class RegisterCoreTest {
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
             .prop(RegistrationError::message).isNotNull().contains("409")
-        assertThat(harness.navigator.calls.values).isEmpty()
+        assertNoNavigation()
     }
 
     @Test
@@ -85,7 +83,7 @@ class RegisterCoreTest {
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
             .prop(RegistrationError::message).isNotNull().contains("403")
-        assertThat(harness.navigator.calls.values).isEmpty()
+        assertNoNavigation()
     }
 
     @Test
@@ -94,7 +92,7 @@ class RegisterCoreTest {
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
             .prop(RegistrationError::message).isNotNull().contains("500")
-        assertThat(harness.navigator.calls.values).isEmpty()
+        assertNoNavigation()
     }
 
     @Test
@@ -102,13 +100,18 @@ class RegisterCoreTest {
         backend.respondTo("PUT", "/user/", disconnect())
 
         assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-        assertThat(harness.navigator.calls.values).isEmpty()
+        assertNoNavigation()
     }
 
     private fun register() =
         harness.registerViewModel().let { viewModel ->
-            recordStates<RegistrationState>(viewModel.onRegistration).also {
+            harness.record(viewModel.onRegistration).also {
                 viewModel.register(User("anna", "Anna", "Puig", "anna@example.com", "https://example.com/anna.png", "secret"))
             }
         }
+
+    private fun assertNoNavigation() {
+        harness.awaitHttpIdle()
+        assertThat(harness.navigator.calls.values).isEmpty()
+    }
 }

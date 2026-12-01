@@ -7,6 +7,8 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotEmpty
+import assertk.assertions.isNotIn
 import assertk.assertions.isTrue
 import assertk.assertions.single
 import cat.xlagunas.test.utils.CoreTestRule
@@ -17,7 +19,6 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
-import cat.xlagunas.test.utils.recordStates
 import cat.xlagunas.user.login.InvalidLoginState
 import cat.xlagunas.user.login.LoginState
 import cat.xlagunas.user.login.SuccessLoginState
@@ -113,18 +114,18 @@ class LoginCoreTest {
     }
 
     @Test
-    fun givenServerError_whenLogin_thenErrorAndNoNavigation() {
+    fun givenServerError_whenLogin_thenRawErrorMessageAndNoNavigation() {
         backend.respondTo("POST", "/auth/", httpError(500))
 
-        assertThat(login().awaitCount(1)).single().isInstanceOf(InvalidLoginState::class)
+        assertRawErrorMessage(login().awaitCount(1))
         assertNoNavigation()
     }
 
     @Test
-    fun givenDisconnect_whenLogin_thenErrorAndNoNavigation() {
+    fun givenDisconnect_whenLogin_thenRawErrorMessageAndNoNavigation() {
         backend.respondTo("POST", "/auth/", disconnect())
 
-        assertThat(login().awaitCount(1)).single().isInstanceOf(InvalidLoginState::class)
+        assertRawErrorMessage(login().awaitCount(1))
         assertNoNavigation()
     }
 
@@ -226,7 +227,7 @@ class LoginCoreTest {
 
     private fun login() =
         harness.loginViewModel().let { viewModel ->
-            recordStates<LoginState>(viewModel.onLoginStateChange()).also { viewModel.login("anna", "secret") }
+            harness.record(viewModel.onLoginStateChange()).also { viewModel.login("anna", "secret") }
         }
 
     private fun givenUserFetchFailsWith(response: FakeResponse) {
@@ -241,7 +242,18 @@ class LoginCoreTest {
         assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
     }
 
+    // Pins current behaviour, see #164 (the raw technical text reaches the user)
+    private fun assertRawErrorMessage(states: List<LoginState>) {
+        val message =
+            assertThat(states).single().isInstanceOf(InvalidLoginState::class)
+                .transform { it.errorMessage }
+        message.isNotEmpty()
+        message.given { assertThat(it.isNotBlank()).isTrue() }
+        message.isNotIn("Authentication error", "User already registered", "Something went wrong")
+    }
+
     private fun assertNoNavigation() {
+        harness.awaitHttpIdle()
         assertThat(harness.navigator.calls.values).hasSize(0)
     }
 }
