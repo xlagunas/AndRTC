@@ -217,8 +217,8 @@ attached.
 
 ## Shared test code
 
-`test-utils` becomes the shared home for both JVM tests and instrumentation tests
-(`testImplementation` and `androidTestImplementation`). It holds:
+`test-utils` becomes the shared home for JVM and Robolectric tests
+(`testImplementation` only; no instrumentation tests remain, see #146). It holds:
 - `FakeBackend`: path-based routing with `respondTo(method, pathRegex, FakeResponse)`,
   `awaitRequest()` / `requests` returning `ReceivedRequest`. MockWebServer is an
   `implementation` detail: tests never import it, so the engine can become Ktor's
@@ -352,11 +352,11 @@ keeps showing the trend.
   `MigrationTestHelper` test should land together with that migration; out of scope here.
 - **Dead code:** `AuthenticationRepository.refreshToken()` and
   `PushTokenPresenter.registerToken()` have no callers.
-- **Broken instrumentation runner config.** `call`, `contact`, `core` and `user` set
+- **Broken instrumentation runner config (resolved by #146: removed).** `call`, `contact`, `core` and `user` set
   `testInstrumentationRunner` to a non-existent class
   (`cat.xlagunas.viv.commons.cat.xlagunas.core.di.MockTestRunner`). Harmless today
   (no `androidTest` there) but should be fixed or removed.
-- **Inconsistent test dependencies.** `conference` uses `kotlin-test-junit` with
+- **Inconsistent test dependencies (resolved by #146: `conference` uses `libs.junit`, unused `androidTest` dependencies removed; `MainDispatcherRule` replaced by `CoreTestRule`).** `conference` uses `kotlin-test-junit` with
   `junit` commented out; `contact` declares `androidTest` dependencies with no tests.
 - **CLAUDE.md is outdated**: says `conference` has no tests and RxJava is used
   throughout, while `call`/`signaling` already use coroutines. Update the testing
