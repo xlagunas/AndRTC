@@ -8,11 +8,7 @@ appId: cat.xlagunas.viv.e2e.dev
     env:
       BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
       SCENARIO: logged_in_contacts
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: search
-    timeout: 20000
+- runFlow: ../subflows/launch_app.yaml
 # Contacts are stored per user (foreign key to the user row), so the journey starts logged in.
 - tapOn:
     id: action_profile

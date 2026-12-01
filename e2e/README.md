@@ -25,7 +25,11 @@ maestro test e2e/
 
 Each flow selects its own scenario (`scripts/select_scenario.js`) and runs `clearState`.
 Template for new flows, in this order: `clearState` (kills the previous app process), then the
-`runScript` scenario selection (scenario hardcoded in the flow's `env`), then `launchApp`.
+`runScript` scenario selection (scenario hardcoded in the flow's `env`), then
+`runFlow: ../subflows/launch_app.yaml`. That sub-flow launches the app and waits for the contacts
+screen, retrying the launch because the emulator can kill a process started right after
+`clearState` (see the comment in the sub-flow). Sub-flows live outside `flows/`, so they never run
+as tests on their own.
 No fixed sleeps: use `assertVisible` / `extendedWaitUntil`.
 
 ## Backend control endpoints
