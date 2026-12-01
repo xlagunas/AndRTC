@@ -13,7 +13,6 @@ android {
     defaultConfig {
         minSdk = 24
 
-        testInstrumentationRunner = "cat.xlagunas.viv.commons.cat.xlagunas.core.di.MockTestRunner"
     }
 
     buildTypes {
@@ -91,6 +90,4 @@ dependencies {
     testImplementation libs.androidx.arch.core.testing
     testImplementation libs.androidx.room.testing
 
-    androidTestImplementation libs.androidx.test.runner
-    androidTestImplementation libs.espresso.core
 }
