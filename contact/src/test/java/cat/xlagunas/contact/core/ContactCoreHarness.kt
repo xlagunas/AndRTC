@@ -24,6 +24,8 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /**
  * The contact feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
@@ -64,7 +66,7 @@ class ContactCoreHarness(
     private val remote = RemoteContactDataSource(retrofit.create(ContactsApi::class.java), converter)
     private val local = LocalContactDataSource(database.friendDao(), dataStore, converter)
     private val cache = ContactCacheImpl(sharedPreferences, time)
-    private val repository = ContactRepositoryImpl(local, remote, cache, rule.rxSchedulers)
+    private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
     fun contactViewModel() = ContactViewModel(repository, dataStore, navigator)
 
@@ -92,7 +94,7 @@ class ContactCoreHarness(
         database.friendDao().insert(friends.toList())
     }
 
-    fun storedFriends(userId: Long): List<FriendEntity> = database.friendDao().getUserFriends(userId).blockingFirst()
+    fun storedFriends(userId: Long): List<FriendEntity> = runBlocking { database.friendDao().observeUserFriends(userId).first() }
 
     fun givenValidCache() = givenCacheTimestamp(time.now)
 

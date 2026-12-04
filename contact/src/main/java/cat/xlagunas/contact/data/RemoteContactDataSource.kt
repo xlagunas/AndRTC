@@ -3,9 +3,8 @@ package cat.xlagunas.contact.data
 import cat.xlagunas.contact.domain.ContactDataSource
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.OpenForTesting
-import io.reactivex.Completable
-import io.reactivex.Flowable
-import io.reactivex.Single
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 @OpenForTesting
@@ -15,33 +14,25 @@ class RemoteContactDataSource
         private val contactsApi: ContactsApi,
         private val friendConverter: FriendConverter,
     ) : ContactDataSource {
-        override fun searchContacts(searchTerm: String): Single<List<Friend>> {
-            return contactsApi.searchContact(searchTerm)
-                .flattenAsFlowable { items -> items }
-                .map(friendConverter::toFriend)
-                .toList()
+        override suspend fun searchContacts(searchTerm: String): List<Friend> {
+            return contactsApi.searchContact(searchTerm).map(friendConverter::toFriend)
         }
 
-        override fun acceptContact(friend: Friend): Completable {
-            return contactsApi.acceptContact(friend.friendId)
+        override suspend fun acceptContact(friend: Friend) {
+            contactsApi.acceptContact(friend.friendId)
         }
 
-        override fun rejectContact(friend: Friend): Completable {
-            return contactsApi.rejectContact(friend.friendId)
+        override suspend fun rejectContact(friend: Friend) {
+            contactsApi.rejectContact(friend.friendId)
         }
 
-        override fun requestFriendship(friend: Friend): Completable {
-            return contactsApi.addContact(friend.friendId)
+        override suspend fun requestFriendship(friend: Friend) {
+            contactsApi.addContact(friend.friendId)
         }
 
-        override fun getContacts(): Flowable<List<Friend>> {
-            return getContactsAsSingle().toFlowable()
-        }
+        override fun getContacts(): Flow<List<Friend>> = flow { emit(fetchContacts()) }
 
-        fun getContactsAsSingle(): Single<List<Friend>> {
-            return contactsApi.listContacts()
-                .flattenAsFlowable { t -> t }
-                .map(friendConverter::toFriend)
-                .toList()
+        suspend fun fetchContacts(): List<Friend> {
+            return contactsApi.listContacts().map(friendConverter::toFriend)
         }
     }

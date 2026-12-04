@@ -75,8 +75,9 @@ class PushCoreHarness(
                 LocalContactDataSource(database.friendDao(), dataStore, FriendConverter()),
                 RemoteContactDataSource(retrofit.create(ContactsApi::class.java), FriendConverter()),
                 ContactCacheImpl(sharedPreferences, FixedTimeProvider),
-                rule.rxSchedulers,
+                rule.dispatchers,
             ),
+            rule.testScope,
         )
 
     private val callMessageProcessor: CallMessageProcessor

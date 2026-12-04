@@ -8,9 +8,8 @@ import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.FriendEntity
-import io.reactivex.Completable
-import io.reactivex.Flowable
-import io.reactivex.Single
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 @OpenForTesting
@@ -21,43 +20,37 @@ class LocalContactDataSource
         private val dataStore: AuthDataStore,
         private val friendConverter: FriendConverter,
     ) : ContactDataSource {
-        override fun requestFriendship(friend: Friend): Completable {
-            return updateRelationship(friend, REQUESTED)
-                .flatMapCompletable { Completable.fromAction { friendDao.insert(it) } }
+        override suspend fun requestFriendship(friend: Friend) {
+            friendDao.insert(updateRelationship(friend, REQUESTED))
         }
 
-        override fun searchContacts(searchTerm: String): Single<List<Friend>> {
+        override suspend fun searchContacts(searchTerm: String): List<Friend> {
             throw UnsupportedOperationException("So far we don't need to search locally")
         }
 
-        override fun getContacts(): Flowable<List<Friend>> {
-            return friendDao.getUserFriends(dataStore.getCurrentUserId())
+        override fun getContacts(): Flow<List<Friend>> {
+            return friendDao.observeUserFriends(dataStore.getCurrentUserId())
                 .map { friendConverter.toFriendList(it) }
         }
 
-        fun updateContacts(contactList: List<Friend>): Completable {
-            return Completable.fromAction {
-                val userId = dataStore.getCurrentUserId()
-                friendDao.overrideContacts(userId, contactList.map { friendConverter.toFriendEntity(it, userId) })
-            }
+        suspend fun updateContacts(contactList: List<Friend>) {
+            val userId = dataStore.getCurrentUserId()
+            friendDao.overrideContacts(userId, contactList.map { friendConverter.toFriendEntity(it, userId) })
         }
 
-        override fun acceptContact(friend: Friend): Completable {
-            return updateRelationship(friend, ACCEPTED)
-                .flatMapCompletable { Completable.fromAction { friendDao.insert(it) } }
+        override suspend fun acceptContact(friend: Friend) {
+            friendDao.insert(updateRelationship(friend, ACCEPTED))
         }
 
-        override fun rejectContact(friend: Friend): Completable {
-            return Single.just(friendConverter.toFriendEntity(friend, dataStore.getCurrentUserId()))
-                .flatMapCompletable { Completable.fromAction { friendDao.delete(it) } }
+        override suspend fun rejectContact(friend: Friend) {
+            friendDao.delete(friendConverter.toFriendEntity(friend, dataStore.getCurrentUserId()))
         }
 
         private fun updateRelationship(
             friend: Friend,
             relationship: Relationship,
-        ): Single<FriendEntity> {
+        ): FriendEntity {
             val updatedRelationship = friendConverter.updateRelationship(friend, relationship)
-            val friendEntity = friendConverter.toFriendEntity(updatedRelationship, dataStore.getCurrentUserId())
-            return Single.just(friendEntity)
+            return friendConverter.toFriendEntity(updatedRelationship, dataStore.getCurrentUserId())
         }
     }
