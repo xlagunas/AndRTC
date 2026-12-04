@@ -4,12 +4,14 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.single
 import cat.xlagunas.contact.data.ContactCacheImpl.Companion.MAX_VALID_CACHE_MILLIS
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.disconnect
@@ -31,6 +33,9 @@ class ContactListCoreTest {
 
     @get:Rule
     val backend = FakeBackend()
+
+    @get:Rule
+    val logs = LogRecorder()
 
     private lateinit var harness: ContactCoreHarness
 
@@ -246,6 +251,9 @@ class ContactListCoreTest {
         val states = recordStates(harness.contactViewModel().contacts)
 
         assertThat(states.awaitCount(1).single().isFailure).isTrue()
+        val error = logs.awaitError()
+        assertThat(error.message).isEqualTo("Error observing contacts")
+        assertThat(error.throwable).isNotNull()
     }
 
     @Test
