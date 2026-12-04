@@ -131,7 +131,8 @@ class ProfileCoreTest {
         viewModel.logout()
 
         assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
-        harness.awaitHttpIdle()
+        // Logout makes no HTTP call: its work runs inline on the unconfined test dispatchers and is
+        // complete when navigateToLogin() is recorded, so asserting "once" right away is safe.
         assertThat(harness.navigator.calls.values).hasSize(1)
     }
 

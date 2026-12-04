@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationCredentials
@@ -15,7 +14,6 @@ import retrofit2.HttpException
 import timber.log.Timber
 import javax.inject.Inject
 
-@OpenForTesting
 class LoginViewModel
     @Inject
     constructor(
