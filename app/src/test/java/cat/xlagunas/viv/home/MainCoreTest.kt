@@ -3,6 +3,7 @@ package cat.xlagunas.viv.home
 import android.app.Application
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.NavigationCall
@@ -75,6 +76,17 @@ class MainCoreTest {
         loggedIn.awaitValue { it }
 
         assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToLogin)
+    }
+
+    @Test
+    fun givenDatabaseClosed_whenNavigateToProfile_thenLoginShownAndErrorLogged() {
+        val viewModel = harness.mainViewModel()
+        harness.database.close()
+
+        viewModel.navigateToProfile()
+
+        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+        assertThat(logs.awaitError().message).isEqualTo("Error checking login status")
     }
 
     @Test

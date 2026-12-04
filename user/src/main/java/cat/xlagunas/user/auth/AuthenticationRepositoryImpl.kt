@@ -31,7 +31,7 @@ class AuthenticationRepositoryImpl
         }
 
         override fun isUserLoggedIn(): Flowable<Boolean> {
-            return userDao.getUserCount()
+            return Flowable.defer { userDao.getUserCount() }
                 .map { count -> count > 0 }
                 .observeOn(schedulers.mainThread)
                 .subscribeOn(schedulers.io)
