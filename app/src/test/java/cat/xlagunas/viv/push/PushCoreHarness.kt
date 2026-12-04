@@ -31,13 +31,16 @@ import cat.xlagunas.push.PushTokenPresenter
 import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakePushTokenProvider
-import cat.xlagunas.test.utils.awaitFirst
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.robolectric.Shadows.shadowOf
 import javax.inject.Provider
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Push routing and token rotation wired by hand with its production classes and the real processors. Only
@@ -122,7 +125,9 @@ class PushCoreHarness(
         dataStore.updateCurrentUserId(id)
     }
 
-    fun friendsOf(userId: Long = 3): List<String> = database.friendDao().getUserFriends(userId).awaitFirst().map { it.username }
+    fun friendsOf(userId: Long = 3): List<String> =
+        runBlocking { withTimeout(5.seconds) { database.friendDao().observeUserFriends(userId).first() } }
+            .map { it.username }
 
     fun givenCacheTimestamp(millis: Long) {
         sharedPreferences.edit { putLong(ContactCacheImpl.LAST_MODIFIED_DATE, millis) }

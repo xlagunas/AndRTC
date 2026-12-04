@@ -175,6 +175,7 @@ dependencies {
     testImplementation libs.mockito.core
     testImplementation libs.assertj.core
     testImplementation libs.assertk
+    testImplementation libs.turbine
     testImplementation libs.androidx.arch.core.testing
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
