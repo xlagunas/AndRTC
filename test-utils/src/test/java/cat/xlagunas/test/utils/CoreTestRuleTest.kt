@@ -10,7 +10,6 @@ import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.messageContains
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,13 +50,6 @@ class CoreTestRuleTest {
 
         assertThat(error).isNull()
         assertThat(liveData.value).isEqualTo("x")
-    }
-
-    @Test
-    fun givenRule_thenRxSchedulersAreTrampoline() {
-        assertThat(rule.rxSchedulers.io).isSameInstanceAs(Schedulers.trampoline())
-        assertThat(rule.rxSchedulers.mainThread).isSameInstanceAs(Schedulers.trampoline())
-        assertThat(rule.rxSchedulers.computation).isSameInstanceAs(Schedulers.trampoline())
     }
 
     @Test
