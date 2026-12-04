@@ -1,6 +1,7 @@
 package cat.xlagunas.core.persistence
 
 import io.reactivex.subjects.BehaviorSubject
+import kotlinx.coroutines.flow.StateFlow
 
 interface AuthDataStore {
     fun authToken(): String?
@@ -16,6 +17,8 @@ interface AuthDataStore {
     fun updateCurrentUserId(userId: Long)
 
     fun getCurrentUserIdFlowable(): BehaviorSubject<Long>
+
+    fun observeCurrentUserId(): StateFlow<Long>
 
     fun deleteUserPreferences()
 }
