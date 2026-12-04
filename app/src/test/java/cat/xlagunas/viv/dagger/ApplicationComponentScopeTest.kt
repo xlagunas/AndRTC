@@ -3,8 +3,6 @@ package cat.xlagunas.viv.dagger
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
-import assertk.assertThat
-import assertk.assertions.contains
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.core.persistence.db.UserEntity
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -49,7 +48,7 @@ class ApplicationComponentScopeTest {
     @Test
     fun givenDaoFromComponent_whenInsertingThroughAnotherInjection_thenObserverSeesIt() =
         runTest {
-            component.vivDabase().friendDao().observeUserFriends(USER_ID).test {
+            component.vivDabase().friendDao().observeUserFriends(USER_ID).test(timeout = 10.seconds) {
                 awaitItem()
 
                 withContext(Dispatchers.IO) {

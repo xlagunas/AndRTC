@@ -59,7 +59,7 @@ class PushCoreHarness(
     val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
     val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
 
-    // Trampoline schedulers run some Room queries on the calling thread.
+    // The harness queries Room from the test thread (e.g. givenLoggedInUser, friendsOf).
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()

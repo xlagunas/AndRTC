@@ -25,7 +25,7 @@ that will still exist after the refactor, and observe behaviour from the outside
   exposing `StateFlow`). They are the outer boundary of the core, so they are the main
   test subject.
 - **RxJava will disappear (done in #134).** Nothing new may depend on Rx: no Rx-specific test
-  helpers, fakes, or rules beyond a single replaceable adapter (see "Async control").
+  helpers, fakes, or rules beyond a single replaceable adapter (that adapter was removed in #134; see "Async control").
 - **Compose comes after the tests are in place.** E2E flows must not depend on the UI
   toolkit (Maestro targets accessibility text and ids), and screenshot baselines
   (layer 3b) are recorded as step 0 of the migration, before any screen moves.
@@ -245,7 +245,7 @@ One JUnit rule, `CoreTestRule`, owns the rest:
 - provides the `testScope` injected as `@ApplicationScope` (e.g. into
   `CallMessageProcessor`, see "Production changes"), cancelled after each test.
 
-2026-12-04: RxJava was removed in #134 without test changes.
+2026-12-04: RxJava was removed in #134 without changing any layer 1 core test; only the Rx-specific adapter tests were deleted and four direct Rx callers (`UserDaoTest`, `HttpClientFactoryTest`, `ApplicationComponentScopeTest`, `PushCoreHarness`) moved to coroutine APIs with the same assertions.
 
 ### State collection
 
@@ -359,7 +359,7 @@ keeps showing the trend.
 - **Inconsistent test dependencies (resolved by #146: `conference` uses `libs.junit`, unused `androidTest` dependencies removed; `MainDispatcherRule` replaced by `CoreTestRule`).** `conference` uses `kotlin-test-junit` with
   `junit` commented out; `contact` declares `androidTest` dependencies with no tests.
 - **CLAUDE.md is outdated**: says `conference` has no tests and RxJava is used
-  throughout, while `call`/`signaling` already use coroutines. Update the testing
+  throughout (resolved by #134), while `call`/`signaling` already use coroutines. Update the testing
   section with this strategy when the work lands.
 
 ## Rollout order
