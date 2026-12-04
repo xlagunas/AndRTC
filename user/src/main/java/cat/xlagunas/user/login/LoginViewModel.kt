@@ -5,10 +5,11 @@ import androidx.lifecycle.MutableLiveData
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.DisposableViewModel
 import cat.xlagunas.core.navigation.Navigator
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationCredentials
 import cat.xlagunas.user.auth.AuthenticationRepository
-import io.reactivex.Completable
+import kotlinx.coroutines.rx2.rxCompletable
 import retrofit2.HttpException
 import timber.log.Timber
 import javax.inject.Inject
@@ -20,6 +21,7 @@ class LoginViewModel
         private val authenticationRepository: AuthenticationRepository,
         private val pushTokenRepository: PushTokenRepository,
         private val navigator: Navigator,
+        private val dispatchers: CoroutineDispatchers,
     ) : DisposableViewModel() {
         private val liveData: LiveData<LoginState> = MutableLiveData()
 
@@ -35,9 +37,10 @@ class LoginViewModel
                     ),
                 )
                     // The user is already logged in at this point: a push token registration
-                    // failure must not be reported as a login error
+                    // failure must not be reported as a login error.
+                    // The rxCompletable bridge is temporary until #132 migrates this ViewModel.
                     .andThen(
-                        Completable.defer { pushTokenRepository.registerPushToken() }
+                        rxCompletable(dispatchers.main) { pushTokenRepository.registerPushToken() }
                             .doOnError { Timber.w(it, "Error registering push token") }
                             .onErrorComplete(),
                     )

@@ -1,8 +1,8 @@
 package cat.xlagunas.push
 
-import cat.xlagunas.core.scheduler.RxSchedulers
-import io.reactivex.Completable
-import io.reactivex.Maybe
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -11,12 +11,10 @@ class PushTokenRepositoryImpl
     constructor(
         private val pushTokenProvider: PushTokenProvider,
         private val pushTokenApi: PushTokenApi,
-        private val schedulers: RxSchedulers,
+        private val dispatchers: CoroutineDispatchers,
     ) : PushTokenRepository {
-        override fun invalidatePushToken(): Completable {
-            return Completable.fromAction { pushTokenProvider.invalidatePushToken() }
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun invalidatePushToken() {
+            withContext(dispatchers.io) { pushTokenProvider.invalidatePushToken() }
         }
 
         override fun isPushTokenRegistered(): Boolean {
@@ -27,32 +25,26 @@ class PushTokenRepositoryImpl
             pushTokenProvider.markTokenAsRegistered()
         }
 
-        override fun addPushToken(token: PushTokenDto): Completable {
-            return pushTokenApi.addPushToken(token)
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun addPushToken(token: PushTokenDto) {
+            pushTokenApi.addPushToken(token)
         }
 
-        override fun registerPushToken(): Completable {
-            return getTokenFromTokenProvider()
-                .flatMapCompletable(::registerPushToken)
+        override suspend fun registerPushToken() {
+            val token = withContext(dispatchers.io) { pushTokenProvider.getPushToken() }
+            registerPushToken(token)
         }
 
-        override fun registerPushToken(token: String): Completable {
-            return addPushToken(PushTokenDto(token))
-                .doOnSubscribe { Timber.d("Starting token registration") }
-                .doOnComplete {
-                    pushTokenProvider.markTokenAsRegistered()
-                    Timber.d("Push token successfully registered")
-                }
-                .doOnError { pushTokenProvider.clearTokenRegistration() }
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
-        }
-
-        private fun getTokenFromTokenProvider(): Maybe<String> {
-            return Maybe.fromCallable { pushTokenProvider.getPushToken() }
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun registerPushToken(token: String) {
+            Timber.d("Starting token registration")
+            try {
+                addPushToken(PushTokenDto(token))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                pushTokenProvider.clearTokenRegistration()
+                throw e
+            }
+            pushTokenProvider.markTokenAsRegistered()
+            Timber.d("Push token successfully registered")
         }
     }

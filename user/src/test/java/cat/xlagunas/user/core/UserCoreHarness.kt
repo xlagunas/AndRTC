@@ -40,14 +40,16 @@ import kotlin.time.Duration
  * The user feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
  * navigation and Firebase are fakes.
  *
- * HTTP callbacks, and with the trampoline schedulers the whole Rx chain, run on OkHttp
- * threads: use [awaitHttpIdle] before asserting that something did not happen. [close]
+ * HTTP callbacks run on OkHttp threads; the Rx chains use trampoline schedulers and the push
+ * calls run inline on the unconfined test dispatcher, resuming on OkHttp threads after the
+ * request. Use [awaitHttpIdle] before asserting that something did not happen. [close]
  * stops the recorders made with [record], clears the ViewModels and closes the database.
  */
 class UserCoreHarness(
     backend: FakeBackend,
     rule: CoreTestRule,
 ) {
+    private val dispatchers = rule.dispatchers
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     val navigator = RecordingNavigator()
@@ -93,14 +95,14 @@ class UserCoreHarness(
         PushTokenRepositoryImpl(
             pushTokenProvider,
             retrofit.create(PushTokenApi::class.java),
-            rule.rxSchedulers,
+            dispatchers,
         )
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator) }
+    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, dispatchers) }
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
-    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
+    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator, dispatchers) }
 
     /** Records [source] like [recordStates]; [close] stops the recorder. */
     fun <T> record(source: LiveData<T>): StateRecorder<T> = recordStates(source).also { recorders.add(it) }

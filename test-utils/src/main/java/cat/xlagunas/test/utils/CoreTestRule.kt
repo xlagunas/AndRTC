@@ -1,6 +1,7 @@
 package cat.xlagunas.test.utils
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.core.scheduler.RxSchedulers
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,9 @@ class CoreTestRule(
             Schedulers.trampoline(),
             Schedulers.trampoline(),
         )
+
+    /** Dispatchers to inject where production uses [CoroutineDispatchers]; all run on [testDispatcher]. */
+    val dispatchers = CoroutineDispatchers(testDispatcher, testDispatcher, testDispatcher)
 
     /** Scope to inject where production uses the application scope. */
     val testScope = TestScope(testDispatcher)

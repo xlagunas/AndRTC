@@ -1,18 +1,16 @@
 package cat.xlagunas.push
 
-import io.reactivex.Completable
-
 interface PushTokenRepository {
-    fun addPushToken(token: PushTokenDto): Completable
+    suspend fun addPushToken(token: PushTokenDto)
 
-    fun registerPushToken(): Completable
+    suspend fun registerPushToken()
 
     /** Sends [token] to the backend; marks it registered on success, clears the flag on error. */
-    fun registerPushToken(token: String): Completable
+    suspend fun registerPushToken(token: String)
 
     fun markPushTokenAsRegistered()
 
     fun isPushTokenRegistered(): Boolean
 
-    fun invalidatePushToken(): Completable
+    suspend fun invalidatePushToken()
 }
