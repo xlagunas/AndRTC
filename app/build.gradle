@@ -161,10 +161,7 @@ dependencies {
     implementation libs.firebase.perf
     implementation libs.firebase.crashlytics
 
-    implementation libs.rxandroid
-    implementation libs.rxjava
     implementation libs.coroutines.android
-    implementation libs.rxkotlin
 
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
