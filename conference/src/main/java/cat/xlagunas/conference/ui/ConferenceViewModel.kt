@@ -4,24 +4,31 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import timber.log.Timber
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 class ConferenceViewModel
@@ -35,14 +42,17 @@ class ConferenceViewModel
     ) : ViewModel() {
         val conferenceAttendees by lazy { MutableLiveData<Int>() }
         val localStream by lazy { MutableLiveData<ProxyVideoSink>() }
-        val remoteStream by lazy { MutableLiveData<ProxyVideoSink>() }
+        private val _remoteParticipants = MutableStateFlow<List<RemoteParticipant>>(emptyList())
+
+        /** The remote peers with a peer connection, in the order they joined. */
+        val remoteParticipants: StateFlow<List<RemoteParticipant>> = _remoteParticipants.asStateFlow()
         val requestedMedia = MutableLiveData<MediaConstraints>()
 
         fun getEGLContext(): EglBase.Context {
             return eglContext
         }
 
-        private val totalConnectedUsers = AtomicInteger()
+        private val disconnectionTimeouts = ConcurrentHashMap<String, Job>()
 
         private val iceCandidateChannel = Channel<Pair<Session, IceCandidate>>(0)
 
@@ -64,7 +74,6 @@ class ConferenceViewModel
             }
 
             localStream.postValue(conferenceRepository.getLocalRenderer())
-            remoteStream.postValue(conferenceRepository.getRemoteRenderer())
         }
 
         private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaConstraints) {
@@ -72,7 +81,6 @@ class ConferenceViewModel
                 .onEach { session -> createPeerConnection(session) }
                 .flatMapMerge { conferenceRepository.createOffer(it, userConstraints) }
                 .onEach {
-                    conferenceAttendees.postValue(totalConnectedUsers.incrementAndGet())
                     signaling.sendOffer(
                         cat.xlagunas.signaling.domain.OfferMessage(
                             it.first,
@@ -119,8 +127,58 @@ class ConferenceViewModel
         }
 
         private fun CoroutineScope.createPeerConnection(session: Session) {
-            conferenceRepository.createPeerConnection(session) {
-                launch { iceCandidateChannel.send(it) }
+            val created =
+                conferenceRepository.createPeerConnection(
+                    session,
+                    onIceCandidateGenerated = { launch { iceCandidateChannel.send(it) } },
+                    // Arrives on the WebRTC signaling thread, where closing a peer connection deadlocks.
+                    onStatusChanged = { status -> launch { onPeerStatusChanged(session, status) } },
+                )
+            if (created) addParticipant(session)
+        }
+
+        private fun addParticipant(session: Session) {
+            val participant = RemoteParticipant(session.getId(), conferenceRepository.getRemoteRenderer(session))
+            _remoteParticipants.update { participants ->
+                participants.filterNot { it.sessionId == session.getId() } + participant
+            }
+            conferenceAttendees.postValue(_remoteParticipants.value.size)
+        }
+
+        /**
+         * The signaling server does not announce that a peer left, so its peer connection tells:
+         * failed or closed removes it at once, disconnected removes it unless it reconnects within
+         * [PEER_DISCONNECTION_TIMEOUT_MS].
+         */
+        private fun CoroutineScope.onPeerStatusChanged(
+            session: Session,
+            status: PeerStatus,
+        ) {
+            when (status) {
+                PeerStatus.CONNECTED -> disconnectionTimeouts.remove(session.getId())?.cancel()
+                PeerStatus.DISCONNECTED ->
+                    disconnectionTimeouts.computeIfAbsent(session.getId()) {
+                        launch {
+                            delay(PEER_DISCONNECTION_TIMEOUT_MS)
+                            Timber.d("Peer ${session.getId()} did not reconnect, removing it")
+                            removePeer(session)
+                        }
+                    }
+                PeerStatus.FAILED, PeerStatus.CLOSED -> removePeer(session)
+            }
+        }
+
+        private fun removePeer(session: Session) {
+            disconnectionTimeouts.remove(session.getId())?.cancel()
+            var removed = false
+            _remoteParticipants.update { participants ->
+                val remaining = participants.filterNot { it.sessionId == session.getId() }
+                removed = remaining.size != participants.size
+                remaining
+            }
+            if (removed) {
+                conferenceRepository.removePeer(session)
+                conferenceAttendees.postValue(_remoteParticipants.value.size)
             }
         }
 
@@ -139,5 +197,10 @@ class ConferenceViewModel
 
         override fun onCleared() {
             conferenceRepository.logoutRoom()
+        }
+
+        companion object {
+            /** How long a disconnected peer has to reconnect before its video is removed. */
+            const val PEER_DISCONNECTION_TIMEOUT_MS = 5_000L
         }
     }

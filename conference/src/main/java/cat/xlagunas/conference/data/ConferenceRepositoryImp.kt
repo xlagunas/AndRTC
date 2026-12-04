@@ -1,8 +1,10 @@
 package cat.xlagunas.conference.data
 
 import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.VIDEO_TRACK_ID
+import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.PeerConnectionDataSource
+import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.signaling.SocketIOSignaling
 import cat.xlagunas.signaling.domain.Session
@@ -26,6 +28,8 @@ class ConferenceRepositoryImp
         private val mediaSourceDataSource: MediaDataSourceImp,
         private val signaling: SocketIOSignaling,
     ) : ConferenceRepository {
+        private val media = ConferenceMedia { mediaSourceDataSource.openCameraVideo() }
+
         override fun joinRoom(roomId: String) {
             signaling.joinConference(roomId)
         }
@@ -39,6 +43,8 @@ class ConferenceRepositoryImp
 
         override fun logoutRoom() {
             Timber.d("Logging out room!")
+            peerConnectionDataSource.removeAllPeerConnections()
+            media.release()
         }
 
         override fun addIceCandidate(
@@ -52,25 +58,30 @@ class ConferenceRepositoryImp
         override fun createPeerConnection(
             user: Session,
             onIceCandidateGenerated: (iceCandidate: Pair<Session, IceCandidate>) -> Unit,
-        ): PeerConnection? {
-            val peer = peerConnectionDataSource.createPeerConnection(user, onIceCandidateGenerated)
-            val videoCapturer =
-                mediaSourceDataSource.createLocalVideoCapturer(mediaSourceDataSource.getCameraEnumerator())
-            val localVideoTrack = mediaSourceDataSource.createVideoTrack(videoCapturer!!)
-
-            if (peer != null) {
-                peer.addTrack(localVideoTrack, listOf(VIDEO_TRACK_ID))
-                setupRemoteTrack(peer)
-            } else {
+            onStatusChanged: (PeerStatus) -> Unit,
+        ): Boolean {
+            val peer = peerConnectionDataSource.createPeerConnection(user, onIceCandidateGenerated, onStatusChanged)
+            if (peer == null) {
                 Timber.w("PeerConnection was not correctly instantiated, returned null on creation")
+                return false
             }
-            return peer
+            media.localVideo()?.let { peer.addTrack(it.track, listOf(VIDEO_TRACK_ID)) }
+            setupRemoteTrack(user, peer)
+            return true
         }
 
-        private fun setupRemoteTrack(peer: PeerConnection) {
+        override fun removePeer(user: Session) {
+            peerConnectionDataSource.removePeerConnection(user.getId())
+            media.removePeer(user.getId())
+        }
+
+        private fun setupRemoteTrack(
+            user: Session,
+            peer: PeerConnection,
+        ) {
             val remoteVideoTrack = getRemoteVideoTrack(peer)
             remoteVideoTrack.setEnabled(true)
-            remoteVideoTrack.addSink(mediaSourceDataSource.remoteLocalVideoSink)
+            remoteVideoTrack.addSink(media.remoteSink(user.getId()))
         }
 
         override fun createOffer(
@@ -114,8 +125,8 @@ class ConferenceRepositoryImp
             return mediaSourceDataSource.proxyLocalVideoSink
         }
 
-        override fun getRemoteRenderer(): ProxyVideoSink {
-            return mediaSourceDataSource.remoteLocalVideoSink
+        override fun getRemoteRenderer(user: Session): ProxyVideoSink {
+            return media.remoteSink(user.getId())
         }
 
         fun getRemoteVideoTrack(peerConnection: PeerConnection): VideoTrack {

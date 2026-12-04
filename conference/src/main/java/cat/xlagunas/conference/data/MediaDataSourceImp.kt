@@ -1,6 +1,7 @@
 package cat.xlagunas.conference.data
 
 import android.app.Application
+import cat.xlagunas.conference.domain.LocalVideo
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import org.webrtc.Camera1Enumerator
 import org.webrtc.Camera2Enumerator
@@ -9,7 +10,9 @@ import org.webrtc.EglBase
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoCapturer
+import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
+import timber.log.Timber
 import javax.inject.Inject
 
 class MediaDataSourceImp
@@ -20,7 +23,6 @@ class MediaDataSourceImp
         private val eglContext: EglBase.Context,
     ) {
         val proxyLocalVideoSink = ProxyVideoSink()
-        val remoteLocalVideoSink = ProxyVideoSink()
 
         fun getCameraEnumerator(): CameraEnumerator {
             return if (Camera2Enumerator.isSupported(application)) {
@@ -45,10 +47,11 @@ class MediaDataSourceImp
             return cameraEnumerator.createCapturer(cameraEnumerator.deviceNames[0], null)
         }
 
-        fun createVideoTrack(capturer: VideoCapturer): VideoTrack {
+        /** Opens the camera and starts capturing; null when the device has no camera. Call it once per conference. */
+        fun openCameraVideo(): CameraVideo? {
+            val capturer = createLocalVideoCapturer(getCameraEnumerator()) ?: return null
             val surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglContext)
             val videoSource = peerConnectionFactory.createVideoSource(capturer.isScreencast)
-            peerConnectionFactory.createLocalMediaStream("VIDEO")
             capturer.initialize(surfaceTextureHelper, application, videoSource.capturerObserver)
             // TODO Make this dynamic
             capturer.startCapture(1280, 720, 30)
@@ -56,10 +59,31 @@ class MediaDataSourceImp
             val localVideoTrack = peerConnectionFactory.createVideoTrack(VIDEO_TRACK_ID, videoSource)
             localVideoTrack.setEnabled(true)
             localVideoTrack.addSink(proxyLocalVideoSink)
-            return localVideoTrack
+            return CameraVideo(localVideoTrack, capturer, videoSource, surfaceTextureHelper)
         }
 
         companion object {
             const val VIDEO_TRACK_ID: String = "VIDEO_TRACK_ID"
         }
     }
+
+/** The camera capture and the local [track] that every peer connection sends. */
+class CameraVideo(
+    val track: VideoTrack,
+    private val capturer: VideoCapturer,
+    private val videoSource: VideoSource,
+    private val surfaceTextureHelper: SurfaceTextureHelper,
+) : LocalVideo {
+    override fun dispose() {
+        try {
+            capturer.stopCapture()
+        } catch (e: InterruptedException) {
+            Timber.w(e, "Interrupted while stopping the camera capture")
+            Thread.currentThread().interrupt()
+        }
+        capturer.dispose()
+        track.dispose()
+        videoSource.dispose()
+        surfaceTextureHelper.dispose()
+    }
+}

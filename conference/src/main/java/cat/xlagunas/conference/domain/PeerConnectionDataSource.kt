@@ -54,13 +54,29 @@ class PeerConnectionDataSource
         fun createPeerConnection(
             user: Session,
             onIceCandidate: (iceCandidate: Pair<Session, IceCandidate>) -> Unit,
+            onStatusChanged: (PeerStatus) -> Unit,
         ): PeerConnection? {
             Timber.d("Creating peer connection per ${user.getId()}")
-            val peerObserver = VivPeerConnectionObserver(user, onIceCandidate)
+            val peerObserver = VivPeerConnectionObserver(user, onIceCandidate, onStatusChanged)
             return peerConnectionFactory.createPeerConnection(rtcConfiguration, peerObserver)?.apply {
                 Logging.enableLogToDebugOutput(Logging.Severity.LS_INFO)
                 addPeerConnection(user.getId(), this)
             }
+        }
+
+        /**
+         * Closes and forgets [userId]'s peer connection and its queued ICE candidates. Must not run on
+         * the WebRTC signaling thread (where observer callbacks arrive): disposing there deadlocks.
+         */
+        fun removePeerConnection(userId: String) {
+            Timber.d("Removing peer connection of $userId")
+            pendingIceCandidates.remove(userId)
+            peerConnectionMap.remove(userId)?.dispose()
+        }
+
+        /** Closes every peer connection. */
+        fun removeAllPeerConnections() {
+            peerConnectionMap.keys.toList().forEach(::removePeerConnection)
         }
 
         fun createOffer(

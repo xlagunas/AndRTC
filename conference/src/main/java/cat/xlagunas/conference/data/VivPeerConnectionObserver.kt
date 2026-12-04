@@ -1,5 +1,6 @@
 package cat.xlagunas.conference.data
 
+import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.domain.Session
 import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
@@ -11,7 +12,19 @@ import timber.log.Timber
 class VivPeerConnectionObserver(
     private val user: Session,
     private val onIceCandidate: (iceCandidate: Pair<Session, IceCandidate>) -> Unit,
+    private val onStatusChanged: (PeerStatus) -> Unit,
 ) : PeerConnection.Observer {
+    override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
+        Timber.i("onConnectionChange for user ${user.getId()} to state ${newState.name}")
+        when (newState) {
+            PeerConnection.PeerConnectionState.CONNECTED -> PeerStatus.CONNECTED
+            PeerConnection.PeerConnectionState.DISCONNECTED -> PeerStatus.DISCONNECTED
+            PeerConnection.PeerConnectionState.FAILED -> PeerStatus.FAILED
+            PeerConnection.PeerConnectionState.CLOSED -> PeerStatus.CLOSED
+            PeerConnection.PeerConnectionState.NEW, PeerConnection.PeerConnectionState.CONNECTING -> null
+        }?.let(onStatusChanged)
+    }
+
     override fun onIceCandidate(p0: IceCandidate) {
         Timber.i("New ice candidate gathered for ${user.getId()}")
         onIceCandidate.invoke(Pair(user, p0))

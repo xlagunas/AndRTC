@@ -31,4 +31,11 @@ class PendingIceCandidates<C> {
         readyPeers += peerId
         return queuedCandidates.remove(peerId).orEmpty()
     }
+
+    /** Forgets [peerId]: its queued candidates and whether it had a remote description. */
+    @Synchronized
+    fun remove(peerId: String) {
+        readyPeers -= peerId
+        queuedCandidates.remove(peerId)
+    }
 }

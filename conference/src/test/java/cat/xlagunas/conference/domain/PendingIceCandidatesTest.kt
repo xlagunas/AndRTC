@@ -54,4 +54,17 @@ class PendingIceCandidatesTest {
         assertThat(pending.markReady("late")).containsExactly("late-candidate")
         assertThat(pending.add("late", "late-candidate-2")).isTrue()
     }
+
+    @Test
+    fun givenAPeerThatLeft_whenItIsRemoved_thenItsQueuedCandidatesAndReadinessAreDropped() {
+        pending.markReady("gone")
+        pending.add("queued", "queued-candidate")
+
+        pending.remove("gone")
+        pending.remove("queued")
+
+        assertThat(pending.add("gone", "late-candidate")).isFalse()
+        assertThat(pending.markReady("queued")).isEmpty()
+        assertThat(pending.markReady("gone")).containsExactly("late-candidate")
+    }
 }
