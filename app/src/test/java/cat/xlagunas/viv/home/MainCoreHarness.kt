@@ -26,8 +26,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The home screen wired by hand with its production classes. Only HTTP ([FakeBackend]) and
- * navigation are fakes. [close] stops the recorders made with [record], clears the ViewModels
- * and closes the database.
+ * navigation are fakes. The ViewModel's coroutines run on CoreTestRule's unconfined test
+ * dispatchers, but Room re-runs its Flow queries asynchronously when a table changes, so wait
+ * with the bounded `await...` helpers. [close] stops the recorders made with [record], clears the
+ * ViewModels (cancelling their coroutines) and closes the database.
  */
 class MainCoreHarness(
     backend: FakeBackend,
@@ -41,7 +43,8 @@ class MainCoreHarness(
     private val sharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
     private val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
 
-    // Trampoline schedulers run some Room queries on the test (main) thread.
+    // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
+    // the calling (test) thread.
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()
@@ -62,7 +65,7 @@ class MainCoreHarness(
             retrofit.create(AuthenticationApi::class.java),
             database.userDao(),
             UserConverter(),
-            rule.rxSchedulers,
+            rule.dispatchers,
             dataStore,
             database,
             sharedPreferences,

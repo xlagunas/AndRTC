@@ -1,11 +1,15 @@
 package cat.xlagunas.viv.home
 
 import androidx.lifecycle.LiveData
-import cat.xlagunas.core.common.DisposableViewModel
-import cat.xlagunas.core.common.toLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asLiveData
+import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.auth.AuthenticationRepository
-import io.reactivex.rxkotlin.plusAssign
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -14,35 +18,34 @@ class MainViewModel
     constructor(
         private val authenticationRepository: AuthenticationRepository,
         private val navigator: Navigator,
-    ) :
-    DisposableViewModel() {
+    ) : ViewModel() {
         fun navigateToContacts() {
             navigator.navigateToContacts()
         }
 
         fun navigateToProfile() {
-            // isUserLoggedIn() never completes: take only the current value so later login
-            // status changes don't trigger stale navigations
-            disposable +=
-                authenticationRepository.isUserLoggedIn()
-                    .firstOrError()
-                    .subscribe(
-                        { loggedIn ->
-                            when (loggedIn) {
-                                true -> navigator.navigateToProfile()
-                                false -> navigator.navigateToLogin()
-                            }
-                        },
-                        { error ->
-                            Timber.e(error, "Error checking login status")
-                            navigator.navigateToLogin()
-                        },
-                    )
+            viewModelScope.launch {
+                // isUserLoggedIn() never completes: take only the current value so later login
+                // status changes don't trigger stale navigations
+                val loggedIn =
+                    try {
+                        authenticationRepository.isUserLoggedIn().first()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        Timber.e(e, "Error checking login status")
+                        false
+                    }
+                when (loggedIn) {
+                    true -> navigator.navigateToProfile()
+                    false -> navigator.navigateToLogin()
+                }
+            }
         }
 
-        val isUserLoggedIn: LiveData<Boolean>
-            get() =
-                authenticationRepository
-                    .isUserLoggedIn()
-                    .toLiveData()
+        val isUserLoggedIn: LiveData<Boolean> =
+            authenticationRepository
+                .isUserLoggedIn()
+                .catch { Timber.e(it, "Error observing login status") }
+                .asLiveData()
     }

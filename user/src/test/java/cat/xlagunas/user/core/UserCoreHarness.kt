@@ -40,10 +40,13 @@ import kotlin.time.Duration
  * The user feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
  * navigation and Firebase are fakes.
  *
- * HTTP callbacks run on OkHttp threads; the Rx chains use trampoline schedulers and the push
- * calls run inline on the unconfined test dispatcher, resuming on OkHttp threads after the
- * request. Use [awaitHttpIdle] before asserting that something did not happen. [close]
- * stops the recorders made with [record], clears the ViewModels and closes the database.
+ * Retrofit's suspend calls resume their coroutine inside the OkHttp callback. With
+ * CoreTestRule's unconfined test dispatchers (including Dispatchers.Main) the ViewModel and
+ * repository work after each call runs inline on that OkHttp thread, so OkHttp's idle callback
+ * fires only after it has finished; a confined dispatcher (e.g. StandardTestDispatcher) would
+ * break this. Use [awaitHttpIdle] before asserting that something did not happen. [close]
+ * stops the recorders made with [record], clears the ViewModels (cancelling their coroutines)
+ * and closes the database.
  */
 class UserCoreHarness(
     backend: FakeBackend,
@@ -59,7 +62,8 @@ class UserCoreHarness(
     val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
     val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
 
-    // Trampoline schedulers run some Room queries on the test (main) thread.
+    // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
+    // the calling (test or OkHttp) thread.
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()
@@ -85,7 +89,7 @@ class UserCoreHarness(
             retrofit.create(AuthenticationApi::class.java),
             database.userDao(),
             UserConverter(),
-            rule.rxSchedulers,
+            dispatchers,
             dataStore,
             database,
             sharedPreferences,
@@ -98,18 +102,18 @@ class UserCoreHarness(
             dispatchers,
         )
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, dispatchers) }
+    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator) }
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
-    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator, dispatchers) }
+    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
 
     /** Records [source] like [recordStates]; [close] stops the recorder. */
     fun <T> record(source: LiveData<T>): StateRecorder<T> = recordStates(source).also { recorders.add(it) }
 
     /**
      * Returns once the HTTP client has no running or queued calls, i.e. every response
-     * callback (and the Rx work it runs) has finished. Fails after [timeout].
+     * callback (and the coroutine work it resumes) has finished. Fails after [timeout].
      */
     fun awaitHttpIdle(timeout: Duration = StateRecorder.DEFAULT_TIMEOUT) {
         val dispatcher = httpClient.dispatcher
