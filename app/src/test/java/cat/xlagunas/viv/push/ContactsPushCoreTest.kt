@@ -9,6 +9,7 @@ import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
@@ -107,6 +108,19 @@ class ContactsPushCoreTest {
         assertThat(error.throwable).isNotNull().isInstanceOf(SQLiteConstraintException::class)
         assertThat(error.throwable!!.message.orEmpty()).contains("FOREIGN KEY")
         assertThat(harness.friendsOf(-1)).isEmpty()
+    }
+
+    @Test
+    fun givenFreshCache_whenFriendshipPushRefreshFails_thenCacheInvalidated() {
+        harness.givenLoggedInUser()
+        givenPreExistingFriend()
+        harness.givenCacheTimestamp(1_700_000_000_000L)
+        backend.respondTo("GET", "/contact/list", httpError(500))
+
+        routeFriendshipPush()
+
+        logs.awaitError()
+        assertThat(harness.cacheTimestamp()).isNull()
     }
 
     private fun assertRefreshFailureKeepsContacts(response: FakeResponse) {

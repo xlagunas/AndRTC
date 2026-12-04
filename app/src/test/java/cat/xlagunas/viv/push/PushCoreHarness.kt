@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import cat.xlagunas.call.CallMessageProcessor
@@ -52,7 +53,7 @@ class PushCoreHarness(
     val pushTokenProvider = FakePushTokenProvider()
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
-    private val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+    val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
     val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
 
     // Trampoline schedulers run some Room queries on the calling thread.
@@ -121,6 +122,14 @@ class PushCoreHarness(
     }
 
     fun friendsOf(userId: Long = 3): List<String> = database.friendDao().getUserFriends(userId).awaitFirst().map { it.username }
+
+    fun givenCacheTimestamp(millis: Long) {
+        sharedPreferences.edit { putLong(ContactCacheImpl.LAST_MODIFIED_DATE, millis) }
+    }
+
+    fun cacheTimestamp(): Long? =
+        sharedPreferences.takeIf { it.contains(ContactCacheImpl.LAST_MODIFIED_DATE) }
+            ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0)
 
     fun close() {
         database.close()
