@@ -5,11 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.catch
@@ -31,6 +31,7 @@ class ConferenceViewModel
         private val eglContext: EglBase.Context,
         private val signaling: cat.xlagunas.signaling.Signaling,
         private val roomId: String,
+        private val dispatchers: CoroutineDispatchers,
     ) : ViewModel() {
         val conferenceAttendees by lazy { MutableLiveData<Int>() }
         val localStream by lazy { MutableLiveData<ProxyVideoSink>() }
@@ -46,7 +47,13 @@ class ConferenceViewModel
         private val iceCandidateChannel = Channel<Pair<Session, IceCandidate>>(0)
 
         fun onStart(userConstraints: MediaConstraints) {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(dispatchers.io) {
+                // Listen to remote candidates and send local ones from the start, once for every peer:
+                // a peer trickles its candidates right after its offer or answer, and Socket.IO drops
+                // the ones that arrive while nobody is listening.
+                handleIncomingIceCandidateRequests()
+                consumeIceCandidates()
+
                 handleIncomingOfferRequests(userConstraints)
 
                 handleIncomingAnswerRequests()
@@ -79,12 +86,8 @@ class ConferenceViewModel
 
         private fun CoroutineScope.handleIncomingAnswerRequests() {
             signaling.onReceiveAnswer()
-                .onEach {
-                    conferenceRepository.handleRemoteAnswer(it.receiver, it.answer) {
-                        handleIncomingIceCandidateRequests()
-                        consumeIceCandidates()
-                    }
-                }.launchIn(this)
+                .onEach { conferenceRepository.handleRemoteAnswer(it.receiver, it.answer) }
+                .launchIn(this)
         }
 
         private fun CoroutineScope.handleIncomingIceCandidateRequests() {
@@ -112,8 +115,6 @@ class ConferenceViewModel
                         ),
                     )
                 }
-                .onEach { handleIncomingIceCandidateRequests() }
-                .onEach { consumeIceCandidates() }
                 .launchIn(this)
         }
 
