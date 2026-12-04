@@ -16,7 +16,7 @@ by-product, not the goal.
 The consequence that drives everything below: **tests must survive the refactor**.
 A test that breaks whenever internals are rewritten (Retrofit → Ktor, Gson →
 kotlinx.serialization, Room → Room KMP/SQLDelight, Dagger → something else, RxJava →
-coroutines) tells us nothing about behaviour. So tests are written against boundaries
+coroutines, done in #134) tells us nothing about behaviour. So tests are written against boundaries
 that will still exist after the refactor, and observe behaviour from the outside.
 
 ## Decisions already made
@@ -24,7 +24,7 @@ that will still exist after the refactor, and observe behaviour from the outside
 - **ViewModels will be shared** (androidx `lifecycle-viewmodel` in `commonMain`,
   exposing `StateFlow`). They are the outer boundary of the core, so they are the main
   test subject.
-- **RxJava will disappear.** Nothing new may depend on Rx: no Rx-specific test
+- **RxJava will disappear (done in #134).** Nothing new may depend on Rx: no Rx-specific test
   helpers, fakes, or rules beyond a single replaceable adapter (see "Async control").
 - **Compose comes after the tests are in place.** E2E flows must not depend on the UI
   toolkit (Maestro targets accessibility text and ids), and screenshot baselines
@@ -65,7 +65,7 @@ that will still exist after the refactor, and observe behaviour from the outside
 
 - Tests that mock the classes between the ViewModel and the network (repositories,
   data sources, converters). They pin the current internals and break on refactor.
-- New test infrastructure that only works with RxJava, LiveData, Retrofit or Dagger
+- New test infrastructure that only works with RxJava (removed in #134), LiveData, Retrofit or Dagger
   and must be rewritten, not adapted, during the refactor.
 - Flaky tests that people learn to ignore. `Thread.sleep` is never allowed.
 - Raising coverage with assertion-less or trivial tests (#89).
@@ -231,21 +231,21 @@ attached.
 
 ### Async control
 
-The core is not synchronous even with trampoline schedulers: Retrofit uses
-`RxJava2CallAdapterFactory.createAsync()`, so responses arrive on OkHttp threads, and
+The core is not synchronous: Retrofit endpoints are suspend functions that run on
+OkHttp threads, so responses arrive off the test thread, and
 OkHttp talks to MockWebServer over a real socket. Tests therefore **wait for observable
 outcomes with a bounded timeout** (e.g. `states.awaitCount(2)`, `backend.awaitRequest()`),
 never for a fixed time.
 
 One JUnit rule, `CoreTestRule`, owns the rest:
 - sets `Dispatchers.Main` to a test dispatcher (coroutine code: `call`, `signaling`);
-- builds an `RxSchedulers` with trampoline schedulers for code that schedules through
-  it (`user`, `contact`, `push`, `app`);
+- provides a `CoroutineDispatchers` whose `io`, `main` and `default` are the test
+  dispatcher;
 - applies `InstantTaskExecutorRule` behaviour for `LiveData`;
-- provides the `CoroutineScope` injected into `CallMessageProcessor` (see "Production
-  changes").
+- provides the `testScope` injected as `@ApplicationScope` (e.g. into
+  `CallMessageProcessor`, see "Production changes"), cancelled after each test.
 
-When RxJava goes, the Rx line is deleted from the rule and no test changes.
+2026-12-04: RxJava was removed in #134 without test changes.
 
 ### State collection
 
