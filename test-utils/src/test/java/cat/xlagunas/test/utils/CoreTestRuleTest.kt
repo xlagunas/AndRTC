@@ -61,6 +61,13 @@ class CoreTestRuleTest {
     }
 
     @Test
+    fun givenRule_thenCoroutineDispatchersAreTestDispatcher() {
+        assertThat(rule.dispatchers.io).isSameInstanceAs(rule.testDispatcher)
+        assertThat(rule.dispatchers.main).isSameInstanceAs(rule.testDispatcher)
+        assertThat(rule.dispatchers.default).isSameInstanceAs(rule.testDispatcher)
+    }
+
+    @Test
     fun givenFailingTest_whenRuleFinishes_thenMainDispatcherReset() {
         val failing =
             object : Statement() {
