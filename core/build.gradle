@@ -66,25 +66,20 @@ dependencies {
 
     ksp libs.androidx.room.compiler
     implementation libs.androidx.room.runtime
-    implementation libs.androidx.room.rxjava2
 
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
     implementation libs.androidx.lifecycle.livedata.ktx
-    implementation libs.androidx.lifecycle.reactivestreams
 
     implementation libs.material
 
     implementation libs.gson
-    implementation libs.rxandroid
-    implementation libs.rxjava
     api libs.coroutines.core
 
     implementation libs.androidx.appcompat
     implementation libs.timber
     implementation libs.retrofit
     implementation libs.retrofit.converter.gson
-    implementation libs.retrofit.adapter.rxjava2
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
 

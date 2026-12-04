@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Viv is an Android WebRTC video-calling app: users register, manage a contact list and
-call each other. It is a multi-module Kotlin project using Dagger 2, RxJava 2, Room,
+call each other. It is a multi-module Kotlin project using Dagger 2, coroutines and Flow, Room,
 Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 
 ## Modules
@@ -9,7 +9,7 @@ Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 | Module | Purpose |
 |---|---|
 | `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
-| `core` | Shared foundations: `DisposableViewModel`, `Result`, `RxSchedulers`, `Navigator` interface, ViewModel factory/keys, Room database (`VivDatabase`, DAOs, entities), `AuthDataStore`, `MessageProcessor`. Defines the `ENDPOINT` build config per flavor. |
+| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, Room database (`VivDatabase`, DAOs, entities), `AuthDataStore`, `MessageProcessor`. Defines the `ENDPOINT` build config per flavor. |
 | `user` | Login, registration, profile and authentication (token storage, auth header interceptor). |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
@@ -96,24 +96,20 @@ them with `api` (required by the `conference` dynamic feature). Some features us
 own component: `CallComponent` is a subcomponent, and `ConferenceComponent` takes
 `ApplicationComponent` as a dependency.
 
-**ViewModels.** New and migrated ViewModels extend `ViewModel` and launch work in
-`viewModelScope` (e.g. `ContactViewModel`, `CallViewModel`). ViewModels that still use RxJava
-extend `DisposableViewModel` (adds every Rx subscription to `disposable`, cleared in
-`onCleared`) until their module is migrated. ViewModels get constructor-injected with `@Inject`, and are
+**ViewModels.** ViewModels extend `ViewModel` and launch work in
+`viewModelScope` (e.g. `ContactViewModel`, `CallViewModel`). ViewModels get constructor-injected with `@Inject`, and are
 bound in `app/.../dagger/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
 
 **State.** ViewModels expose `LiveData` of a sealed state type (e.g. `LoginState` with
 `SuccessLoginState` / `InvalidLoginState`), or `Result.Success` / `Result.Error` from `core`.
-Errors are logged with Timber and mapped to a user-facing state; never let a subscription
-error go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar).
+Errors are logged with Timber and mapped to a user-facing state; never let a coroutine
+failure go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar).
 
-**Async.** Coroutines and Flow are the standard for new code. Inject `CoroutineDispatchers`
+**Async.** Coroutines and Flow are the standard. Inject `CoroutineDispatchers`
 (`io`, `main`, `default`) from `core` instead of using `Dispatchers.*` directly, so tests can
-swap them. Existing RxJava 2 code keeps using the injected `RxSchedulers` (`io`,
-`mainThread`, `computation`) instead of `Schedulers.*` until its module is migrated
-(issue #95).
+swap them.
 
 **Navigation.** Use the `Navigator` interface from `core`; `AndroidNavigator` in `app`
 implements it. Feature modules never reference each other's screens directly.
@@ -148,7 +144,7 @@ Every PR that adds or changes behaviour follows these rules:
 - **Never mock** repositories, data sources or converters in new tests. Prefer fakes in
   `test-utils`. Mockito only for an Android platform edge that stays in `androidMain`; if a
   mock is unavoidable in code that moves to the shared core, use Mokkery.
-- **No new test code tied to RxJava, LiveData, Retrofit or Dagger** beyond the adapters in
+- **No new test code tied to LiveData, Retrofit or Dagger** beyond the adapters in
   `test-utils` (`CoreTestRule`, `recordStates`), so tests move to `commonTest` mechanically.
 - **Layer 2 — pure unit tests** only for logic with no collaborators (converters,
   mappers, decisions such as `PermissionsOutcome`).
@@ -170,7 +166,7 @@ Every PR that adds or changes behaviour follows these rules:
 - JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric for
   tests needing Android classes or Room.
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
-  `Dispatchers.Main`, trampoline `RxSchedulers`, the `LiveData` executor and a `testScope`
+  `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, the `LiveData` executor and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine
   (`libs.turbine`) for `Flow`/`StateFlow` and `recordStates(...)` for `LiveData`.
   `StateRecorder` is `AutoCloseable`: `close()` detaches it from its source, so close the

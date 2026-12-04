@@ -2,10 +2,12 @@ package cat.xlagunas.viv.dagger
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.test
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.core.persistence.db.UserEntity
-import io.reactivex.Completable
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
@@ -13,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -43,26 +46,24 @@ class ApplicationComponentScopeTest {
     }
 
     @Test
-    fun givenDaoFromComponent_whenInsertingThroughAnotherInjection_thenObserverSeesIt() {
-        val subscriber = component.vivDabase().friendDao().getUserFriends(USER_ID).test()
-        try {
-            subscriber.awaitCount(1)
-            assertThat(subscriber.valueCount()).isGreaterThanOrEqualTo(1)
+    fun givenDaoFromComponent_whenInsertingThroughAnotherInjection_thenObserverSeesIt() =
+        runTest {
+            component.vivDabase().friendDao().observeUserFriends(USER_ID).test(timeout = 10.seconds) {
+                awaitItem()
 
-            Completable.fromAction {
-                component.vivDabase().userDao().insert(user())
-                component.friendDao().insert(friend())
+                withContext(Dispatchers.IO) {
+                    component.vivDabase().userDao().insert(user())
+                    component.friendDao().insert(friend())
+                }
+
+                var friendIds = awaitItem().map { it.friendId }
+                while (FRIEND_ID !in friendIds) {
+                    friendIds = awaitItem().map { it.friendId }
+                }
+                assertThat(friendIds).contains(FRIEND_ID)
+                cancelAndIgnoreRemainingEvents()
             }
-                .subscribeOn(Schedulers.io())
-                .blockingAwait()
-
-            subscriber.awaitCount(2)
-            assertThat(subscriber.valueCount()).isGreaterThanOrEqualTo(2)
-            assertThat(subscriber.values().last().map { it.friendId }).contains(FRIEND_ID)
-        } finally {
-            subscriber.dispose()
         }
-    }
 
     private fun user() =
         UserEntity(

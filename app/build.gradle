@@ -161,10 +161,7 @@ dependencies {
     implementation libs.firebase.perf
     implementation libs.firebase.crashlytics
 
-    implementation libs.rxandroid
-    implementation libs.rxjava
     implementation libs.coroutines.android
-    implementation libs.rxkotlin
 
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
@@ -175,6 +172,7 @@ dependencies {
     testImplementation libs.mockito.core
     testImplementation libs.assertj.core
     testImplementation libs.assertk
+    testImplementation libs.turbine
     testImplementation libs.androidx.arch.core.testing
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core

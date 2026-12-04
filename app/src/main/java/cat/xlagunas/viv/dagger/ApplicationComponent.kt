@@ -14,7 +14,6 @@ import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
-import cat.xlagunas.core.scheduler.RxSchedulers
 import cat.xlagunas.push.PushMessageRouter
 import cat.xlagunas.push.PushModule
 import cat.xlagunas.user.UserConverter
@@ -47,8 +46,6 @@ interface ApplicationComponent {
     fun friendDao(): FriendDao
 
     fun userConverter(): UserConverter
-
-    fun rxSchedulers(): RxSchedulers
 
     fun coroutineDispatchers(): CoroutineDispatchers
 

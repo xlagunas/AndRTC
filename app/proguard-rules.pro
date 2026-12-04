@@ -39,7 +39,7 @@
 -keepattributes EnclosingMethod
 -keepattributes InnerClasses
 
-########--------Retrofit + RxJava--------#########
+########--------Retrofit--------#########
 -dontwarn retrofit.**
 -keep class retrofit.** { *; }
 -dontwarn sun.misc.Unsafe
@@ -61,11 +61,6 @@
 -dontwarn retrofit.**
 
 -dontwarn sun.misc.**
-
--keepclassmembers class rx.internal.util.unsafe.*ArrayQueue*Field* {
-   long producerIndex;
-   long consumerIndex;
-}
 
 -dontwarn com.google.android.gms.internal.*
 

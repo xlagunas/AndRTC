@@ -47,7 +47,6 @@ dependencies {
     implementation project(':core')
     implementation project(':push')
     implementation libs.androidx.lifecycle.livedata.ktx
-    implementation libs.rxjava
     implementation libs.timber
 
     api libs.assertj.core

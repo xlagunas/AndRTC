@@ -1,7 +1,6 @@
 package cat.xlagunas.core.network
 
 import com.google.gson.Gson
-import io.reactivex.Single
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.mockwebserver.MockResponse
@@ -29,7 +28,7 @@ class HttpClientFactoryTest {
     fun givenJsonResponse_whenCallingThroughRetrofit_thenParsesWithGson() {
         server.enqueue(MockResponse().setBody("""{"value":"hi"}"""))
 
-        val result = api().echo().blockingGet()
+        val result = runBlocking { api().echoSuspend() }
 
         assertThat(result).isEqualTo(EchoDto("hi"))
     }
@@ -40,18 +39,9 @@ class HttpClientFactoryTest {
         val first = headerInterceptor("1")
         val second = headerInterceptor("2")
 
-        api(listOf(first, second)).echo().blockingGet()
+        runBlocking { api(listOf(first, second)).echoSuspend() }
 
         assertThat(server.takeRequest().headers.values("X-Order")).containsExactly("1", "2")
-    }
-
-    @Test
-    fun givenSuspendFunction_whenCalled_thenWorks() {
-        server.enqueue(MockResponse().setBody("""{"value":"hi"}"""))
-
-        val result = runBlocking { api().echoSuspend() }
-
-        assertThat(result).isEqualTo(EchoDto("hi"))
     }
 
     private fun api(interceptors: List<Interceptor> = emptyList()): EchoApi =
@@ -65,9 +55,6 @@ class HttpClientFactoryTest {
         }
 
     interface EchoApi {
-        @GET("/echo/")
-        fun echo(): Single<EchoDto>
-
         @GET("/echo/")
         suspend fun echoSuspend(): EchoDto
     }

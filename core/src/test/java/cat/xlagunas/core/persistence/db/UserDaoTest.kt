@@ -2,6 +2,10 @@ package cat.xlagunas.core.persistence.db
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.room.Room
+import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -34,14 +38,18 @@ class UserDaoTest {
     }
 
     @Test
-    fun givenUserInsertedThenDeleted_whenObservingUserCount_thenEmitsZeroOneZero() {
-        val user = UserEntity(10, "fakeUser", "Name", "Surname", "email@email.com", null)
-        val observer = userDao.getUserCount().test()
+    fun givenUserInsertedThenDeleted_whenObservingUserCount_thenEmitsZeroOneZero() =
+        runTest {
+            val user = UserEntity(10, "fakeUser", "Name", "Surname", "email@email.com", null)
 
-        userDao.insert(user)
-        userDao.delete(user)
-
-        observer.assertValues(0, 1, 0)
-        observer.assertNotComplete()
-    }
+            userDao.observeUserCount().test {
+                assertThat(awaitItem()).isEqualTo(0)
+                userDao.insert(user)
+                assertThat(awaitItem()).isEqualTo(1)
+                userDao.delete(user)
+                assertThat(awaitItem()).isEqualTo(0)
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

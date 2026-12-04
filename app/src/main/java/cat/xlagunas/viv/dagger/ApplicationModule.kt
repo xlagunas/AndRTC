@@ -17,15 +17,12 @@ import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
-import cat.xlagunas.core.scheduler.RxSchedulers
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.TopActivityProvider
 import dagger.Module
 import dagger.Provides
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,14 +35,6 @@ class ApplicationModule {
 
     @Provides
     fun provideSharedPreference(context: Context): SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-
-    @Provides
-    fun provideRxSchedulers() =
-        RxSchedulers(
-            Schedulers.io(),
-            AndroidSchedulers.mainThread(),
-            Schedulers.computation(),
-        )
 
     @Provides
     fun provideCoroutineDispatchers() = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)

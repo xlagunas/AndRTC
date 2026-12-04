@@ -4,24 +4,10 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
-import io.reactivex.Flowable
-import io.reactivex.Maybe
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface UserDao {
-    @Query("SELECT COUNT(*) FROM user")
-    fun getUserCount(): Flowable<Int>
-
-    @get:Query("SELECT * FROM user LIMIT 1")
-    val user: Maybe<UserEntity>
-
-    @Query("SELECT * FROM user LIMIT 1")
-    fun getUserHot(): Flowable<UserEntity>
-
-    @Query("SELECT * FROM user")
-    fun loadAll(): Flowable<UserEntity>
-
     @Query("SELECT COUNT(*) FROM user")
     fun observeUserCount(): Flow<Int>
 

@@ -2,8 +2,6 @@ package cat.xlagunas.test.utils
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
-import cat.xlagunas.core.scheduler.RxSchedulers
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -17,20 +15,13 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
 /**
- * Owns everything asynchronous in a core test: the coroutine main dispatcher, the Rx
- * schedulers and the LiveData executor. When RxJava goes, only [rxSchedulers] goes with it.
+ * Owns everything asynchronous in a core test: the coroutine main dispatcher, the injected
+ * dispatchers, the test scope and the LiveData executor.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CoreTestRule(
     val testDispatcher: TestDispatcher = UnconfinedTestDispatcher(),
 ) : TestRule {
-    val rxSchedulers =
-        RxSchedulers(
-            Schedulers.trampoline(),
-            Schedulers.trampoline(),
-            Schedulers.trampoline(),
-        )
-
     /** Dispatchers to inject where production uses [CoroutineDispatchers]; all run on [testDispatcher]. */
     val dispatchers = CoroutineDispatchers(testDispatcher, testDispatcher, testDispatcher)
 
