@@ -234,6 +234,7 @@ class ContactListCoreTest {
 
         states.awaitCount(1)
         assertThat(harness.cacheTimestamp()).isEqualTo(harness.time.now - 1_000)
+        assertThat(backend.requests).isEmpty()
     }
 
     @Test
