@@ -96,8 +96,10 @@ them with `api` (required by the `conference` dynamic feature). Some features us
 own component: `CallComponent` is a subcomponent, and `ConferenceComponent` takes
 `ApplicationComponent` as a dependency.
 
-**ViewModels.** ViewModels extend `DisposableViewModel` (adds every Rx subscription to
-`disposable`, cleared in `onCleared`), get constructor-injected with `@Inject`, and are
+**ViewModels.** New and migrated ViewModels extend `ViewModel` and launch work in
+`viewModelScope` (e.g. `ContactViewModel`, `CallViewModel`). ViewModels that still use RxJava
+extend `DisposableViewModel` (adds every Rx subscription to `disposable`, cleared in
+`onCleared`) until their module is migrated. ViewModels get constructor-injected with `@Inject`, and are
 bound in `app/.../dagger/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
