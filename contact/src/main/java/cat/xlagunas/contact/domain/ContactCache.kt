@@ -1,12 +1,9 @@
 package cat.xlagunas.contact.domain
 
-import io.reactivex.Completable
-import io.reactivex.Single
-
 interface ContactCache {
-    fun isCacheValid(): Single<Boolean>
+    suspend fun isCacheValid(): Boolean
 
-    fun invalidateCache(): Completable
+    suspend fun invalidateCache()
 
-    fun updateCache(): Completable
+    suspend fun updateCache()
 }

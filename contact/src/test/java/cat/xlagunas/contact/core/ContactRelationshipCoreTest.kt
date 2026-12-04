@@ -4,16 +4,19 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.single
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
+import cat.xlagunas.test.utils.recordStates
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -28,6 +31,9 @@ class ContactRelationshipCoreTest {
 
     @get:Rule
     val backend = FakeBackend()
+
+    @get:Rule
+    val logs = LogRecorder()
 
     private lateinit var harness: ContactCoreHarness
 
@@ -162,6 +168,47 @@ class ContactRelationshipCoreTest {
         rejectSeeded(malformedJson())
 
         rejectOutcome()
+    }
+
+    @Test
+    fun givenObservingContacts_whenAddContact_thenRequestedFriendEmitted() {
+        harness.givenLoggedInUser()
+        harness.givenValidCache()
+        val states = recordStates(harness.contactViewModel().contacts)
+        assertThat(states.awaitCount(1).single()).isEqualTo(Result.success(emptyList<Friend>()))
+        backend.respondTo("PUT", "/contact/12", ok())
+
+        harness.contactViewModel().addContact(jordina)
+
+        assertThat(states.awaitCount(2).last())
+            .isEqualTo(Result.success(listOf(jordina.copy(relationshipStatus = "REQUESTED", image = ""))))
+    }
+
+    @Test
+    fun givenServerError_whenAddContact_thenErrorLogged() {
+        requestSeeded(httpError(500))
+
+        assertErrorLogged("FriendshipRequest error")
+    }
+
+    @Test
+    fun givenServerError_whenAcceptContactRequest_thenErrorLogged() {
+        acceptSeeded(httpError(500))
+
+        assertErrorLogged("AddContact error")
+    }
+
+    @Test
+    fun givenServerError_whenRejectContactRequest_thenErrorLogged() {
+        rejectSeeded(httpError(500))
+
+        assertErrorLogged("RejectContact error")
+    }
+
+    private fun assertErrorLogged(message: String) {
+        val entry = logs.awaitError()
+        assertThat(entry.message).isEqualTo(message)
+        assertThat(entry.throwable).isNotNull()
     }
 
     private fun requestSeeded(response: FakeResponse) {

@@ -24,6 +24,8 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /**
  * The contact feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
@@ -42,7 +44,8 @@ class ContactCoreHarness(
     val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
     val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
 
-    // Trampoline schedulers run some Room queries on the test (main) thread.
+    // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
+    // the calling (test) thread.
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()
@@ -52,9 +55,11 @@ class ContactCoreHarness(
 
     private val client =
         HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore))).also { client ->
-            // Retrofit's async call adapter runs the whole Rx chain inside the OkHttp callback and
-            // OkHttp reports the call as finished after it returns, so an idle event means the
-            // action has completed.
+            // Retrofit's suspend `await` resumes the continuation inside the OkHttp callback. With
+            // CoreTestRule's unconfined test dispatchers (including Dispatchers.Main) the
+            // ViewModel/repository work after the call runs inline there, so OkHttp's idle callback
+            // fires only after that work has finished. A confined dispatcher (e.g.
+            // StandardTestDispatcher) would break this guarantee.
             client.dispatcher.idleCallback = Runnable { finishedCalls.record(Unit) }
         }
 
@@ -64,7 +69,7 @@ class ContactCoreHarness(
     private val remote = RemoteContactDataSource(retrofit.create(ContactsApi::class.java), converter)
     private val local = LocalContactDataSource(database.friendDao(), dataStore, converter)
     private val cache = ContactCacheImpl(sharedPreferences, time)
-    private val repository = ContactRepositoryImpl(local, remote, cache, rule.rxSchedulers)
+    private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
     fun contactViewModel() = ContactViewModel(repository, dataStore, navigator)
 
@@ -92,7 +97,7 @@ class ContactCoreHarness(
         database.friendDao().insert(friends.toList())
     }
 
-    fun storedFriends(userId: Long): List<FriendEntity> = database.friendDao().getUserFriends(userId).blockingFirst()
+    fun storedFriends(userId: Long): List<FriendEntity> = runBlocking { database.friendDao().observeUserFriends(userId).first() }
 
     fun givenValidCache() = givenCacheTimestamp(time.now)
 
@@ -108,7 +113,7 @@ class ContactCoreHarness(
         sharedPreferences.takeIf { it.contains(ContactCacheImpl.LAST_MODIFIED_DATE) }
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0)
 
-    /** Waits until [count] HTTP calls have completely finished, including the Rx chain after them. */
+    /** Waits until [count] HTTP calls have completely finished, including the ViewModel/repository work that runs inline after them. */
     fun awaitCallsFinished(count: Int = 1) {
         finishedCalls.awaitCount(count)
     }

@@ -4,10 +4,14 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import assertk.assertions.single
 import cat.xlagunas.contact.data.ContactCacheImpl.Companion.MAX_VALID_CACHE_MILLIS
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.disconnect
@@ -29,6 +33,9 @@ class ContactListCoreTest {
 
     @get:Rule
     val backend = FakeBackend()
+
+    @get:Rule
+    val logs = LogRecorder()
 
     private lateinit var harness: ContactCoreHarness
 
@@ -220,6 +227,46 @@ class ContactListCoreTest {
 
         assertThat(states.awaitCount(1)).containsExactly(Result.success(emptyList<Friend>()))
         assertThat(harness.storedFriends(3)).isEmpty()
+    }
+
+    @Test
+    fun givenValidCacheOlderThanNow_whenObservingContacts_thenCacheTimestampKept() {
+        harness.givenLoggedInUser()
+        harness.givenStoredFriends(3, jordi.toEntity(3))
+        harness.givenCacheTimestamp(harness.time.now - 1_000)
+
+        val states = recordStates(harness.contactViewModel().contacts)
+
+        states.awaitCount(1)
+        assertThat(harness.cacheTimestamp()).isEqualTo(harness.time.now - 1_000)
+        assertThat(backend.requests).isEmpty()
+    }
+
+    @Test
+    fun givenDatabaseClosed_whenObservingContacts_thenFailureEmitted() {
+        harness.givenLoggedInUser()
+        harness.givenValidCache()
+        harness.database.close()
+
+        val states = recordStates(harness.contactViewModel().contacts)
+
+        assertThat(states.awaitCount(1).single().isFailure).isTrue()
+        val error = logs.awaitError()
+        assertThat(error.message).isEqualTo("Error observing contacts")
+        assertThat(error.throwable).isNotNull()
+    }
+
+    @Test
+    fun givenObservingContacts_whenContactListRefreshedByOtherWriter_thenNewListEmitted() {
+        harness.givenLoggedInUser()
+        harness.givenStoredFriends(3, jordi.toEntity(3))
+        harness.givenValidCache()
+        val states = recordStates(harness.contactViewModel().contacts)
+        states.awaitCount(1)
+
+        harness.givenStoredFriends(3, marta.toEntity(3))
+
+        assertThat(states.awaitCount(2).last()).isEqualTo(Result.success(listOf(jordi, marta)))
     }
 
     private fun givenStoredJordiAndFailingRefresh(response: FakeResponse) {

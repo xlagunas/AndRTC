@@ -1,19 +1,17 @@
 package cat.xlagunas.contact.domain
 
-import io.reactivex.Completable
-import io.reactivex.Flowable
-import io.reactivex.Single
+import kotlinx.coroutines.flow.Flow
 
 interface ContactRepository {
-    fun searchContact(query: String): Single<List<Friend>>
+    suspend fun searchContact(query: String): List<Friend>
 
-    fun requestFriendship(friend: Friend): Completable
+    suspend fun requestFriendship(friend: Friend)
 
-    fun getContacts(): Flowable<List<Friend>>
+    fun getContacts(): Flow<List<Friend>>
 
-    fun forceUpdate(): Completable
+    suspend fun forceUpdate()
 
-    fun addContact(friend: Friend): Completable
+    suspend fun addContact(friend: Friend)
 
-    fun rejectContact(friend: Friend): Completable
+    suspend fun rejectContact(friend: Friend)
 }

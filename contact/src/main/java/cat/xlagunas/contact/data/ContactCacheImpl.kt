@@ -4,8 +4,6 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.TimeProvider
-import io.reactivex.Completable
-import io.reactivex.Single
 import javax.inject.Inject
 
 class ContactCacheImpl
@@ -14,21 +12,17 @@ class ContactCacheImpl
         private val sharedPreferences: SharedPreferences,
         private val timeProvider: TimeProvider,
     ) : ContactCache {
-        override fun invalidateCache(): Completable {
-            return Completable.fromAction {
-                sharedPreferences.edit { remove(LAST_MODIFIED_DATE) }
-            }
+        override suspend fun invalidateCache() {
+            sharedPreferences.edit { remove(LAST_MODIFIED_DATE) }
         }
 
-        override fun updateCache(): Completable {
-            return Completable.fromAction {
-                sharedPreferences.edit { putLong(LAST_MODIFIED_DATE, timeProvider.getTimeMillis()) }
-            }
+        override suspend fun updateCache() {
+            sharedPreferences.edit { putLong(LAST_MODIFIED_DATE, timeProvider.getTimeMillis()) }
         }
 
-        override fun isCacheValid(): Single<Boolean> {
-            return Single.fromCallable { sharedPreferences.getLong(LAST_MODIFIED_DATE, 0) }
-                .map { timeProvider.getTimeMillis() - it <= MAX_VALID_CACHE_MILLIS }
+        override suspend fun isCacheValid(): Boolean {
+            val lastModified = sharedPreferences.getLong(LAST_MODIFIED_DATE, 0)
+            return timeProvider.getTimeMillis() - lastModified <= MAX_VALID_CACHE_MILLIS
         }
 
         companion object {

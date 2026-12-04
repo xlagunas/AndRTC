@@ -3,11 +3,13 @@ package cat.xlagunas.contact.data
 import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
-import cat.xlagunas.core.scheduler.RxSchedulers
-import io.reactivex.Completable
-import io.reactivex.Flowable
-import io.reactivex.Maybe
-import io.reactivex.Single
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -17,61 +19,55 @@ class ContactRepositoryImpl
         private val localContactDataSource: LocalContactDataSource,
         private val remoteContactDataSource: RemoteContactDataSource,
         private val cache: ContactCache,
-        private val schedulers: RxSchedulers,
+        private val dispatchers: CoroutineDispatchers,
     ) : ContactRepository {
-        override fun requestFriendship(friend: Friend): Completable =
-            remoteContactDataSource.requestFriendship(friend)
-                .andThen(localContactDataSource.requestFriendship(friend))
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun requestFriendship(friend: Friend) {
+            withContext(dispatchers.io) {
+                remoteContactDataSource.requestFriendship(friend)
+                localContactDataSource.requestFriendship(friend)
+            }
+        }
 
-        override fun searchContact(query: String): Single<List<Friend>> =
-            remoteContactDataSource.searchContacts(query)
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun searchContact(query: String): List<Friend> =
+            withContext(dispatchers.io) { remoteContactDataSource.searchContacts(query) }
 
-        override fun getContacts(): Flowable<List<Friend>> {
-            return cacheNeedsRefresh()
-                .flatMapCompletable {
-                    remoteContactDataSource.getContactsAsSingle()
-                        .flatMapCompletable(this::updateContacts)
+        override fun getContacts(): Flow<List<Friend>> =
+            flow {
+                if (!cache.isCacheValid()) {
+                    try {
+                        updateContacts(remoteContactDataSource.fetchContacts())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        Timber.w(e, "Contact refresh failed, showing stored contacts")
+                    }
                 }
-                .doOnError { Timber.w(it, "Contact refresh failed, showing stored contacts") }
-                .onErrorComplete()
-                .andThen(localContactDataSource.getContacts())
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+                emitAll(localContactDataSource.getContacts())
+            }.flowOn(dispatchers.io)
+
+        override suspend fun forceUpdate() {
+            withContext(dispatchers.io) {
+                cache.invalidateCache()
+                updateContacts(remoteContactDataSource.fetchContacts())
+            }
         }
 
-        override fun forceUpdate(): Completable {
-            return cache.invalidateCache()
-                .andThen(remoteContactDataSource.getContactsAsSingle())
-                .flatMapCompletable(this::updateContacts)
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun addContact(friend: Friend) {
+            withContext(dispatchers.io) {
+                remoteContactDataSource.acceptContact(friend)
+                localContactDataSource.acceptContact(friend)
+            }
         }
 
-        override fun addContact(friend: Friend): Completable {
-            return remoteContactDataSource.acceptContact(friend)
-                .andThen(localContactDataSource.acceptContact(friend))
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
+        override suspend fun rejectContact(friend: Friend) {
+            withContext(dispatchers.io) {
+                remoteContactDataSource.rejectContact(friend)
+                localContactDataSource.rejectContact(friend)
+            }
         }
 
-        override fun rejectContact(friend: Friend): Completable {
-            return remoteContactDataSource.rejectContact(friend)
-                .andThen(localContactDataSource.rejectContact(friend))
-                .observeOn(schedulers.mainThread)
-                .subscribeOn(schedulers.io)
-        }
-
-        private fun cacheNeedsRefresh(): Maybe<Boolean> {
-            return cache.isCacheValid()
-                .filter { isCacheValid -> !isCacheValid }
-        }
-
-        private fun updateContacts(friends: List<Friend>): Completable {
-            return localContactDataSource.updateContacts(friends)
-                .andThen(cache.updateCache())
+        private suspend fun updateContacts(friends: List<Friend>) {
+            localContactDataSource.updateContacts(friends)
+            cache.updateCache()
         }
     }
