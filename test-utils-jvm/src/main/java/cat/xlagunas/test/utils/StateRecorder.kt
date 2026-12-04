@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Thread-safe list of emitted values that tests can wait on.
  *
- * Values may be recorded from any thread (OkHttp, Rx, coroutines). Waits are bounded and
+ * Values may be recorded from any thread (OkHttp, coroutines). Waits are bounded and
  * fail with the values recorded so far. [close] runs [onClose] at most once, e.g. to stop the
  * source the recorder listens to.
  */
