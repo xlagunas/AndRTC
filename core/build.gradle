@@ -98,4 +98,7 @@ dependencies {
     testImplementation libs.androidx.arch.core.testing
     testImplementation libs.okhttp.mockwebserver
     testImplementation libs.assertj.core
+    testImplementation libs.turbine
+    testImplementation libs.assertk
+    testImplementation libs.coroutines.test
 }
