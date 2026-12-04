@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import io.reactivex.Flowable
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 abstract class FriendDao {
@@ -27,6 +28,24 @@ abstract class FriendDao {
 
     @Query("SELECT * FROM friend WHERE name LIKE (:query) OR USERNAME LIKE (:query) OR email LIKE (:query)")
     abstract fun searchContacts(query: String): Flowable<List<FriendEntity>>
+
+    @Query("SELECT * FROM friend WHERE user_id = (:userId)")
+    abstract fun observeUserFriends(userId: Long): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friend WHERE user_id = (:userId) AND relationship_status = (:status)")
+    abstract fun observeUserFriendsWithRelationship(
+        userId: Long,
+        status: String,
+    ): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friend WHERE user_id = (:userId) AND relationship_status NOT IN (:status)")
+    abstract fun observeUserFriendsExceptRelationship(
+        userId: Long,
+        vararg status: String,
+    ): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friend WHERE name LIKE (:query) OR USERNAME LIKE (:query) OR email LIKE (:query)")
+    abstract fun observeContactsMatching(query: String): Flow<List<FriendEntity>>
 
     @Query("UPDATE friend SET relationship_status = :status WHERE user_id = :userId AND id = :contactId")
     abstract fun update(
