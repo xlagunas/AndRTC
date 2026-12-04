@@ -27,7 +27,7 @@ class PushTokenPresenter
                     Timber.d("Rotated push token registered")
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     Timber.e(e, "Error registering rotated push token")
                 }
             }
