@@ -16,14 +16,14 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
+import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
 import com.google.gson.Gson
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
-// Malformed JSON is not covered: addPushToken returns a Completable, so the response body
-// is never parsed and a malformed body cannot change the outcome.
+// The PUT /token/ body is ignored, so a malformed body still succeeds.
 class PushTokenRepositoryCoreTest {
     @get:Rule
     val rule = CoreTestRule()
@@ -72,6 +72,17 @@ class PushTokenRepositoryCoreTest {
     fun givenDisconnect_whenRegisterPushToken_thenFailsAndNotRegistered() = assertRegistrationFails(disconnect())
 
     @Test
+    fun givenMalformedBody_whenRegisterPushToken_thenSucceedsAndMarksRegistered() {
+        backend.respondTo("PUT", "/token/", malformedJson())
+
+        val result = repository.registerPushToken().awaitResult()
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(backend.awaitRequest().path).isEqualTo("/token/")
+        assertThat(provider.isTokenRegistered()).isTrue()
+    }
+
+    @Test
     fun givenTokenUnavailable_whenRegisterPushToken_thenFailsWithoutRequest() {
         provider.failure = IOException("Play services unavailable")
 
@@ -111,6 +122,51 @@ class PushTokenRepositoryCoreTest {
     }
 
     @Test
+    fun givenUnauthorized_whenRegisterPushTokenWithToken_thenRegistrationCleared() =
+        assertRotatedRegistrationFails(
+            httpError(401),
+            expectRequest = true,
+        )
+
+    @Test
+    fun givenForbidden_whenRegisterPushTokenWithToken_thenRegistrationCleared() =
+        assertRotatedRegistrationFails(
+            httpError(403),
+            expectRequest = true,
+        )
+
+    @Test
+    fun givenNotFound_whenRegisterPushTokenWithToken_thenRegistrationCleared() =
+        assertRotatedRegistrationFails(
+            httpError(404),
+            expectRequest = true,
+        )
+
+    @Test
+    fun givenDisconnect_whenRegisterPushTokenWithToken_thenRegistrationCleared() = assertRotatedRegistrationFails(disconnect())
+
+    @Test
+    fun givenMalformedBody_whenRegisterPushTokenWithToken_thenSucceeds() {
+        backend.respondTo("PUT", "/token/", malformedJson())
+
+        val result = repository.registerPushToken("push-token-2").awaitResult()
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(backend.awaitRequest().path).isEqualTo("/token/")
+        assertThat(provider.registrationChanges.values).containsExactly(true)
+    }
+
+    @Test
+    fun givenProviderFails_whenInvalidatePushToken_thenFails() {
+        provider.failure = IOException("Play services unavailable")
+
+        val result = repository.invalidatePushToken().awaitResult()
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(provider.invalidations).isEqualTo(0)
+    }
+
+    @Test
     fun givenRegisteredToken_whenInvalidatePushToken_thenProviderInvalidated() {
         provider.markTokenAsRegistered()
 
@@ -132,5 +188,22 @@ class PushTokenRepositoryCoreTest {
         assertThat(result.isFailure).isTrue()
         if (expectRequest) assertThat(backend.awaitRequest().path).isEqualTo("/token/")
         assertThat(provider.isTokenRegistered()).isFalse()
+    }
+
+    // Does not assert the request count: OkHttp may retry after a disconnect.
+    private fun assertRotatedRegistrationFails(
+        response: FakeResponse,
+        expectRequest: Boolean = false,
+    ) {
+        provider.markTokenAsRegistered()
+        backend.respondTo("PUT", "/token/", response)
+
+        val result = repository.registerPushToken("push-token-2").awaitResult()
+
+        assertThat(result.isFailure).isTrue()
+        if (expectRequest) assertThat(backend.awaitRequest().path).isEqualTo("/token/")
+        assertThat(provider.registrationChanges.values).containsExactly(true, false)
+        assertThat(provider.isTokenRegistered()).isFalse()
+        assertThat(provider.invalidations).isEqualTo(0)
     }
 }
