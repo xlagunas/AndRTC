@@ -36,9 +36,9 @@ interface ConferenceRepository {
     fun handleRemoteAnswer(
         contact: Session,
         sessionDescription: SessionDescription,
-        onComplete: () -> Unit,
     )
 
+    /** Applies [iceCandidate] now, or once [contact]'s remote description is set if it arrived earlier. */
     fun addIceCandidate(
         contact: Session,
         iceCandidate: IceCandidate,

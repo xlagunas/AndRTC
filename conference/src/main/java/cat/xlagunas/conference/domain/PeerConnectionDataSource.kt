@@ -1,6 +1,5 @@
 package cat.xlagunas.conference.domain
 
-import cat.xlagunas.conference.data.NoOPVivSdpObserver
 import cat.xlagunas.conference.data.VivPeerConnectionObserver
 import cat.xlagunas.conference.data.VivSdpObserver
 import cat.xlagunas.signaling.domain.Session
@@ -21,9 +20,28 @@ class PeerConnectionDataSource
         private val rtcConfiguration: PeerConnection.RTCConfiguration,
     ) {
         private val peerConnectionMap = ConcurrentHashMap<String, PeerConnection>()
+        private val pendingIceCandidates = PendingIceCandidates<IceCandidate>()
 
         fun getPeerConnection(userId: String): PeerConnection? {
             return peerConnectionMap[userId]
+        }
+
+        fun addIceCandidate(
+            userId: String,
+            iceCandidate: IceCandidate,
+        ) {
+            if (pendingIceCandidates.add(userId, iceCandidate)) {
+                getPeerConnection(userId)?.addIceCandidate(iceCandidate)
+            } else {
+                Timber.d("Queuing ICE candidate for $userId until its remote description is set")
+            }
+        }
+
+        private fun applyQueuedIceCandidates(userId: String) {
+            val queued = pendingIceCandidates.markReady(userId)
+            Timber.d("Remote description set for $userId, applying ${queued.size} queued ICE candidates")
+            val peerConnection = getPeerConnection(userId)
+            queued.forEach { peerConnection?.addIceCandidate(it) }
         }
 
         private fun addPeerConnection(
@@ -65,18 +83,10 @@ class PeerConnectionDataSource
         fun handleRemoteAnswer(
             contactId: String,
             sessionDescription: SessionDescription,
-            block: (() -> Unit),
         ) {
             Timber.d("Handling remote answer for $contactId")
             val peerConnection = getPeerConnection(contactId)
-            val sdpObserver =
-                object : VivSdpObserver(contactId) {
-                    override fun onSetSuccess() {
-                        super.onSetSuccess()
-                        block()
-                    }
-                }
-            peerConnection?.setRemoteDescription(sdpObserver, sessionDescription)
+            peerConnection?.setRemoteDescription(RemoteDescriptionObserver(contactId), sessionDescription)
         }
 
         fun handleRemoteOffer(
@@ -87,7 +97,7 @@ class PeerConnectionDataSource
         ) {
             Timber.d("Handling remote offer from $contactId")
             val peerConnection = getPeerConnection(contactId)
-            peerConnection?.setRemoteDescription(NoOPVivSdpObserver(contactId), sessionDescription)
+            peerConnection?.setRemoteDescription(RemoteDescriptionObserver(contactId), sessionDescription)
 
             val sdpObserver =
                 object : VivSdpObserver(contactId) {
@@ -98,5 +108,14 @@ class PeerConnectionDataSource
                     }
                 }
             peerConnection?.createAnswer(sdpObserver, constraints)
+        }
+
+        private inner class RemoteDescriptionObserver(
+            private val contactId: String,
+        ) : VivSdpObserver(contactId) {
+            override fun onSetSuccess() {
+                super.onSetSuccess()
+                applyQueuedIceCandidates(contactId)
+            }
         }
     }

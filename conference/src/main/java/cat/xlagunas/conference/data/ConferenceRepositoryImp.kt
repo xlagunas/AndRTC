@@ -46,7 +46,7 @@ class ConferenceRepositoryImp
             iceCandidate: IceCandidate,
         ) {
             Timber.d("Adding Ice candidate for ${contact.getId()}")
-            peerConnectionDataSource.getPeerConnection(contact.getId())?.addIceCandidate(iceCandidate)
+            peerConnectionDataSource.addIceCandidate(contact.getId(), iceCandidate)
         }
 
         override fun createPeerConnection(
@@ -105,12 +105,9 @@ class ConferenceRepositoryImp
         override fun handleRemoteAnswer(
             contact: Session,
             sessionDescription: SessionDescription,
-            onComplete: () -> Unit,
         ) {
             Timber.d("Setting up remote answer to peer connection")
-            peerConnectionDataSource.handleRemoteAnswer(contact.getId(), sessionDescription) {
-                onComplete.invoke()
-            }
+            peerConnectionDataSource.handleRemoteAnswer(contact.getId(), sessionDescription)
         }
 
         override fun getLocalRenderer(): ProxyVideoSink {
