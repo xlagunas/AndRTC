@@ -1,18 +1,16 @@
 package cat.xlagunas.user.auth
 
 import cat.xlagunas.user.User
-import io.reactivex.Completable
-import io.reactivex.Flowable
-import io.reactivex.Maybe
+import kotlinx.coroutines.flow.Flow
 
 interface AuthenticationRepository {
-    fun registerUser(user: User): Completable
+    suspend fun registerUser(user: User)
 
-    fun findUser(): Maybe<User>
+    suspend fun findUser(): User?
 
-    fun getUser(): Flowable<User>
+    fun getUser(): Flow<User>
 
-    fun login(authenticationCredentials: AuthenticationCredentials): Completable
+    suspend fun login(authenticationCredentials: AuthenticationCredentials)
 
     fun authToken(): String?
 
@@ -22,9 +20,9 @@ interface AuthenticationRepository {
 
     fun deleteAuthToken()
 
-    fun refreshToken(): Completable
+    suspend fun refreshToken()
 
-    fun isUserLoggedIn(): Flowable<Boolean>
+    fun isUserLoggedIn(): Flow<Boolean>
 
-    fun logoutUser(): Completable
+    suspend fun logoutUser()
 }

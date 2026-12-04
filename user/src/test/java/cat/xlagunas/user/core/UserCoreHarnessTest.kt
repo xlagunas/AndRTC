@@ -78,6 +78,22 @@ class UserCoreHarnessTest {
     }
 
     @Test
+    fun givenLoginRequestHeld_whenHarnessClosed_thenNoAuthTokenLeft() {
+        val gate = ResponseGate()
+        givenBackendAcceptsLogin()
+        backend.respondTo("GET", "/user/", ok("user/user_anna.json").heldBy(gate))
+        harness.loginViewModel().login("anna", "secret")
+        backend.awaitRequest()
+        backend.awaitRequest()
+
+        harness.close()
+        gate.release()
+        harness.awaitHttpIdle()
+
+        assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
+    }
+
+    @Test
     fun givenProfileUserRecorded_whenHarnessClosed_thenUserLiveDataHasNoObservers() {
         harness.givenLoggedInUser()
         val user = harness.profileViewModel().user
