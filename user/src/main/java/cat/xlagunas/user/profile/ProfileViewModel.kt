@@ -5,9 +5,11 @@ import androidx.lifecycle.MutableLiveData
 import cat.xlagunas.core.common.DisposableViewModel
 import cat.xlagunas.core.common.toLiveData
 import cat.xlagunas.core.navigation.Navigator
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationRepository
 import io.reactivex.Completable
+import kotlinx.coroutines.rx2.rxCompletable
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -17,6 +19,7 @@ class ProfileViewModel
         private val authenticationRepository: AuthenticationRepository,
         private val pushTokenRepository: PushTokenRepository,
         private val navigator: Navigator,
+        private val dispatchers: CoroutineDispatchers,
     ) : DisposableViewModel() {
         val user = this.authenticationRepository.getUser().toLiveData()
 
@@ -27,7 +30,8 @@ class ProfileViewModel
             if (_logoutState.value == LogoutState.InProgress) return
             _logoutState.value = LogoutState.InProgress
             disposable.add(
-                pushTokenRepository.invalidatePushToken()
+                // The rxCompletable bridge is temporary until #132 migrates this ViewModel.
+                rxCompletable(dispatchers.main) { pushTokenRepository.invalidatePushToken() }
                     .andThen(Completable.defer { authenticationRepository.logoutUser() })
                     .subscribe(
                         { navigator.navigateToLogin() },

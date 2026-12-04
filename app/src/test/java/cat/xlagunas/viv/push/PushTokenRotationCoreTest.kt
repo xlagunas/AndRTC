@@ -22,8 +22,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// Malformed JSON is not covered: PUT /token/ returns a Completable, so the response body is
-// never parsed and a malformed body cannot change the outcome.
+// Malformed JSON is not covered: the PUT /token/ response body is ignored, so a malformed
+// body cannot change the outcome.
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class PushTokenRotationCoreTest {

@@ -107,8 +107,9 @@ class PushCoreHarness(
 
     val pushTokenPresenter =
         PushTokenPresenter(
-            PushTokenRepositoryImpl(pushTokenProvider, retrofit.create(PushTokenApi::class.java), rule.rxSchedulers),
+            PushTokenRepositoryImpl(pushTokenProvider, retrofit.create(PushTokenApi::class.java), rule.dispatchers),
             dataStore,
+            rule.testScope,
         )
 
     fun notifications(): List<Notification> = shadowOf(notificationManager).allNotifications
