@@ -228,6 +228,7 @@ class LoginCoreTest {
         assertNoNavigation()
         assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
         assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
+        assertThat(harness.database.userDao().loadAllByUserId(1, 3)).isEmpty()
     }
 
     @Test

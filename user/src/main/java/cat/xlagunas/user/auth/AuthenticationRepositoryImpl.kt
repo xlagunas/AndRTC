@@ -39,6 +39,7 @@ class AuthenticationRepositoryImpl
         }
 
         override suspend fun login(authenticationCredentials: AuthenticationCredentials) {
+            var persisted = false
             try {
                 val authToken =
                     authenticationApi.loginUser(
@@ -49,16 +50,21 @@ class AuthenticationRepositoryImpl
                     )
                 withContext(dispatchers.io) { insertAuthToken(authToken.token) }
                 val entity = userConverter.toUserEntity(authenticationApi.getUser())
+                // Validate before any write, so a response without id leaves no user row behind.
+                val userId = entity.id ?: throw IllegalStateException()
                 withContext(dispatchers.io) {
                     userDao.insert(entity)
-                    dataStore.updateCurrentUserId(entity.id!!)
+                    dataStore.updateCurrentUserId(userId)
+                    persisted = true
                 }
                 Timber.i("Successfully logged in user")
             } catch (e: Throwable) {
                 // A failure (or cancellation) after /auth/ must not leave a half-logged-in token
                 // behind: the interceptor would attach it to every later request. Runs outside
-                // withContext, which would refuse to start in a cancelled coroutine.
-                dataStore.deleteAuthToken()
+                // withContext, which would refuse to start in a cancelled coroutine. Once the
+                // login is fully persisted (row and current user id) the token is kept, so a
+                // late cancellation cannot leave a user row without a token.
+                if (!persisted) dataStore.deleteAuthToken()
                 throw e
             }
         }
