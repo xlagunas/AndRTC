@@ -32,6 +32,8 @@ allprojects {
 spotless {
     kotlin {
         target "**/*.kt"
+        // Other git worktrees live in .claude/, and build directories only hold generated code.
+        targetExclude(".claude/**", "**/build/**")
         ktlint('1.0.1')
     }
 }
