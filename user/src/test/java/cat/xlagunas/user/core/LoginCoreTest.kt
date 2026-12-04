@@ -212,6 +212,25 @@ class LoginCoreTest {
     }
 
     @Test
+    fun givenUserResponseWithoutId_whenLogin_thenGenericErrorAndNoSession() {
+        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo(
+            "GET",
+            "/user/",
+            FakeResponse(
+                code = 200,
+                body = """{"username":"anna","firstname":"Anna","lastname":"Puig","email":"anna@example.com"}""",
+                json = true,
+            ),
+        )
+
+        assertThat(login().awaitCount(1)).containsExactly(InvalidLoginState("Something went wrong"))
+        assertNoNavigation()
+        assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
+        assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
+    }
+
+    @Test
     fun givenLoginScreen_whenNavigateToRegistration_thenRegistrationShown() {
         harness.loginViewModel().navigateToRegistration()
 
