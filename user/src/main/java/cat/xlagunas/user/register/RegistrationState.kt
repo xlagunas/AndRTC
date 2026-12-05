@@ -1,6 +1,10 @@
 package cat.xlagunas.user.register
 
-sealed class RegistrationState
+sealed class RegistrationState {
+    object Idle : RegistrationState()
+
+    object Loading : RegistrationState()
+}
 
 object Success : RegistrationState()
 

@@ -1,5 +1,7 @@
 package cat.xlagunas.user.core
 
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
@@ -9,7 +11,6 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.prop
-import assertk.assertions.single
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -18,7 +19,9 @@ import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.User
 import cat.xlagunas.user.register.RegistrationError
+import cat.xlagunas.user.register.RegistrationState
 import cat.xlagunas.user.register.Success
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -50,63 +53,101 @@ class RegisterCoreTest {
     fun givenNewUser_whenRegister_thenSuccessAndNavigatesToLogin() {
         backend.respondTo("PUT", "/user/", ok())
 
-        assertThat(register().awaitCount(1)).containsExactly(Success)
-        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isEqualTo(Success)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+        }
     }
 
     @Test
     fun givenNewUser_whenRegister_thenSendsUserWithoutAuthorization() {
         backend.respondTo("PUT", "/user/", ok())
 
-        register().awaitCount(1)
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isEqualTo(Success)
 
-        val request = backend.awaitRequest()
-        assertThat(request.body).isEqualTo(
-            """{"username":"anna","firstname":"Anna","lastname":"Puig",""" +
-                """"email":"anna@example.com","profilePic":"https://example.com/anna.png","password":"secret"}""",
-        )
-        assertThat(request.header("Authorization")).isNull()
+            val request = backend.awaitRequest()
+            assertThat(request.body).isEqualTo(
+                """{"username":"anna","firstname":"Anna","lastname":"Puig",""" +
+                    """"email":"anna@example.com","profilePic":"https://example.com/anna.png","password":"secret"}""",
+            )
+            assertThat(request.header("Authorization")).isNull()
+        }
     }
 
     @Test
     fun givenExistingUsername_whenRegister_thenErrorAndNoNavigation() {
         backend.respondTo("PUT", "/user/", httpError(409))
 
-        assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-            .prop(RegistrationError::message).isNotNull().contains("409") // Pins current behaviour, see #164
-        assertNoNavigation()
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                .prop(RegistrationError::message).isNotNull().contains("409") // Pins current behaviour, see #164
+            assertNoNavigation()
+        }
     }
 
     @Test
     fun givenForbidden_whenRegister_thenErrorAndNoNavigation() {
         backend.respondTo("PUT", "/user/", httpError(403))
 
-        assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-            .prop(RegistrationError::message).isNotNull().contains("403") // Pins current behaviour, see #164
-        assertNoNavigation()
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                .prop(RegistrationError::message).isNotNull().contains("403") // Pins current behaviour, see #164
+            assertNoNavigation()
+        }
     }
 
     @Test
     fun givenServerError_whenRegister_thenError() {
         backend.respondTo("PUT", "/user/", httpError(500))
 
-        assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-            .prop(RegistrationError::message).isNotNull().contains("500") // Pins current behaviour, see #164
-        assertNoNavigation()
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                .prop(RegistrationError::message).isNotNull().contains("500") // Pins current behaviour, see #164
+            assertNoNavigation()
+        }
     }
 
     @Test
     fun givenDisconnect_whenRegister_thenError() {
         backend.respondTo("PUT", "/user/", disconnect())
 
-        assertThat(register().awaitCount(1)).single().isInstanceOf(RegistrationError::class)
-        assertNoNavigation()
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+            assertNoNavigation()
+        }
     }
 
-    private fun register() =
-        harness.registerViewModel().let { viewModel ->
-            harness.record(viewModel.onRegistration).also {
-                viewModel.register(User("anna", "Anna", "Puig", "anna@example.com", "https://example.com/anna.png", "secret"))
+    @Test
+    fun givenRegistrationResult_whenResultHandled_thenStateIsIdle() =
+        runTest {
+            backend.respondTo("PUT", "/user/", httpError(409))
+            val viewModel = harness.registerViewModel()
+            viewModel.registrationState.test {
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
+                viewModel.register(anna())
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+                assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                viewModel.onRegistrationResultHandled()
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
+            }
+        }
+
+    private fun anna() = User("anna", "Anna", "Puig", "anna@example.com", "https://example.com/anna.png", "secret")
+
+    private fun runRegister(block: suspend ReceiveTurbine<RegistrationState>.() -> Unit) =
+        runTest {
+            val viewModel = harness.registerViewModel()
+            viewModel.registrationState.test {
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
+                viewModel.register(anna())
+                block()
             }
         }
 

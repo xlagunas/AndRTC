@@ -60,7 +60,7 @@ class UserCoreHarnessTest {
     }
 
     @Test
-    fun givenRequestHeld_whenHarnessClosedThenReleased_thenNoStateAndNoNavigation() {
+    fun givenRequestHeld_whenHarnessClosedThenReleased_thenStatesStopAtLoadingAndNoNavigation() {
         val gate = ResponseGate()
         givenBackendAcceptsLogin()
         backend.respondTo("POST", "/auth/", ok("user/auth_token.json").heldBy(gate))
@@ -74,6 +74,7 @@ class UserCoreHarnessTest {
         harness.awaitHttpIdle()
 
         assertThat(states.values).containsExactly(LoginState.Idle, LoginState.Loading)
+        states.close()
         assertThat(harness.navigator.calls.values).isEmpty()
         assertThat(backend.requests.map { it.path }).containsExactly("/auth/")
     }
