@@ -1,0 +1,26 @@
+CREATE TABLE friend (
+  id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  username TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  profile_url TEXT NOT NULL,
+  relationship_status TEXT NOT NULL,
+  PRIMARY KEY (id),
+  FOREIGN KEY (user_id) REFERENCES user(id) ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+selectByUser:
+SELECT * FROM friend WHERE user_id = ?;
+
+insertOrReplace:
+INSERT OR REPLACE INTO friend(id, user_id, username, name, email, profile_url, relationship_status) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM friend WHERE id = ?;
+
+deleteByUser:
+DELETE FROM friend WHERE user_id = ?;
+
+deleteAll:
+DELETE FROM friend;
