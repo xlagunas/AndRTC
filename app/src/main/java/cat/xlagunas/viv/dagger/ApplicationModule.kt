@@ -6,7 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
-import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import cat.xlagunas.contact.data.FriendConverter
@@ -34,9 +33,6 @@ import javax.inject.Singleton
 class ApplicationModule {
     @Provides
     fun provideAppContext(app: Application): Context = app
-
-    @Provides
-    fun provideSharedPreference(context: Context): SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
 
     @Provides
     @Singleton
