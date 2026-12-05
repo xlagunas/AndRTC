@@ -5,7 +5,6 @@ import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.flow.Flow
-import org.webrtc.MediaConstraints
 
 interface ConferenceRepository {
     fun joinRoom(roomId: String)
@@ -33,12 +32,12 @@ interface ConferenceRepository {
 
     fun createOffer(
         user: Session,
-        mediaConstraints: MediaConstraints,
+        mediaRequest: MediaRequest,
     ): Flow<Pair<Session, Sdp>>
 
     fun handleRemoteOffer(
         contact: Session,
-        mediaConstraints: MediaConstraints,
+        mediaRequest: MediaRequest,
         sessionDescription: Sdp,
     ): Flow<Pair<Session, Sdp>>
 

@@ -3,6 +3,7 @@ package cat.xlagunas.conference.data
 import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.VIDEO_TRACK_ID
 import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerConnectionDataSource
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
@@ -14,7 +15,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
-import org.webrtc.MediaConstraints
 import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.VideoTrack
@@ -91,12 +91,12 @@ class ConferenceRepositoryImp
 
         override fun createOffer(
             user: Session,
-            mediaConstraints: MediaConstraints,
+            mediaRequest: MediaRequest,
         ): Flow<Pair<Session, Sdp>> =
             callbackFlow {
                 peerConnectionDataSource.createOffer(
                     user.getId(),
-                    mediaConstraints,
+                    mediaRequest.toMediaConstraints(),
                 ) { sessionDescription ->
                     launch { send(Pair(user, sessionDescription.toDomain())) }
                 }
@@ -105,12 +105,16 @@ class ConferenceRepositoryImp
 
         override fun handleRemoteOffer(
             contact: Session,
-            mediaConstraints: MediaConstraints,
+            mediaRequest: MediaRequest,
             sessionDescription: Sdp,
         ): Flow<Pair<Session, Sdp>> {
             return callbackFlow {
                 Timber.d("Setting up remote offer to peer connection")
-                peerConnectionDataSource.handleRemoteOffer(contact.getId(), sessionDescription.toWebRtc(), mediaConstraints) {
+                peerConnectionDataSource.handleRemoteOffer(
+                    contact.getId(),
+                    sessionDescription.toWebRtc(),
+                    mediaRequest.toMediaConstraints(),
+                ) {
                         answer ->
                     launch { send(Pair(contact, answer.toDomain())) }
                 }

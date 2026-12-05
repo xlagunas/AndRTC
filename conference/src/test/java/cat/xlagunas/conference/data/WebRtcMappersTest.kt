@@ -3,6 +3,7 @@ package cat.xlagunas.conference.data
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
@@ -56,6 +57,33 @@ class WebRtcMappersTest {
 
         assertThat(rtc.sdpMid).isNull()
         assertThat(rtc.toDomain().sdpMid).isNull()
+    }
+
+    @Test
+    fun givenAudioAndVideo_whenMappedToConstraints_thenBothOfferKeysAreTrue() {
+        val constraints = MediaRequest(audio = true, video = true).toMediaConstraints()
+
+        assertThat(constraints.mandatory.map { it.key to it.value }).isEqualTo(
+            listOf("offerToReceiveAudio" to "true", "offerToReceiveVideo" to "true"),
+        )
+    }
+
+    @Test
+    fun givenNoMedia_whenMappedToConstraints_thenBothOfferKeysAreFalse() {
+        val constraints = MediaRequest(audio = false, video = false).toMediaConstraints()
+
+        assertThat(constraints.mandatory.map { it.key to it.value }).isEqualTo(
+            listOf("offerToReceiveAudio" to "false", "offerToReceiveVideo" to "false"),
+        )
+    }
+
+    @Test
+    fun givenOnlyAudio_whenMappedToConstraints_thenAudioIsTrueAndVideoIsFalse() {
+        val constraints = MediaRequest(audio = true, video = false).toMediaConstraints()
+
+        assertThat(constraints.mandatory.map { it.key to it.value }).isEqualTo(
+            listOf("offerToReceiveAudio" to "true", "offerToReceiveVideo" to "false"),
+        )
     }
 
     private companion object {

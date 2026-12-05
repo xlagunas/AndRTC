@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidate
@@ -16,7 +17,6 @@ import cat.xlagunas.test.utils.CoreTestRule
 import org.junit.Rule
 import org.junit.Test
 import org.webrtc.EglBase
-import org.webrtc.MediaConstraints
 
 class ConferenceViewModelIceCandidatesTest {
     @get:Rule
@@ -39,7 +39,7 @@ class ConferenceViewModelIceCandidatesTest {
 
     @Test
     fun givenAnOffer_whenTheCallerSendsCandidatesBeforeOurAnswerIsReady_thenAllOfThemAreApplied() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
 
         signaling.offers.receive(OfferMessage(caller, sdp(SdpType.OFFER)))
         signaling.iceCandidates.receive(candidate(caller, "caller-1"))
@@ -55,7 +55,7 @@ class ConferenceViewModelIceCandidatesTest {
 
     @Test
     fun givenAPeerInTheCall_whenAnotherPeerJoinsLater_thenEachRemoteCandidateIsAppliedOnceToItsPeer() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
 
         signaling.newSession.receive(firstPeer)
         signaling.answers.receive(AnswerMessage(firstPeer, sdp(SdpType.ANSWER)))
@@ -75,7 +75,7 @@ class ConferenceViewModelIceCandidatesTest {
 
     @Test
     fun givenAPeerConnection_whenLocalCandidatesAreGatheredBeforeTheAnswerIsSent_thenAllOfThemAreSent() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
 
         signaling.offers.receive(OfferMessage(caller, sdp(SdpType.OFFER)))
         repository.gatherLocalCandidate(caller, "local-1")
@@ -90,7 +90,7 @@ class ConferenceViewModelIceCandidatesTest {
 
     @Test
     fun givenTheConferenceStarted_whenNoPeerHasSentAnything_thenNoCandidateIsApplied() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
 
         assertThat(repository.joinedRooms).containsExactly(ROOM_ID)
         assertThat(repository.addedIceCandidates).isEmpty()

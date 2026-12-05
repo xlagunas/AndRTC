@@ -7,8 +7,8 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ListView
 import androidx.lifecycle.ViewModelProvider
+import cat.xlagunas.conference.domain.MediaRequest
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import org.webrtc.MediaConstraints
 
 class MediaSelectorFragment : BottomSheetDialogFragment() {
     override fun onCreateView(
@@ -28,22 +28,14 @@ class MediaSelectorFragment : BottomSheetDialogFragment() {
         listView.setOnItemClickListener { _, _, position, _ ->
             val selection =
                 when (position) {
-                    0 -> generatePeerConnectionConstraints(video = true, audio = true)
-                    1 -> generatePeerConnectionConstraints(video = true, audio = false)
-                    2 -> generatePeerConnectionConstraints(video = false, audio = true)
-                    else -> generatePeerConnectionConstraints(video = false, audio = false)
+                    0 -> MediaRequest(audio = true, video = true)
+                    1 -> MediaRequest(audio = false, video = true)
+                    2 -> MediaRequest(audio = true, video = false)
+                    else -> MediaRequest(audio = false, video = false)
                 }
             viewModel.requestedMedia.postValue(selection)
             dismiss()
         }
         return listView
-    }
-
-    private fun generatePeerConnectionConstraints(
-        video: Boolean,
-        audio: Boolean,
-    ) = MediaConstraints().apply {
-        mandatory.add(MediaConstraints.KeyValuePair("offerToReceiveAudio", audio.toString()))
-        mandatory.add(MediaConstraints.KeyValuePair("offerToReceiveVideo", video.toString()))
     }
 }

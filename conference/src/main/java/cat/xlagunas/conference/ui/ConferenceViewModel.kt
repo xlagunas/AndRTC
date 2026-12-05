@@ -4,6 +4,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
-import org.webrtc.MediaConstraints
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -46,7 +46,7 @@ class ConferenceViewModel
 
         /** The remote peers with a peer connection, in the order they joined. */
         val remoteParticipants: StateFlow<List<RemoteParticipant>> = _remoteParticipants.asStateFlow()
-        val requestedMedia = MutableLiveData<MediaConstraints>()
+        val requestedMedia = MutableLiveData<MediaRequest>()
 
         fun getEGLContext(): EglBase.Context {
             return eglContext
@@ -56,7 +56,7 @@ class ConferenceViewModel
 
         private val iceCandidateChannel = Channel<Pair<Session, IceCandidate>>(0)
 
-        fun onStart(userConstraints: MediaConstraints) {
+        fun onStart(userConstraints: MediaRequest) {
             viewModelScope.launch(dispatchers.io) {
                 // Listen to remote candidates and send local ones from the start, once for every peer:
                 // a peer trickles its candidates right after its offer or answer, and Socket.IO drops
@@ -76,7 +76,7 @@ class ConferenceViewModel
             localStream.postValue(conferenceRepository.getLocalRenderer())
         }
 
-        private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaConstraints) {
+        private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaRequest) {
             conferenceRepository.onNewUser()
                 .onEach { session -> createPeerConnection(session) }
                 .flatMapMerge { conferenceRepository.createOffer(it, userConstraints) }
@@ -105,7 +105,7 @@ class ConferenceViewModel
                 }.launchIn(this)
         }
 
-        private fun CoroutineScope.handleIncomingOfferRequests(userConstraints: MediaConstraints) {
+        private fun CoroutineScope.handleIncomingOfferRequests(userConstraints: MediaRequest) {
             signaling.onReceiveOffer()
                 .onEach { offer -> createPeerConnection(offer.receiver) }
                 .flatMapMerge {

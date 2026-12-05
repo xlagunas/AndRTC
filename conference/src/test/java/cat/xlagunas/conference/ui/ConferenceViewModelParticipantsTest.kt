@@ -7,6 +7,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.OfferMessage
@@ -21,7 +22,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.webrtc.EglBase
-import org.webrtc.MediaConstraints
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConferenceViewModelParticipantsTest {
@@ -48,7 +48,7 @@ class ConferenceViewModelParticipantsTest {
     @Test
     fun givenAConference_whenPeersJoinAndCallUs_thenEachBecomesAParticipantInJoinOrder() =
         runTest(rule.testDispatcher) {
-            viewModel.onStart(MediaConstraints())
+            viewModel.onStart(MediaRequest(audio = false, video = false))
 
             participantIds.test {
                 assertThat(awaitItem()).isEmpty()
@@ -62,7 +62,7 @@ class ConferenceViewModelParticipantsTest {
 
     @Test
     fun givenTwoParticipants_whenTheirVideoArrives_thenEachHasItsOwnSinkFromTheRepository() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
 
         signaling.newSession.receive(joiner)
         signaling.newSession.receive(third)
@@ -76,7 +76,7 @@ class ConferenceViewModelParticipantsTest {
     @Test
     fun givenThreeParticipants_whenTheMiddleOneFails_thenOnlyItIsRemovedAndItsPeerConnectionClosed() =
         runTest(rule.testDispatcher) {
-            viewModel.onStart(MediaConstraints())
+            viewModel.onStart(MediaRequest(audio = false, video = false))
             signaling.newSession.receive(joiner)
             signaling.newSession.receive(caller)
             signaling.newSession.receive(third)
@@ -92,7 +92,7 @@ class ConferenceViewModelParticipantsTest {
 
     @Test
     fun givenARemovedParticipant_whenItsPeerConnectionThenReportsClosed_thenItIsRemovedOnlyOnce() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
         signaling.newSession.receive(joiner)
 
         repository.reportStatus(joiner, PeerStatus.FAILED)
@@ -105,7 +105,7 @@ class ConferenceViewModelParticipantsTest {
     @Test
     fun givenADisconnectedParticipant_whenItDoesNotReconnectInTime_thenItIsRemoved() =
         runTest(rule.testDispatcher) {
-            viewModel.onStart(MediaConstraints())
+            viewModel.onStart(MediaRequest(audio = false, video = false))
             signaling.newSession.receive(joiner)
 
             repository.reportStatus(joiner, PeerStatus.DISCONNECTED)
@@ -122,7 +122,7 @@ class ConferenceViewModelParticipantsTest {
     @Test
     fun givenADisconnectedParticipant_whenItReconnectsInTime_thenItStays() =
         runTest(rule.testDispatcher) {
-            viewModel.onStart(MediaConstraints())
+            viewModel.onStart(MediaRequest(audio = false, video = false))
             signaling.newSession.receive(joiner)
 
             repository.reportStatus(joiner, PeerStatus.DISCONNECTED)
@@ -137,7 +137,7 @@ class ConferenceViewModelParticipantsTest {
 
     @Test
     fun givenAParticipantThatLeft_whenItJoinsAgain_thenItGetsANewParticipant() {
-        viewModel.onStart(MediaConstraints())
+        viewModel.onStart(MediaRequest(audio = false, video = false))
         signaling.newSession.receive(joiner)
         val firstSink = viewModel.remoteParticipants.value.single().videoSink
 

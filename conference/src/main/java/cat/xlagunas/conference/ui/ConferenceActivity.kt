@@ -18,11 +18,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.conference.R
 import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.viv.dagger.VivApplication
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
-import org.webrtc.MediaConstraints
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 import timber.log.Timber
@@ -38,7 +38,7 @@ class ConferenceActivity : AppCompatActivity() {
     internal lateinit var viewModelFactory: ConferenceViewModelFactory
     lateinit var conference: ConferenceViewModel
 
-    private var pendingConstraints: MediaConstraints? = null
+    private var pendingRequest: MediaRequest? = null
     private var requestedPermissions: Array<String> = emptyArray()
     private var permissionsRequestInFlight = false
     private var permissionsSnackbar: Snackbar? = null
@@ -48,7 +48,7 @@ class ConferenceActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             // Back from Settings: request again. Granted permissions return synchronously and start the call;
             // otherwise the denied Snackbar comes back.
-            if (pendingConstraints != null && requestedPermissions.isNotEmpty()) {
+            if (pendingRequest != null && requestedPermissions.isNotEmpty()) {
                 launchPermissionsRequest()
             }
         }
@@ -72,8 +72,8 @@ class ConferenceActivity : AppCompatActivity() {
 
         conference.requestedMedia.observe(
             this,
-            Observer { mediaConstraints ->
-                checkPermissions(mediaConstraints)
+            Observer { mediaRequest ->
+                checkPermissions(mediaRequest)
 
                 conference.conferenceAttendees.observe(this, Observer(onConferencee()))
                 conference.localStream.observe(
@@ -216,12 +216,12 @@ class ConferenceActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkPermissions(mediaConstraints: MediaConstraints) {
-        pendingConstraints = mediaConstraints
-        requestedPermissions = requiredPermissions(mediaConstraints)
+    private fun checkPermissions(mediaRequest: MediaRequest) {
+        pendingRequest = mediaRequest
+        requestedPermissions = requiredPermissions(mediaRequest)
 
         if (requestedPermissions.isEmpty()) {
-            conference.onStart(mediaConstraints)
+            conference.onStart(mediaRequest)
         } else if (!permissionsRequestInFlight) {
             launchPermissionsRequest()
         }
@@ -240,7 +240,7 @@ class ConferenceActivity : AppCompatActivity() {
                 result = result,
                 // Null when the result arrives before requestedMedia re-emits after a recreation;
                 // that re-emission requests again.
-                hasPendingRequest = pendingConstraints != null,
+                hasPendingRequest = pendingRequest != null,
                 shouldShowRationale = ::shouldShowRequestPermissionRationale,
             )
         if (outcome != PermissionsOutcome.Start && outcome != PermissionsOutcome.Ignore) {
@@ -250,7 +250,7 @@ class ConferenceActivity : AppCompatActivity() {
         when (outcome) {
             PermissionsOutcome.Start -> {
                 permissionsSnackbar?.dismiss()
-                pendingConstraints?.let(conference::onStart)
+                pendingRequest?.let(conference::onStart)
             }
             // A real result that follows an empty (cancelled) one replaces this Snackbar.
             PermissionsOutcome.ShowRetry ->

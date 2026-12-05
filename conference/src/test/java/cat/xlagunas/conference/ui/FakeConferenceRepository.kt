@@ -1,6 +1,7 @@
 package cat.xlagunas.conference.ui
 
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.signaling.domain.IceCandidate
@@ -11,7 +12,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import org.webrtc.MediaConstraints
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -85,7 +85,7 @@ class FakeConferenceRepository(
 
     override fun createOffer(
         user: Session,
-        mediaConstraints: MediaConstraints,
+        mediaRequest: MediaRequest,
     ): Flow<Pair<Session, Sdp>> =
         flowOf(
             user to Sdp(SdpType.OFFER, "offer-to-${user.getId()}"),
@@ -93,7 +93,7 @@ class FakeConferenceRepository(
 
     override fun handleRemoteOffer(
         contact: Session,
-        mediaConstraints: MediaConstraints,
+        mediaRequest: MediaRequest,
         sessionDescription: Sdp,
     ): Flow<Pair<Session, Sdp>> = flow { emit(contact to answerFor(contact.getId()).await()) }
 
