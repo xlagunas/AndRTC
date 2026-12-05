@@ -1,14 +1,17 @@
 package cat.xlagunas.contact.data
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class FriendDto(
-    @SerializedName("id") val id: Long,
-    @SerializedName("username") val username: String,
-    @SerializedName("name") val name: String,
-    @SerializedName("email") val email: String,
-    @SerializedName("profilePic") val profilePic: String?,
-    @SerializedName("status") val relationship: Relationship,
+    val id: Long,
+    val username: String,
+    val name: String,
+    val email: String,
+    val profilePic: String? = null,
+    @SerialName("status") val relationship: Relationship,
 )
 
+@Serializable
 enum class Relationship { NONE, REQUESTED, PENDING, ACCEPTED }

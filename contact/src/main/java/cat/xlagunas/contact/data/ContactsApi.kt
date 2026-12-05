@@ -1,31 +1,29 @@
 package cat.xlagunas.contact.data
 
-import retrofit2.http.GET
-import retrofit2.http.POST
-import retrofit2.http.PUT
-import retrofit2.http.Path
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.http.appendPathSegments
 
-interface ContactsApi {
-    @GET("/contact/search/{filter}")
-    suspend fun searchContact(
-        @Path("filter") query: String,
-    ): List<FriendDto>
+class ContactsApi(private val client: HttpClient) {
+    suspend fun searchContact(query: String): List<FriendDto> =
+        client.get {
+            url { appendPathSegments(listOf("contact", "search", query), encodeSlash = true) }
+        }.body()
 
-    @PUT("/contact/{contactId}")
-    suspend fun addContact(
-        @Path("contactId") contactId: Long,
-    )
+    suspend fun addContact(contactId: Long) {
+        client.put("/contact/$contactId")
+    }
 
-    @POST("/contact/{contactId}/accept")
-    suspend fun acceptContact(
-        @Path("contactId") contactId: Long,
-    )
+    suspend fun acceptContact(contactId: Long) {
+        client.post("/contact/$contactId/accept")
+    }
 
-    @POST("/contact/{contactId}/reject")
-    suspend fun rejectContact(
-        @Path("contactId") contactId: Long,
-    )
+    suspend fun rejectContact(contactId: Long) {
+        client.post("/contact/$contactId/reject")
+    }
 
-    @GET("/contact/list")
-    suspend fun listContacts(): List<FriendDto>
+    suspend fun listContacts(): List<FriendDto> = client.get("/contact/list").body()
 }
