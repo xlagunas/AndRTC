@@ -8,6 +8,8 @@ import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
+import assertk.assertions.startsWith
 import cat.xlagunas.call.CallState
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
@@ -62,6 +64,33 @@ class CallCoreTest {
             assertThat(request.method).isEqualTo("PUT")
             assertThat(request.path).isEqualTo("/call/")
             assertThat(request.body).isEqualTo("""{"participants":[{"id":5},{"id":6}]}""")
+        }
+    }
+
+    @Test
+    fun givenBackendCreatesCall_whenCreateCall_thenSendsJsonContentType() {
+        givenBackendCreatesCall()
+
+        runCreateCall(5, 6) {
+            assertThat(awaitItem()).isEqualTo(CallState.Creating)
+            assertThat(awaitItem()).isEqualTo(CallState.Started)
+
+            assertThat(backend.awaitRequest().header("Content-Type")).isNotNull().startsWith("application/json")
+        }
+    }
+
+    @Test
+    fun givenResponseWithUnknownFields_whenCreateCall_thenStartedAndNavigatesToRoom() {
+        backend.respondTo(
+            "PUT",
+            "/call/",
+            FakeResponse(code = 200, body = """{"callId":"room-1","createdAt":1}""", json = true),
+        )
+
+        runCreateCall(5) {
+            assertThat(awaitItem()).isEqualTo(CallState.Creating)
+            assertThat(awaitItem()).isEqualTo(CallState.Started)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.StartCall("room-1"))
         }
     }
 
