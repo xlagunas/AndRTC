@@ -1,9 +1,10 @@
 package cat.xlagunas.conference.ui
 
+import cat.xlagunas.conference.data.ConferenceRenderers
+import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
@@ -22,7 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class FakeConferenceRepository(
     private val newSessions: Flow<Session>,
-) : ConferenceRepository {
+) : ConferenceRepository, ConferenceRenderers {
     val joinedRooms = CopyOnWriteArrayList<String>()
     val addedIceCandidates = CopyOnWriteArrayList<Pair<String, String>>()
     val appliedRemoteAnswers = CopyOnWriteArrayList<String>()

@@ -2,7 +2,6 @@ package cat.xlagunas.conference.data
 
 import android.app.Application
 import cat.xlagunas.conference.domain.LocalVideo
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import org.webrtc.Camera1Enumerator
 import org.webrtc.Camera2Enumerator
 import org.webrtc.CameraEnumerator

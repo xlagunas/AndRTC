@@ -16,10 +16,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.conference.R
+import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
 import cat.xlagunas.conference.domain.MediaRequest
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.viv.dagger.VivApplication
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch

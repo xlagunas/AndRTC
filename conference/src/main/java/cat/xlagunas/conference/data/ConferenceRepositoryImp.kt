@@ -4,9 +4,7 @@ import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.VIDEO_TRACK_ID
 import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.MediaRequest
-import cat.xlagunas.conference.domain.PeerConnectionDataSource
 import cat.xlagunas.conference.domain.PeerStatus
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.signaling.SocketIOSignaling
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
@@ -27,8 +25,12 @@ class ConferenceRepositoryImp
         private val peerConnectionDataSource: PeerConnectionDataSource,
         private val mediaSourceDataSource: MediaDataSourceImp,
         private val signaling: SocketIOSignaling,
-    ) : ConferenceRepository {
-        private val media = ConferenceMedia { mediaSourceDataSource.openCameraVideo() }
+    ) : ConferenceRepository, ConferenceRenderers {
+        private val media =
+            ConferenceMedia(
+                openLocalVideo = { mediaSourceDataSource.openCameraVideo() },
+                newRemoteSink = ::ProxyVideoSink,
+            )
 
         override fun joinRoom(roomId: String) {
             signaling.joinConference(roomId)

@@ -3,10 +3,11 @@ package cat.xlagunas.conference.ui
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cat.xlagunas.conference.data.ConferenceRenderers
+import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidate
@@ -35,6 +36,7 @@ class ConferenceViewModel
     @Inject
     constructor(
         private val conferenceRepository: ConferenceRepository,
+        private val renderers: ConferenceRenderers,
         private val eglContext: EglBase.Context,
         private val signaling: cat.xlagunas.signaling.Signaling,
         private val roomId: String,
@@ -73,7 +75,7 @@ class ConferenceViewModel
                 conferenceRepository.joinRoom(roomId)
             }
 
-            localStream.postValue(conferenceRepository.getLocalRenderer())
+            localStream.postValue(renderers.getLocalRenderer())
         }
 
         private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaRequest) {
@@ -138,7 +140,7 @@ class ConferenceViewModel
         }
 
         private fun addParticipant(session: Session) {
-            val participant = RemoteParticipant(session.getId(), conferenceRepository.getRemoteRenderer(session))
+            val participant = RemoteParticipant(session.getId(), renderers.getRemoteRenderer(session))
             _remoteParticipants.update { participants ->
                 participants.filterNot { it.sessionId == session.getId() } + participant
             }

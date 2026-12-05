@@ -1,6 +1,5 @@
 package cat.xlagunas.conference.domain
 
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
@@ -18,7 +17,7 @@ interface ConferenceRepository {
 
     /**
      * Creates [user]'s peer connection, sending the shared local video to it and its remote video
-     * to [getRemoteRenderer]. [onStatusChanged] is called on the WebRTC signaling thread. Returns
+     *. [onStatusChanged] is called on the WebRTC signaling thread. Returns
      * false when the peer connection could not be created.
      */
     fun createPeerConnection(
@@ -51,9 +50,4 @@ interface ConferenceRepository {
         contact: Session,
         iceCandidate: IceCandidate,
     )
-
-    fun getLocalRenderer(): ProxyVideoSink
-
-    /** The sink [user]'s remote video is delivered to. */
-    fun getRemoteRenderer(user: Session): ProxyVideoSink
 }

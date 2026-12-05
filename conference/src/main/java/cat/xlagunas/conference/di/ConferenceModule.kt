@@ -2,9 +2,10 @@ package cat.xlagunas.conference.di
 
 import android.app.Application
 import cat.xlagunas.conference.ConferenceSettings
+import cat.xlagunas.conference.data.ConferenceRenderers
 import cat.xlagunas.conference.data.ConferenceRepositoryImp
+import cat.xlagunas.conference.data.PeerConnectionDataSource
 import cat.xlagunas.conference.domain.ConferenceRepository
-import cat.xlagunas.conference.domain.PeerConnectionDataSource
 import cat.xlagunas.conference.ui.ConferenceActivity
 import cat.xlagunas.core.di.Feature
 import cat.xlagunas.signaling.Signaling
@@ -37,6 +38,13 @@ class ConferenceModule {
     @Feature
     fun provideRepository(repository: ConferenceRepositoryImp): ConferenceRepository {
         return repository
+    }
+
+    /** The same instance as the [ConferenceRepository] binding: it is the repository's renderer side. */
+    @Provides
+    @Feature
+    fun provideRenderers(repository: ConferenceRepository): ConferenceRenderers {
+        return repository as ConferenceRenderers
     }
 
     @Provides

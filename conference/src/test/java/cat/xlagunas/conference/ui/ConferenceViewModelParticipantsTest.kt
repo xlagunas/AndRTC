@@ -33,6 +33,7 @@ class ConferenceViewModelParticipantsTest {
     private val viewModel =
         ConferenceViewModel(
             conferenceRepository = repository,
+            renderers = repository,
             eglContext = EglBase.Context { 0L },
             signaling = signaling,
             roomId = "room",
