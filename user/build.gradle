@@ -79,4 +79,5 @@ dependencies {
     testImplementation project(':test-utils')
     testImplementation libs.junit
     testImplementation libs.turbine
+    testImplementation libs.ktor.client.okhttp
 }

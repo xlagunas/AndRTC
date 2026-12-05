@@ -24,6 +24,7 @@ import cat.xlagunas.viv.push.PushMessageProcessorsModule
 import com.russhwolf.settings.Settings
 import dagger.BindsInstance
 import dagger.Component
+import io.ktor.client.HttpClient
 import okhttp3.OkHttpClient
 import org.jetbrains.annotations.NotNull
 import retrofit2.Retrofit
@@ -66,6 +67,8 @@ interface ApplicationComponent {
     fun friendConverter(): FriendConverter
 
     fun okHttpClient(): OkHttpClient
+
+    fun httpClient(): HttpClient
 
     fun context(): Context
 
