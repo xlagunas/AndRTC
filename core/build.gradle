@@ -77,7 +77,6 @@ dependencies {
     api libs.coroutines.core
 
     implementation libs.androidx.appcompat
-    implementation libs.timber
     implementation libs.retrofit
     implementation libs.retrofit.converter.gson
     implementation libs.okhttp
