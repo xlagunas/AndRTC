@@ -90,7 +90,8 @@ class ConferenceActivity : AppCompatActivity() {
 
         conference =
             ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
-        MediaSelectorFragment().show(supportFragmentManager, "MediaSelector")
+        // Once: a recreation restores the sheet if it is open, and must not ask again after the pick.
+        showOnFirstCreation(supportFragmentManager, savedInstanceState, MEDIA_SELECTOR_TAG, ::MediaSelectorFragment)
         initLocalRenderer()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -366,5 +367,6 @@ class ConferenceActivity : AppCompatActivity() {
         const val KEY_PERMISSIONS_SNACKBAR = "permissions_snackbar"
         const val SNACKBAR_RETRY = "retry"
         const val SNACKBAR_SETTINGS = "settings"
+        const val MEDIA_SELECTOR_TAG = "MediaSelector"
     }
 }
