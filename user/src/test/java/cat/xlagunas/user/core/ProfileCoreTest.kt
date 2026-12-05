@@ -95,6 +95,25 @@ class ProfileCoreTest {
         }
 
     @Test
+    fun givenStoredPreferences_whenLogout_thenEveryStoredPreferenceIsCleared() =
+        runTest {
+            harness.settings.putLong("LAST_MODIFIED_DATE", 1_000L)
+            harness.settings.putBoolean("pushTokenRegistered", true)
+            val viewModel = harness.profileViewModel()
+            viewModel.logoutState.test {
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
+
+                viewModel.logout()
+
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+                expectNoEvents()
+            }
+            assertThat(harness.settings.hasKey("LAST_MODIFIED_DATE")).isFalse()
+            assertThat(harness.settings.hasKey("pushTokenRegistered")).isFalse()
+        }
+
+    @Test
     fun givenTokenInvalidationFails_whenLogout_thenErrorAndSessionKept() =
         runTest {
             harness.pushTokenProvider.failure = IOException("Firebase unavailable")
