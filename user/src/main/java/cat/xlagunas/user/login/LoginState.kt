@@ -1,6 +1,10 @@
 package cat.xlagunas.user.login
 
-sealed class LoginState
+sealed class LoginState {
+    object Idle : LoginState()
+
+    object Loading : LoginState()
+}
 
 object SuccessLoginState : LoginState()
 

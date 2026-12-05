@@ -5,12 +5,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Observer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModel
 import cat.xlagunas.user.R
 import cat.xlagunas.user.databinding.FragmentLoginBinding
+import kotlinx.coroutines.launch
 
 @OpenForTesting
 class LoginFragment : Fragment() {
@@ -23,8 +26,11 @@ class LoginFragment : Fragment() {
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         loginViewModel = viewModel(LoginViewModel::class.java)
-        loginViewModel.onLoginStateChange()
-            .observe(viewLifecycleOwner, Observer(this::handleLoginResult))
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                loginViewModel.loginState.collect(::handleLoginResult)
+            }
+        }
     }
 
     override fun onCreateView(
@@ -44,7 +50,7 @@ class LoginFragment : Fragment() {
         return binding.root
     }
 
-    private fun handleLoginResult(loginState: LoginState?) {
+    private fun handleLoginResult(loginState: LoginState) {
         when (loginState) {
             is SuccessLoginState ->
                 displayMessage(
@@ -58,10 +64,9 @@ class LoginFragment : Fragment() {
                 binding.usernameInputLayout.error = "Username can't be empty"
                 binding.passwordTextInput.error = "Password can't be empty"
             }
-            else -> {
-                // no-op for null / other states
-            }
+            is LoginState.Idle, is LoginState.Loading -> return
         }
+        loginViewModel.onLoginResultHandled()
     }
 
     override fun onDestroyView() {
