@@ -56,5 +56,6 @@ dependencies {
 
     testImplementation libs.coroutines.test
     testImplementation libs.assertj.core
+    testImplementation libs.assertk
     testImplementation libs.junit
 }
