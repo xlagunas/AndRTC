@@ -210,6 +210,28 @@ class ContactListCoreTest {
         }
 
     @Test
+    fun givenContactWithoutUsername_whenRefreshingContacts_thenStoredContactsEmitted() =
+        runTest {
+            givenStoredJordiAndFailingRefresh(
+                okJson("""[{"id":12,"name":"Jordina","email":"jordina@example.com","status":"NONE"}]"""),
+            )
+
+            assertStoredJordiShownAfterFailedRefresh()
+        }
+
+    @Test
+    fun givenUnknownStatus_whenRefreshingContacts_thenStoredContactsEmitted() =
+        runTest {
+            givenStoredJordiAndFailingRefresh(
+                okJson(
+                    """[{"id":12,"username":"jordina","name":"Jordina","email":"jordina@example.com","status":"BLOCKED"}]""",
+                ),
+            )
+
+            assertStoredJordiShownAfterFailedRefresh()
+        }
+
+    @Test
     fun givenNoStoredContacts_whenRefreshFails_thenEmptyListEmitted() =
         runTest {
             harness.givenLoggedInUser()
@@ -309,4 +331,6 @@ class ContactListCoreTest {
         harness.givenExpiredCache()
         backend.respondTo("GET", "/contact/list", response)
     }
+
+    private fun okJson(body: String) = FakeResponse(code = 200, body = body, json = true)
 }

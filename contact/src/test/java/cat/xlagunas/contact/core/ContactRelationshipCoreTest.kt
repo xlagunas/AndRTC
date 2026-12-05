@@ -74,6 +74,27 @@ class ContactRelationshipCoreTest {
     }
 
     @Test
+    fun givenBackendAccepts_whenAddContact_thenNoRequestBody() {
+        requestSeeded(ok())
+
+        assertThat(backend.awaitRequest().body).isEmpty()
+    }
+
+    @Test
+    fun givenBackendAccepts_whenAcceptContactRequest_thenNoRequestBody() {
+        acceptSeeded(ok())
+
+        assertThat(backend.awaitRequest().body).isEmpty()
+    }
+
+    @Test
+    fun givenBackendAccepts_whenRejectContactRequest_thenNoRequestBody() {
+        rejectSeeded(ok())
+
+        assertThat(backend.awaitRequest().body).isEmpty()
+    }
+
+    @Test
     fun givenUnauthorized_whenAddContact_thenStoredContactsUnchanged() {
         assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(401))
     }
