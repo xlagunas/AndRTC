@@ -69,7 +69,7 @@ class MainCoreTest {
     fun givenLoginStatusChangesLater_whenNavigateToProfile_thenOnlyCurrentStatusUsed() =
         runTest {
             val viewModel = harness.mainViewModel()
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Unknown.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Unknown.
             assertThat(viewModel.session.value).isEqualTo(SessionState.Unknown)
             viewModel.session.test {
                 assertThat(awaitItem()).isEqualTo(SessionState.LoggedOut)
@@ -77,7 +77,7 @@ class MainCoreTest {
                 viewModel.navigateToProfile()
                 assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
                 harness.givenLoggedInUser()
-                // Room has propagated the new status, so a stale navigation would have been triggered by now.
+                // The DAO has propagated the new status, so a stale navigation would have been triggered by now.
                 assertThat(awaitItem()).isEqualTo(SessionState.LoggedIn)
 
                 assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToLogin)
@@ -87,7 +87,7 @@ class MainCoreTest {
     @Test
     fun givenDatabaseClosed_whenNavigateToProfile_thenLoginShownAndErrorLogged() {
         val viewModel = harness.mainViewModel()
-        harness.database.close()
+        harness.driver.close()
 
         viewModel.navigateToProfile()
 
@@ -99,7 +99,7 @@ class MainCoreTest {
     fun givenLoginStatusChanges_whenObservingSession_thenEachStatusEmitted() =
         runTest {
             val viewModel = harness.mainViewModel()
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Unknown.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Unknown.
             assertThat(viewModel.session.value).isEqualTo(SessionState.Unknown)
             viewModel.session.test {
                 assertThat(awaitItem()).isEqualTo(SessionState.LoggedOut)
@@ -116,7 +116,7 @@ class MainCoreTest {
     fun givenSessionFlowFails_whenObserving_thenStateStaysUnknown() =
         runTest {
             val viewModel = harness.mainViewModel()
-            harness.database.close()
+            harness.driver.close()
 
             viewModel.session.test {
                 assertThat(awaitItem()).isEqualTo(SessionState.Unknown)

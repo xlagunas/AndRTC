@@ -4,14 +4,16 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
-import cat.xlagunas.core.persistence.db.VivDatabase
+import cat.xlagunas.core.persistence.db.androidSqlDriver
+import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.push.PushTokenApi
 import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.utils.CoreTestRule
@@ -61,18 +63,17 @@ class UserCoreHarness(
     val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
-    // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
-    // the calling (test or OkHttp) thread.
-    val database: VivDatabase =
-        Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
-            .allowMainThreadQueries()
-            // Room runs queries inline so state order is deterministic, as InstantTaskExecutorRule used to do.
-            .setQueryExecutor { it.run() }
-            .setTransactionExecutor { it.run() }
-            .build()
+    // In-memory database on the Android driver (foreign keys on), shared by both DAOs.
+    val driver: SqlDriver =
+        androidSqlDriver(context, null).also {
+            // The driver opens its connection on first use. Open it now, so a test that closes the
+            // driver gets a closed database (queries throw) instead of a fresh one on the next query.
+            it.executeQuery(null, "PRAGMA user_version", { QueryResult.Unit }, 0)
+        }
+    private val database = createVivDatabase(driver)
 
-    val userDao: UserDao = database.userDao()
-    val friendDao: FriendDao = database.friendDao()
+    val userDao: UserDao = UserDao(database, dispatchers)
+    val friendDao: FriendDao = FriendDao(database, dispatchers)
 
     private val httpClient: OkHttpClient = HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore)))
     private val httpIdleLock = ReentrantLock()
@@ -95,7 +96,6 @@ class UserCoreHarness(
             UserConverter(),
             dispatchers,
             dataStore,
-            database,
             settings,
         )
 
@@ -137,7 +137,7 @@ class UserCoreHarness(
 
     fun close() {
         viewModelStore.clear()
-        database.close()
+        driver.close()
     }
 
     private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {

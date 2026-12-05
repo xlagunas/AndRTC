@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModelProvider
+import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.call.CallComponent
 import cat.xlagunas.call.CallModule
 import cat.xlagunas.contact.data.FriendConverter
@@ -11,7 +12,8 @@ import cat.xlagunas.contact.di.ContactModule
 import cat.xlagunas.contact.domain.TimeProvider
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
-import cat.xlagunas.core.persistence.db.VivDatabase
+import cat.xlagunas.core.persistence.db.UserDao
+import cat.xlagunas.core.persistence.sql.VivDatabase
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.push.PushMessageRouter
 import cat.xlagunas.push.PushModule
@@ -45,13 +47,17 @@ import javax.inject.Singleton
 interface ApplicationComponent {
     fun friendDao(): FriendDao
 
+    fun userDao(): UserDao
+
     fun userConverter(): UserConverter
 
     fun coroutineDispatchers(): CoroutineDispatchers
 
     fun authTokenDataStore(): AuthDataStore
 
-    fun vivDabase(): VivDatabase
+    fun vivDatabase(): VivDatabase
+
+    fun sqlDriver(): SqlDriver
 
     fun settings(): Settings
 

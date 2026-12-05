@@ -77,7 +77,7 @@ class ContactListCoreTest {
             harness.givenValidCache()
 
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
@@ -93,7 +93,7 @@ class ContactListCoreTest {
             harness.givenCacheTimestamp(harness.time.now - MAX_VALID_CACHE_MILLIS)
 
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
@@ -126,7 +126,7 @@ class ContactListCoreTest {
             harness.givenValidCache()
 
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
@@ -249,7 +249,7 @@ class ContactListCoreTest {
             harness.givenCacheTimestamp(harness.time.now - 1_000)
 
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
@@ -263,10 +263,10 @@ class ContactListCoreTest {
         runTest {
             harness.givenLoggedInUser()
             harness.givenValidCache()
-            harness.database.close()
+            harness.driver.close()
 
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 val error = awaitItem()
@@ -286,7 +286,7 @@ class ContactListCoreTest {
             harness.givenValidCache()
 
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))

@@ -222,7 +222,7 @@ class ContactSearchCoreTest {
 
     /** Asserts the initial state and the stored contacts shown before any search, then runs [validate]. */
     private suspend fun ContactViewModel.testSearch(validate: suspend TurbineTestContext<ContactListState>.() -> Unit) {
-        // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+        // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
         assertThat(contactList.value).isEqualTo(ContactListState.Loading)
         contactList.test {
             assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))

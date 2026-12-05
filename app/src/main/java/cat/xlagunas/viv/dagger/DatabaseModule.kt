@@ -1,26 +1,36 @@
 package cat.xlagunas.viv.dagger
 
 import android.content.Context
-import androidx.room.Room
+import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.persistence.db.FriendDao
-import cat.xlagunas.core.persistence.db.VivDatabase
+import cat.xlagunas.core.persistence.db.UserDao
+import cat.xlagunas.core.persistence.db.androidSqlDriver
+import cat.xlagunas.core.persistence.db.createVivDatabase
+import cat.xlagunas.core.persistence.sql.VivDatabase
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import dagger.Module
 import dagger.Provides
 import javax.inject.Singleton
 
-/**
- * Created by xavier.lagunas on 27/12/17.
- */
 @Module
 class DatabaseModule {
     @Provides
     @Singleton
-    internal fun provideDatabase(applicationContext: Context): VivDatabase {
-        return Room.databaseBuilder(applicationContext, VivDatabase::class.java, "database.db").build()
-    }
+    fun provideSqlDriver(applicationContext: Context): SqlDriver = androidSqlDriver(applicationContext, "viv.db")
 
     @Provides
-    fun provideFriendDao(database: VivDatabase): FriendDao {
-        return database.friendDao()
-    }
+    @Singleton
+    internal fun provideDatabase(driver: SqlDriver): VivDatabase = createVivDatabase(driver)
+
+    @Provides
+    fun provideUserDao(
+        database: VivDatabase,
+        dispatchers: CoroutineDispatchers,
+    ): UserDao = UserDao(database, dispatchers)
+
+    @Provides
+    fun provideFriendDao(
+        database: VivDatabase,
+        dispatchers: CoroutineDispatchers,
+    ): FriendDao = FriendDao(database, dispatchers)
 }

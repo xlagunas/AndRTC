@@ -50,7 +50,7 @@ class ProfileCoreTest {
     @Test
     fun givenLoggedInUser_whenProfileOpened_thenShowsUser() =
         runTest {
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             val viewModel = harness.profileViewModel()
             assertThat(viewModel.user.value).isEqualTo(ProfileUserState.Loading)
             viewModel.user.test {
@@ -66,7 +66,7 @@ class ProfileCoreTest {
     fun givenUserFlowFails_whenObserving_thenStateStaysLoading() =
         runTest {
             val viewModel = harness.profileViewModel()
-            harness.database.close()
+            harness.driver.close()
 
             viewModel.user.test {
                 assertThat(awaitItem()).isEqualTo(ProfileUserState.Loading)
@@ -153,7 +153,7 @@ class ProfileCoreTest {
     @Test
     fun givenProfileShown_whenUserUpdated_thenShowsUpdatedUser() =
         runTest {
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             val viewModel = harness.profileViewModel()
             assertThat(viewModel.user.value).isEqualTo(ProfileUserState.Loading)
             viewModel.user.test {
@@ -175,7 +175,7 @@ class ProfileCoreTest {
             val viewModel = harness.profileViewModel()
             viewModel.logoutState.test {
                 assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
-                harness.database.close()
+                harness.driver.close()
 
                 viewModel.logout()
 

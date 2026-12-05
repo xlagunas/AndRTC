@@ -32,12 +32,12 @@ class ApplicationComponentScopeTest {
 
     @After
     fun tearDown() {
-        component.vivDabase().close()
+        component.sqlDriver().close()
     }
 
     @Test
     fun givenComponent_whenDatabaseRequestedTwice_thenSameInstance() {
-        assertThat(component.vivDabase()).isSameAs(component.vivDabase())
+        assertThat(component.vivDatabase()).isSameAs(component.vivDatabase())
     }
 
     @Test
@@ -48,11 +48,11 @@ class ApplicationComponentScopeTest {
     @Test
     fun givenDaoFromComponent_whenInsertingThroughAnotherInjection_thenObserverSeesIt() =
         runTest {
-            component.vivDabase().friendDao().observeUserFriends(USER_ID).test(timeout = 10.seconds) {
+            component.friendDao().observeUserFriends(USER_ID).test(timeout = 10.seconds) {
                 awaitItem()
 
                 withContext(Dispatchers.IO) {
-                    component.vivDabase().userDao().insert(user())
+                    component.userDao().insert(user())
                     component.friendDao().insert(friend())
                 }
 

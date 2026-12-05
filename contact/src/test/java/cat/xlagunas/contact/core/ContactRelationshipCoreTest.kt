@@ -179,7 +179,7 @@ class ContactRelationshipCoreTest {
             harness.givenValidCache()
             backend.respondTo("PUT", "/contact/12", ok())
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
 
             contactList.test {

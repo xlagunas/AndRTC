@@ -5,8 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.call.CallMessageProcessor
 import cat.xlagunas.contact.data.ContactCacheImpl
 import cat.xlagunas.contact.data.ContactRepositoryImpl
@@ -21,7 +21,8 @@ import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
-import cat.xlagunas.core.persistence.db.VivDatabase
+import cat.xlagunas.core.persistence.db.androidSqlDriver
+import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.core.push.MessageProcessor
 import cat.xlagunas.core.push.MessageType
 import cat.xlagunas.push.MessageConverter
@@ -59,17 +60,12 @@ class PushCoreHarness(
     val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
-    // The harness queries Room from the test thread (e.g. givenLoggedInUser, friendsOf).
-    val database: VivDatabase =
-        Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
-            .allowMainThreadQueries()
-            // Room runs queries inline so state order is deterministic, as InstantTaskExecutorRule used to do.
-            .setQueryExecutor { it.run() }
-            .setTransactionExecutor { it.run() }
-            .build()
+    // In-memory database on the Android driver (foreign keys on), shared by both DAOs.
+    val driver: SqlDriver = androidSqlDriver(context, null)
+    private val database = createVivDatabase(driver)
 
-    val userDao: UserDao = database.userDao()
-    val friendDao: FriendDao = database.friendDao()
+    val userDao: UserDao = UserDao(database, rule.dispatchers)
+    val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
     private val retrofit =
         HttpClientFactory.retrofit(
@@ -144,7 +140,7 @@ class PushCoreHarness(
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
     fun close() {
-        database.close()
+        driver.close()
     }
 
     private object FixedTimeProvider : TimeProvider {
