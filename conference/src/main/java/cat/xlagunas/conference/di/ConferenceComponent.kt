@@ -6,7 +6,7 @@ import cat.xlagunas.viv.dagger.ApplicationComponent
 import dagger.BindsInstance
 import dagger.Component
 
-@Component(modules = [ConferenceModule::class], dependencies = [ApplicationComponent::class])
+@Component(modules = [ConferenceModule::class, ConferenceBindingsModule::class], dependencies = [ApplicationComponent::class])
 @Feature
 interface ConferenceComponent {
     @Component.Builder

@@ -1,7 +1,7 @@
-package cat.xlagunas.conference.domain
+package cat.xlagunas.conference.data
 
-import cat.xlagunas.conference.data.VivPeerConnectionObserver
-import cat.xlagunas.conference.data.VivSdpObserver
+import cat.xlagunas.conference.domain.PeerStatus
+import cat.xlagunas.conference.domain.PendingIceCandidates
 import cat.xlagunas.signaling.domain.Session
 import org.webrtc.IceCandidate
 import org.webrtc.Logging

@@ -1,20 +1,17 @@
 package cat.xlagunas.signaling.domain
 
-import org.webrtc.IceCandidate
-import org.webrtc.SessionDescription
-
 sealed class Message {
     abstract val receiver: Session
 }
 
 data class OfferMessage(
     override val receiver: Session,
-    val offer: SessionDescription,
+    val offer: Sdp,
 ) : Message()
 
 data class AnswerMessage(
     override val receiver: Session,
-    val answer: SessionDescription,
+    val answer: Sdp,
 ) : Message()
 
 data class IceCandidateMessage(

@@ -3,32 +3,36 @@ package cat.xlagunas.conference.data
 import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.VIDEO_TRACK_ID
 import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
-import cat.xlagunas.conference.domain.PeerConnectionDataSource
+import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
+import cat.xlagunas.core.di.Feature
 import cat.xlagunas.signaling.SocketIOSignaling
+import cat.xlagunas.signaling.domain.IceCandidate
+import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
-import org.webrtc.IceCandidate
-import org.webrtc.MediaConstraints
 import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
-import org.webrtc.SessionDescription
 import org.webrtc.VideoTrack
 import timber.log.Timber
 import javax.inject.Inject
 
+@Feature
 class ConferenceRepositoryImp
     @Inject
     constructor(
         private val peerConnectionDataSource: PeerConnectionDataSource,
         private val mediaSourceDataSource: MediaDataSourceImp,
         private val signaling: SocketIOSignaling,
-    ) : ConferenceRepository {
-        private val media = ConferenceMedia { mediaSourceDataSource.openCameraVideo() }
+    ) : ConferenceRepository, ConferenceRenderers {
+        private val media =
+            ConferenceMedia(
+                openLocalVideo = { mediaSourceDataSource.openCameraVideo() },
+                newRemoteSink = ::ProxyVideoSink,
+            )
 
         override fun joinRoom(roomId: String) {
             signaling.joinConference(roomId)
@@ -52,7 +56,7 @@ class ConferenceRepositoryImp
             iceCandidate: IceCandidate,
         ) {
             Timber.d("Adding Ice candidate for ${contact.getId()}")
-            peerConnectionDataSource.addIceCandidate(contact.getId(), iceCandidate)
+            peerConnectionDataSource.addIceCandidate(contact.getId(), iceCandidate.toWebRtc())
         }
 
         override fun createPeerConnection(
@@ -60,7 +64,12 @@ class ConferenceRepositoryImp
             onIceCandidateGenerated: (iceCandidate: Pair<Session, IceCandidate>) -> Unit,
             onStatusChanged: (PeerStatus) -> Unit,
         ): Boolean {
-            val peer = peerConnectionDataSource.createPeerConnection(user, onIceCandidateGenerated, onStatusChanged)
+            val peer =
+                peerConnectionDataSource.createPeerConnection(
+                    user,
+                    { (session, candidate) -> onIceCandidateGenerated(session to candidate.toDomain()) },
+                    onStatusChanged,
+                )
             if (peer == null) {
                 Timber.w("PeerConnection was not correctly instantiated, returned null on creation")
                 return false
@@ -86,28 +95,32 @@ class ConferenceRepositoryImp
 
         override fun createOffer(
             user: Session,
-            mediaConstraints: MediaConstraints,
-        ): Flow<Pair<Session, SessionDescription>> =
+            mediaRequest: MediaRequest,
+        ): Flow<Pair<Session, Sdp>> =
             callbackFlow {
                 peerConnectionDataSource.createOffer(
                     user.getId(),
-                    mediaConstraints,
+                    mediaRequest.toMediaConstraints(),
                 ) { sessionDescription ->
-                    launch { send(Pair(user, sessionDescription)) }
+                    launch { send(Pair(user, sessionDescription.toDomain())) }
                 }
                 awaitClose()
             }
 
         override fun handleRemoteOffer(
             contact: Session,
-            mediaConstraints: MediaConstraints,
-            sessionDescription: SessionDescription,
-        ): Flow<Pair<Session, SessionDescription>> {
+            mediaRequest: MediaRequest,
+            sessionDescription: Sdp,
+        ): Flow<Pair<Session, Sdp>> {
             return callbackFlow {
                 Timber.d("Setting up remote offer to peer connection")
-                peerConnectionDataSource.handleRemoteOffer(contact.getId(), sessionDescription, mediaConstraints) {
+                peerConnectionDataSource.handleRemoteOffer(
+                    contact.getId(),
+                    sessionDescription.toWebRtc(),
+                    mediaRequest.toMediaConstraints(),
+                ) {
                         answer ->
-                    launch { send(Pair(contact, answer)) }
+                    launch { send(Pair(contact, answer.toDomain())) }
                 }
                 awaitClose()
             }
@@ -115,10 +128,10 @@ class ConferenceRepositoryImp
 
         override fun handleRemoteAnswer(
             contact: Session,
-            sessionDescription: SessionDescription,
+            sessionDescription: Sdp,
         ) {
             Timber.d("Setting up remote answer to peer connection")
-            peerConnectionDataSource.handleRemoteAnswer(contact.getId(), sessionDescription)
+            peerConnectionDataSource.handleRemoteAnswer(contact.getId(), sessionDescription.toWebRtc())
         }
 
         override fun getLocalRenderer(): ProxyVideoSink {

@@ -1,10 +1,11 @@
-package cat.xlagunas.conference.domain.model
+package cat.xlagunas.conference.data
 
+import cat.xlagunas.conference.domain.RemoteVideoSink
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
 import timber.log.Timber
 
-class ProxyVideoSink : VideoSink {
+class ProxyVideoSink : VideoSink, RemoteVideoSink {
     private var target: VideoSink? = null
 
     @Synchronized
@@ -21,4 +22,6 @@ class ProxyVideoSink : VideoSink {
     fun setTarget(target: VideoSink?) {
         this.target = target
     }
+
+    override fun detach() = setTarget(null)
 }

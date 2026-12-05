@@ -1,11 +1,9 @@
 package cat.xlagunas.conference.domain
 
-import cat.xlagunas.conference.domain.model.ProxyVideoSink
+import cat.xlagunas.signaling.domain.IceCandidate
+import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.flow.Flow
-import org.webrtc.IceCandidate
-import org.webrtc.MediaConstraints
-import org.webrtc.SessionDescription
 
 interface ConferenceRepository {
     fun joinRoom(roomId: String)
@@ -18,9 +16,9 @@ interface ConferenceRepository {
     fun logoutRoom()
 
     /**
-     * Creates [user]'s peer connection, sending the shared local video to it and its remote video
-     * to [getRemoteRenderer]. [onStatusChanged] is called on the WebRTC signaling thread. Returns
-     * false when the peer connection could not be created.
+     * Creates [user]'s peer connection, sending the shared local video to it.
+     * [onStatusChanged] is called on the WebRTC signaling thread. Returns false when the peer
+     * connection could not be created.
      */
     fun createPeerConnection(
         user: Session,
@@ -33,18 +31,18 @@ interface ConferenceRepository {
 
     fun createOffer(
         user: Session,
-        mediaConstraints: MediaConstraints,
-    ): Flow<Pair<Session, SessionDescription>>
+        mediaRequest: MediaRequest,
+    ): Flow<Pair<Session, Sdp>>
 
     fun handleRemoteOffer(
         contact: Session,
-        mediaConstraints: MediaConstraints,
-        sessionDescription: SessionDescription,
-    ): Flow<Pair<Session, SessionDescription>>
+        mediaRequest: MediaRequest,
+        sessionDescription: Sdp,
+    ): Flow<Pair<Session, Sdp>>
 
     fun handleRemoteAnswer(
         contact: Session,
-        sessionDescription: SessionDescription,
+        sessionDescription: Sdp,
     )
 
     /** Applies [iceCandidate] now, or once [contact]'s remote description is set if it arrived earlier. */
@@ -52,9 +50,4 @@ interface ConferenceRepository {
         contact: Session,
         iceCandidate: IceCandidate,
     )
-
-    fun getLocalRenderer(): ProxyVideoSink
-
-    /** The sink [user]'s remote video is delivered to. */
-    fun getRemoteRenderer(user: Session): ProxyVideoSink
 }

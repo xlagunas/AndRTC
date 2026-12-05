@@ -2,9 +2,7 @@ package cat.xlagunas.conference.di
 
 import android.app.Application
 import cat.xlagunas.conference.ConferenceSettings
-import cat.xlagunas.conference.data.ConferenceRepositoryImp
-import cat.xlagunas.conference.domain.ConferenceRepository
-import cat.xlagunas.conference.domain.PeerConnectionDataSource
+import cat.xlagunas.conference.data.PeerConnectionDataSource
 import cat.xlagunas.conference.ui.ConferenceActivity
 import cat.xlagunas.core.di.Feature
 import cat.xlagunas.signaling.Signaling
@@ -33,12 +31,6 @@ import org.webrtc.audio.JavaAudioDeviceModule
 
 @Module
 class ConferenceModule {
-    @Provides
-    @Feature
-    fun provideRepository(repository: ConferenceRepositoryImp): ConferenceRepository {
-        return repository
-    }
-
     @Provides
     @Feature
     fun provideSignaling(websocketIOController: SocketIOController): Signaling {

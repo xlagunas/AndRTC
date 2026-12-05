@@ -2,24 +2,25 @@ package cat.xlagunas.signaling
 
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.AnswerMessage
+import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.OfferMessage
+import cat.xlagunas.signaling.domain.Sdp
+import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.signaling.domain.Session
-import org.webrtc.IceCandidate
-import org.webrtc.SessionDescription
 
 object TestUtils {
     fun fakeLocalSession(): Session = UserSession("1234")
 
     fun fakeOfferSessionDescription() =
-        SessionDescription(
-            SessionDescription.Type.OFFER,
+        Sdp(
+            SdpType.OFFER,
             "fake offer description",
         )
 
     fun fakeAnswerSessionDescription() =
-        SessionDescription(
-            SessionDescription.Type.ANSWER,
+        Sdp(
+            SdpType.ANSWER,
             "fake answer description",
         )
 

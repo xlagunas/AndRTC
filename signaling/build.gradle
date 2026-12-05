@@ -51,10 +51,8 @@ dependencies {
     implementation libs.dagger
     implementation libs.gson
 
-    implementation libs.webrtc
-
-
     testImplementation libs.coroutines.test
     testImplementation libs.assertj.core
+    testImplementation libs.assertk
     testImplementation libs.junit
 }

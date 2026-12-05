@@ -81,8 +81,8 @@ jobs:
       - name: Assemble debug
         run: ./gradlew assembleDevelopmentDebug
 
-      - name: Check E2E isolation and run E2E unit tests
-        run: ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest
+      - name: Check domain purity, E2E isolation and run E2E unit tests
+        run: ./gradlew checkDomainPurity :app:checkE2eIsolation :app:testE2eDebugUnitTest
 
       - name: Run unit tests
         run: ./gradlew testDevelopmentDebugUnitTest --continue
