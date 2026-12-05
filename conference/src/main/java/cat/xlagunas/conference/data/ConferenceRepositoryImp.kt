@@ -5,6 +5,7 @@ import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
+import cat.xlagunas.core.di.Feature
 import cat.xlagunas.signaling.SocketIOSignaling
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
@@ -19,6 +20,7 @@ import org.webrtc.VideoTrack
 import timber.log.Timber
 import javax.inject.Inject
 
+@Feature
 class ConferenceRepositoryImp
     @Inject
     constructor(

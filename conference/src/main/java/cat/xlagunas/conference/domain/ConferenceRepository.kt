@@ -16,9 +16,9 @@ interface ConferenceRepository {
     fun logoutRoom()
 
     /**
-     * Creates [user]'s peer connection, sending the shared local video to it and its remote video
-     *. [onStatusChanged] is called on the WebRTC signaling thread. Returns
-     * false when the peer connection could not be created.
+     * Creates [user]'s peer connection, sending the shared local video to it.
+     * [onStatusChanged] is called on the WebRTC signaling thread. Returns false when the peer
+     * connection could not be created.
      */
     fun createPeerConnection(
         user: Session,
