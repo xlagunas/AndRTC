@@ -95,17 +95,6 @@ class UserCoreHarnessTest {
         assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
     }
 
-    @Test
-    fun givenProfileUserRecorded_whenHarnessClosed_thenUserLiveDataHasNoObservers() {
-        harness.givenLoggedInUser()
-        val user = harness.profileViewModel().user
-        harness.record(user)
-
-        harness.close()
-
-        assertThat(user.hasObservers()).isFalse()
-    }
-
     private fun givenBackendAcceptsLogin() {
         backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", ok("user/user_anna.json"))

@@ -2,7 +2,6 @@ package cat.xlagunas.user.core
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -19,7 +18,6 @@ import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
-import cat.xlagunas.test.utils.recordStates
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
@@ -30,7 +28,6 @@ import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import com.google.gson.Gson
 import okhttp3.OkHttpClient
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -45,8 +42,7 @@ import kotlin.time.Duration
  * repository work after each call runs inline on that OkHttp thread, so OkHttp's idle callback
  * fires only after it has finished; a confined dispatcher (e.g. StandardTestDispatcher) would
  * break this. Use [awaitHttpIdle] before asserting that something did not happen. [close]
- * stops the recorders made with [record], clears the ViewModels (cancelling their coroutines)
- * and closes the database.
+ * clears the ViewModels (cancelling their coroutines) and closes the database.
  */
 class UserCoreHarness(
     backend: FakeBackend,
@@ -82,7 +78,6 @@ class UserCoreHarness(
 
     private val viewModelStore = ViewModelStore()
     private val viewModelCount = AtomicInteger(0)
-    private val recorders = CopyOnWriteArrayList<StateRecorder<*>>()
 
     private val authenticationRepository =
         AuthenticationRepositoryImpl(
@@ -108,9 +103,6 @@ class UserCoreHarness(
 
     fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
 
-    /** Records [source] like [recordStates]; [close] stops the recorder. */
-    fun <T> record(source: LiveData<T>): StateRecorder<T> = recordStates(source).also { recorders.add(it) }
-
     /**
      * Returns once the HTTP client has no running or queued calls, i.e. every response
      * callback (and the coroutine work it resumes) has finished. Fails after [timeout].
@@ -135,7 +127,6 @@ class UserCoreHarness(
     }
 
     fun close() {
-        recorders.forEach { it.close() }
         viewModelStore.clear()
         database.close()
     }

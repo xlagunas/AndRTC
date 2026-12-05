@@ -5,7 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Observer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModel
@@ -14,6 +16,7 @@ import cat.xlagunas.user.User
 import cat.xlagunas.user.databinding.ContentProfileBinding
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
+import kotlinx.coroutines.launch
 
 @OpenForTesting
 class
@@ -26,8 +29,12 @@ ProfileFragment : Fragment() {
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         profileViewModel = viewModel(ProfileViewModel::class.java)
-        profileViewModel.user.observe(viewLifecycleOwner, Observer(this::onUserEvent))
-        profileViewModel.logoutState.observe(viewLifecycleOwner, Observer(this::onLogoutState))
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { profileViewModel.user.collect(::onUserState) }
+                launch { profileViewModel.logoutState.collect(::onLogoutState) }
+            }
+        }
     }
 
     override fun onCreateView(
@@ -40,8 +47,11 @@ ProfileFragment : Fragment() {
         return binding.root
     }
 
-    private fun onUserEvent(user: User?) {
-        user?.let(this::renderUser)
+    private fun onUserState(state: ProfileUserState) {
+        when (state) {
+            ProfileUserState.Loading -> Unit
+            is ProfileUserState.Loaded -> renderUser(state.user)
+        }
     }
 
     private fun onLogoutState(state: LogoutState) {
