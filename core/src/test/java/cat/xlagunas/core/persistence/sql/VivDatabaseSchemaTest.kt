@@ -6,6 +6,7 @@ import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.messageContains
+import cat.xlagunas.test.db.jdbcInMemoryDriver
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

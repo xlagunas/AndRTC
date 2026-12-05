@@ -16,7 +16,7 @@ Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Only its permission logic has unit tests. |
 | `push` | Firebase push token registration. |
 | `signaling` | Socket.IO signaling client used by the conference. |
-| `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend` and JSON fixtures. Re-exports `test-utils-jvm`. |
+| `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on). Re-exports `test-utils-jvm`. |
 | `test-utils-jvm` | Pure-JVM shared test code (`StateRecorder`, `FakeBackend`, `RouteTable`, fixtures), re-exported by `test-utils`. |
 | `e2e-backend` | JVM fake backend (built on `test-utils-jvm` routing (`RouteTable`) and fixtures) that the Maestro E2E flows talk to. |
 
@@ -133,7 +133,7 @@ Every PR that adds or changes behaviour follows these rules:
 
 - **Layer 1 — core integration tests (JVM, the default).** Drive a ViewModel (or a push
   `MessageProcessor`) with the *real* core underneath: repositories, data sources,
-  converters, `AuthHeaderInterceptor`, the SQLDelight database in memory (`androidSqlDriver(context, null)` under Robolectric), and Retrofit built
+  converters, `AuthHeaderInterceptor`, the SQLDelight database in memory (`jdbcInMemoryDriver()` from `test-utils`, plain JVM; the push harness keeps `androidSqlDriver(context, null)` under Robolectric), and Retrofit built
   with `HttpClientFactory`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
   `RecordingNavigator`, and Firebase, time and notifications with hand-written fakes.
   Build the graph by hand in a small harness, not with Dagger.
@@ -167,8 +167,8 @@ Every PR that adds or changes behaviour follows these rules:
 
 ## Testing conventions
 
-- JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric for
-  tests needing Android classes or the Android SQLite driver; DAO tests in `core` use SQLDelight's JDBC in-memory driver on the plain JVM.
+- JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric
+  only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call` and `conference`; `core`, `contact` and `user` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`).
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine

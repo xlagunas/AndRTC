@@ -9,8 +9,8 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import cat.xlagunas.core.persistence.sql.VivDatabase
-import cat.xlagunas.core.persistence.sql.jdbcInMemoryDriver
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import cat.xlagunas.test.db.jdbcInMemoryDriver
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope

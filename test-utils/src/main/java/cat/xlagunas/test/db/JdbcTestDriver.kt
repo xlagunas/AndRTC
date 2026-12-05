@@ -1,7 +1,8 @@
-package cat.xlagunas.core.persistence.sql
+package cat.xlagunas.test.db
 
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import cat.xlagunas.core.persistence.sql.VivDatabase
 import java.util.Properties
 
 fun jdbcInMemoryDriver(): SqlDriver {

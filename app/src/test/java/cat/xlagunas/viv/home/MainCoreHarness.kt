@@ -1,10 +1,8 @@
 package cat.xlagunas.viv.home
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.network.HttpClientFactory
@@ -12,8 +10,8 @@ import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
-import cat.xlagunas.core.persistence.db.androidSqlDriver
 import cat.xlagunas.core.persistence.db.createVivDatabase
+import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -38,17 +36,15 @@ class MainCoreHarness(
     backend: FakeBackend,
     rule: CoreTestRule,
 ) {
-    private val context: Context = ApplicationProvider.getApplicationContext()
-
     val navigator = RecordingNavigator()
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
     private val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     private val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
-    // In-memory database on the Android driver (foreign keys on), shared by both DAOs.
+    // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.
     val driver: SqlDriver =
-        androidSqlDriver(context, null).also {
+        jdbcInMemoryDriver().also {
             // The driver opens its connection on first use. Open it now, so a test that closes the
             // driver gets a closed database (queries throw) instead of a fresh one on the next query.
             it.executeQuery(null, "PRAGMA user_version", { QueryResult.Unit }, 0)

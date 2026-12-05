@@ -79,8 +79,6 @@ dependencies {
     testImplementation project(':user')
     testImplementation libs.junit
     testImplementation libs.turbine
-    testImplementation libs.robolectric
-    testImplementation libs.androidx.test.core
 
     debugImplementation libs.androidx.fragment.testing
 }

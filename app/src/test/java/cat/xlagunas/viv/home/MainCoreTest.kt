@@ -1,6 +1,5 @@
 package cat.xlagunas.viv.home
 
-import android.app.Application
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -14,12 +13,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
 class MainCoreTest {
     @get:Rule
     val rule = CoreTestRule()

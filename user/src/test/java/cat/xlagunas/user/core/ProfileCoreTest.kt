@@ -20,13 +20,10 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
-@RunWith(RobolectricTestRunner::class)
 class ProfileCoreTest {
     @get:Rule
     val rule = CoreTestRule()
