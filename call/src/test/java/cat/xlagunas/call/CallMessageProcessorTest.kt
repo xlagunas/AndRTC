@@ -14,7 +14,6 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.MessageType
-import com.google.gson.Gson
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -45,7 +44,6 @@ class CallMessageProcessorTest {
                 context,
                 NotificationManagerCompat.from(context),
                 CHANNEL_ID,
-                Gson(),
                 scope,
             )
     }
@@ -92,6 +90,20 @@ class CallMessageProcessorTest {
     @Test
     fun givenCallMessage_whenProcessed_thenActionOpensConferenceDeepLink() {
         processor.processMessage(callMessage())
+
+        scope.advanceUntilIdle()
+
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().actions.single().actionIntent
+        val savedIntent = shadowOf(pendingIntent).savedIntent
+        assertThat(savedIntent.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
+    }
+
+    @Test
+    fun givenCallMessageWithExtraFields_whenProcessed_thenActionOpensConferenceDeepLink() {
+        processor.processMessage(
+            CallMessage(MessageType.CREATE_CALL, """{"content":{"callId":"room-1","from":"x"},"other":1}"""),
+        )
 
         scope.advanceUntilIdle()
 

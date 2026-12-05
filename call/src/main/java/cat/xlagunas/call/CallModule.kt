@@ -5,7 +5,7 @@ import cat.xlagunas.core.di.ViewModelKey
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.IntoMap
-import retrofit2.Retrofit
+import io.ktor.client.HttpClient
 
 @Module
 class CallModule {
@@ -15,7 +15,7 @@ class CallModule {
     }
 
     @Provides
-    fun provideCallApi(retrofit: Retrofit): CallApi = retrofit.create(CallApi::class.java)
+    fun provideCallApi(client: HttpClient): CallApi = CallApi(client)
 
     @Provides
     @IntoMap
