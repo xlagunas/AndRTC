@@ -28,6 +28,7 @@ import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -78,7 +79,7 @@ class UserCoreHarness(
         httpClient.dispatcher.idleCallback = Runnable { httpIdleLock.withLock { httpIdle.signalAll() } }
     }
 
-    private val ktorClient =
+    private val ktorClient: HttpClient =
         HttpClientFactory.ktorClient(
             OkHttp.create {
                 preconfigured = httpClient
@@ -138,6 +139,7 @@ class UserCoreHarness(
 
     fun close() {
         viewModelStore.clear()
+        ktorClient.close()
         driver.close()
     }
 

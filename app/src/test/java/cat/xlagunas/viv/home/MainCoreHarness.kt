@@ -21,6 +21,7 @@ import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
 
@@ -48,7 +49,8 @@ class MainCoreHarness(
     val userDao: UserDao = UserDao(database, rule.dispatchers)
     val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
-    private val ktorClient = HttpClientFactory.ktorClient(OkHttp.create(), backend.url) { install(AuthHeaderPlugin(dataStore)) }
+    private val ktorClient: HttpClient =
+        HttpClientFactory.ktorClient(OkHttp.create(), backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val viewModelStore = ViewModelStore()
 
@@ -83,6 +85,7 @@ class MainCoreHarness(
 
     fun close() {
         viewModelStore.clear()
+        ktorClient.close()
         driver.close()
     }
 }

@@ -46,10 +46,10 @@ class AuthHeaderPluginTest {
     private suspend fun callBoth(auth: String? = null): Pair<ReceivedRequest, ReceivedRequest> {
         backend.respondTo("GET", "/ping", ok())
         interceptorPing(auth)
-        val retrofitRequest = backend.awaitRequest()
+        val interceptorRequest = backend.awaitRequest()
         ktorClient().get("ping") { auth?.let { header("Authorization", it) } }
         val ktorRequest = backend.awaitRequest()
-        return ktorRequest to retrofitRequest
+        return ktorRequest to interceptorRequest
     }
 
     @Test
@@ -57,19 +57,19 @@ class AuthHeaderPluginTest {
         runTest {
             store.insertAuthToken("token-123")
 
-            val (ktorRequest, retrofitRequest) = callBoth()
+            val (ktorRequest, interceptorRequest) = callBoth()
 
             assertThat(ktorRequest.header("Authorization")).isEqualTo("token-123")
-            assertThat(ktorRequest.header("Authorization")).isEqualTo(retrofitRequest.header("Authorization"))
+            assertThat(ktorRequest.header("Authorization")).isEqualTo(interceptorRequest.header("Authorization"))
         }
 
     @Test
     fun givenNoToken_whenRequest_thenNoAuthHeader() =
         runTest {
-            val (ktorRequest, retrofitRequest) = callBoth()
+            val (ktorRequest, interceptorRequest) = callBoth()
 
             assertThat(ktorRequest.header("Authorization")).isNull()
-            assertThat(retrofitRequest.header("Authorization")).isNull()
+            assertThat(interceptorRequest.header("Authorization")).isNull()
         }
 
     @Test
@@ -77,11 +77,11 @@ class AuthHeaderPluginTest {
         runTest {
             store.insertAuthToken("token-123")
 
-            val (ktorRequest, retrofitRequest) = callBoth(auth = "other")
+            val (ktorRequest, interceptorRequest) = callBoth(auth = "other")
 
             assertThat(ktorRequest.header("Authorization")).isEqualTo("other")
-            assertThat(retrofitRequest.header("Authorization")).isEqualTo("other")
+            assertThat(interceptorRequest.header("Authorization")).isEqualTo("other")
             assertThat(ktorRequest.headers.entries.filter { it.key.equals("Authorization", true) }.flatMap { it.value }).hasSize(1)
-            assertThat(retrofitRequest.headers.entries.filter { it.key.equals("Authorization", true) }.flatMap { it.value }).hasSize(1)
+            assertThat(interceptorRequest.headers.entries.filter { it.key.equals("Authorization", true) }.flatMap { it.value }).hasSize(1)
         }
 }
