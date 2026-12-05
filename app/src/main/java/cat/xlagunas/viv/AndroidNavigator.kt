@@ -11,9 +11,11 @@ import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.login.LoginFragment
 import cat.xlagunas.user.profile.ProfileFragment
 import cat.xlagunas.user.register.RegisterFragment
-import timber.log.Timber
+import co.touchlab.kermit.Logger
 import javax.inject.Inject
 import kotlin.reflect.KClass
+
+private val log = Logger.withTag("AndroidNavigator")
 
 class AndroidNavigator
     @Inject
@@ -59,7 +61,7 @@ class AndroidNavigator
             val activity = activityProvider.topActivity
             val fragmentTag = fragmentClass.simpleName
 
-            Timber.d(
+            log.d(
                 "replacing ${activity?.supportFragmentManager?.findFragmentById(
                     R.id.my_nav_host_fragment,
                 )}fragment to ${fragmentClass.simpleName}",

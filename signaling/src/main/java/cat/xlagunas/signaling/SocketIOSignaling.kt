@@ -6,11 +6,13 @@ import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Message
 import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Session
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("SocketIOSignaling")
 
 class SocketIOSignaling
     @Inject
@@ -26,17 +28,17 @@ class SocketIOSignaling
         }
 
         override fun sendOffer(offer: OfferMessage) {
-            Timber.d("Sending offer message")
+            log.d("Sending offer message")
             socketIOController.sendMessage(offer)
         }
 
         override fun sendAnswer(answer: AnswerMessage) {
-            Timber.d("Sending answer message")
+            log.d("Sending answer message")
             socketIOController.sendMessage(answer)
         }
 
         override fun sendIceCandidate(iceCandidate: IceCandidateMessage) {
-            Timber.d("Sending iceCandidate message")
+            log.d("Sending iceCandidate message")
             socketIOController.sendMessage(iceCandidate)
         }
 

@@ -105,7 +105,7 @@ Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension f
 
 **State.** ViewModels expose `LiveData` of a sealed state type (e.g. `LoginState` with
 `SuccessLoginState` / `InvalidLoginState`), or `Result.Success` / `Result.Error` from `core`.
-Errors are logged with Timber and mapped to a user-facing state; never let a coroutine
+Errors are logged with Kermit (`Logger.withTag(...)`; configured in `app` by `configureLogging`) and mapped to a user-facing state; never let a coroutine
 failure go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar).
 
 **Async.** Coroutines and Flow are the standard. Inject `CoroutineDispatchers`

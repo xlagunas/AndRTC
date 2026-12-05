@@ -4,14 +4,16 @@ import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("ContactRepositoryImpl")
 
 class ContactRepositoryImpl
     @Inject
@@ -39,7 +41,7 @@ class ContactRepositoryImpl
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
-                        Timber.w(e, "Contact refresh failed, showing stored contacts")
+                        log.w("Contact refresh failed, showing stored contacts", e)
                     }
                 }
                 emitAll(localContactDataSource.getContacts())

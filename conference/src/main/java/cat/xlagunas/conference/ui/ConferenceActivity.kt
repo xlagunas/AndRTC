@@ -21,12 +21,14 @@ import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.viv.dagger.VivApplication
+import co.touchlab.kermit.Logger
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("ConferenceActivity")
 
 class ConferenceActivity : AppCompatActivity() {
     private lateinit var component: ConferenceComponent
@@ -201,7 +203,7 @@ class ConferenceActivity : AppCompatActivity() {
         if (roomId != null) {
             block(roomId)
         } else {
-            Timber.w("Room can't be parsed from uri, closing activity")
+            log.w("Room can't be parsed from uri, closing activity")
             finish()
         }
     }
@@ -244,7 +246,7 @@ class ConferenceActivity : AppCompatActivity() {
                 shouldShowRationale = ::shouldShowRequestPermissionRationale,
             )
         if (outcome != PermissionsOutcome.Start && outcome != PermissionsOutcome.Ignore) {
-            Timber.w("Conference permissions not granted (%s): %s", outcome, result)
+            log.w("Conference permissions not granted ($outcome): $result")
         }
 
         when (outcome) {

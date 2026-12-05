@@ -9,9 +9,11 @@ import cat.xlagunas.core.push.MessageType.REJECT_CALL
 import cat.xlagunas.core.push.MessageType.REJECT_FRIENDSHIP
 import cat.xlagunas.core.push.MessageType.REQUEST_FRIENDSHIP
 import cat.xlagunas.core.push.MessageType.valueOf
+import co.touchlab.kermit.Logger
 import com.google.firebase.messaging.RemoteMessage
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("MessageConverter")
 
 class MessageConverter
     @Inject
@@ -24,14 +26,14 @@ class MessageConverter
                     CREATE_CALL -> {
                         val params = remoteMessage.data["params"]
                         if (params == null) {
-                            Timber.w("Missing params on push eventType $messageKey")
+                            log.w("Missing params on push eventType $messageKey")
                             null
                         } else {
                             CallMessage(CREATE_CALL, params)
                         }
                     }
                     ACCEPT_CALL, REJECT_CALL -> {
-                        Timber.w("Unsupported push eventType $messageKey")
+                        log.w("Unsupported push eventType $messageKey")
                         null
                     }
                     REQUEST_FRIENDSHIP ->
@@ -48,7 +50,7 @@ class MessageConverter
                         )
                 }
             } catch (ex: IllegalArgumentException) {
-                Timber.e("Invalid eventType received on push notification $messageKey")
+                log.e("Invalid eventType received on push notification $messageKey")
                 null
             }
         }

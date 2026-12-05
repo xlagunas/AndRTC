@@ -13,6 +13,7 @@ import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Session
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -28,9 +29,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
-import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+
+private val log = Logger.withTag("ConferenceViewModel")
 
 class ConferenceViewModel
     @Inject
@@ -90,7 +92,7 @@ class ConferenceViewModel
                         ),
                     )
                 }
-                .catch { Timber.e(it) }
+                .catch { log.e("", it) }
                 .launchIn(this)
         }
 
@@ -162,7 +164,7 @@ class ConferenceViewModel
                     disconnectionTimeouts.computeIfAbsent(session.getId()) {
                         launch {
                             delay(PEER_DISCONNECTION_TIMEOUT_MS)
-                            Timber.d("Peer ${session.getId()} did not reconnect, removing it")
+                            log.d("Peer ${session.getId()} did not reconnect, removing it")
                             removePeer(session)
                         }
                     }

@@ -8,11 +8,13 @@ import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationCredentials
 import cat.xlagunas.user.auth.AuthenticationRepository
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("LoginViewModel")
 
 class LoginViewModel
     @Inject
@@ -43,7 +45,7 @@ class LoginViewModel
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.w(e, "Error registering push token")
+                    log.w("Error registering push token", e)
                 }
                 onSuccessfullyLogged()
             }
@@ -55,7 +57,7 @@ class LoginViewModel
         }
 
         private fun handleErrorState(throwable: Throwable) {
-            Timber.e(throwable, "Error logging in user")
+            log.e("Error logging in user", throwable)
             val stateError =
                 if (throwable is HttpException) {
                     when (throwable.code()) {

@@ -1,9 +1,11 @@
 package cat.xlagunas.conference.data
 
 import cat.xlagunas.conference.domain.RemoteVideoSink
+import co.touchlab.kermit.Logger
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
-import timber.log.Timber
+
+private val log = Logger.withTag("ProxyVideoSink")
 
 class ProxyVideoSink : VideoSink, RemoteVideoSink {
     private var target: VideoSink? = null
@@ -11,7 +13,7 @@ class ProxyVideoSink : VideoSink, RemoteVideoSink {
     @Synchronized
     override fun onFrame(frame: VideoFrame) {
         if (target == null) {
-            Timber.d("Dropping frame in proxy because target is null.")
+            log.d("Dropping frame in proxy because target is null.")
             return
         }
 

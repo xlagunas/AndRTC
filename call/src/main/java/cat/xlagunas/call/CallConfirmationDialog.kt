@@ -7,9 +7,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
 import cat.xlagunas.core.di.ViewModelFactory
+import co.touchlab.kermit.Logger
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("CallConfirmationDialog")
 
 class CallConfirmationDialog : DialogFragment() {
     @Inject
@@ -33,7 +35,7 @@ class CallConfirmationDialog : DialogFragment() {
         dialog.setOnShowListener {
             // Replace the default listener, which would dismiss the dialog on click.
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                Timber.d("Proceed to call!")
+                log.d("Proceed to call!")
                 viewModel.createCall(listOf(requireArguments().getLong("id")))
             }
             // Runs once per dialog instance, so the observer is registered only once.

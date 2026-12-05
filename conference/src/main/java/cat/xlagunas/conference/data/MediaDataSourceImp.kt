@@ -2,6 +2,7 @@ package cat.xlagunas.conference.data
 
 import android.app.Application
 import cat.xlagunas.conference.domain.LocalVideo
+import co.touchlab.kermit.Logger
 import org.webrtc.Camera1Enumerator
 import org.webrtc.Camera2Enumerator
 import org.webrtc.CameraEnumerator
@@ -11,8 +12,9 @@ import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoCapturer
 import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("MediaDataSourceImp")
 
 class MediaDataSourceImp
     @Inject
@@ -77,7 +79,7 @@ class CameraVideo(
         try {
             capturer.stopCapture()
         } catch (e: InterruptedException) {
-            Timber.w(e, "Interrupted while stopping the camera capture")
+            log.w("Interrupted while stopping the camera capture", e)
             Thread.currentThread().interrupt()
         }
         capturer.dispose()

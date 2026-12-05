@@ -8,12 +8,14 @@ import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.user.User
 import cat.xlagunas.user.UserConverter
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("AuthenticationRepositoryImpl")
 
 class AuthenticationRepositoryImpl
     @Inject
@@ -57,7 +59,7 @@ class AuthenticationRepositoryImpl
                     dataStore.updateCurrentUserId(userId)
                     persisted = true
                 }
-                Timber.i("Successfully logged in user")
+                log.i("Successfully logged in user")
             } catch (e: Throwable) {
                 // A failure (or cancellation) after /auth/ must not leave a half-logged-in token
                 // behind: the interceptor would attach it to every later request. Runs outside
@@ -80,7 +82,7 @@ class AuthenticationRepositoryImpl
         override suspend fun refreshToken() {
             val authToken = authenticationApi.refreshUserToken()
             withContext(dispatchers.io) { insertAuthToken(authToken.token) }
-            Timber.i("Successfully refreshed token")
+            log.i("Successfully refreshed token")
         }
 
         override suspend fun logoutUser() {

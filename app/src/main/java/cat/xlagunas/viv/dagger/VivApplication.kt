@@ -8,7 +8,7 @@ import cat.xlagunas.call.CallComponentProvider
 import cat.xlagunas.call.CallModule
 import cat.xlagunas.core.BuildConfig
 import cat.xlagunas.core.di.HasViewModelFactory
-import timber.log.Timber
+import cat.xlagunas.viv.logging.configureLogging
 
 open class VivApplication : Application(), HasViewModelFactory, CallComponentProvider {
     override fun factory(): ViewModelProvider.Factory {
@@ -21,9 +21,7 @@ open class VivApplication : Application(), HasViewModelFactory, CallComponentPro
 
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.DEBUG) {
-            Timber.plant(Timber.DebugTree())
-        }
+        configureLogging(BuildConfig.DEBUG)
     }
 
     private fun initApplicationComponent(): ApplicationComponent {

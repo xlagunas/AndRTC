@@ -3,12 +3,14 @@ package cat.xlagunas.signaling.data
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import co.touchlab.kermit.Logger
 import io.socket.client.IO
 import io.socket.emitter.Emitter
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("LifecycleAwareSocketIOProvider")
 
 class LifecycleAwareSocketIOProvider
     @Inject
@@ -36,12 +38,12 @@ class LifecycleAwareSocketIOProvider
         override fun onResume(owner: LifecycleOwner) {
             if (!socket.connected()) {
                 socket.connect()
-                Timber.d("Connecting Socket.IO instance")
+                log.d("Connecting Socket.IO instance")
             }
         }
 
         override fun onPause(owner: LifecycleOwner) {
             socket.disconnect()
-            Timber.d("Disconnecting Socket.IO instance")
+            log.d("Disconnecting Socket.IO instance")
         }
     }
