@@ -1,0 +1,150 @@
+package cat.xlagunas.conference.ui
+
+import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotSameInstanceAs
+import assertk.assertions.isSameInstanceAs
+import cat.xlagunas.conference.domain.PeerStatus
+import cat.xlagunas.signaling.data.UserSession
+import cat.xlagunas.signaling.domain.OfferMessage
+import cat.xlagunas.test.utils.CoreTestRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.webrtc.EglBase
+import org.webrtc.MediaConstraints
+import org.webrtc.SessionDescription
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConferenceViewModelParticipantsTest {
+    @get:Rule
+    val rule = CoreTestRule()
+
+    private val signaling = FakeSignaling()
+    private val repository = FakeConferenceRepository(signaling.newSession.flow())
+    private val viewModel =
+        ConferenceViewModel(
+            conferenceRepository = repository,
+            eglContext = EglBase.Context { 0L },
+            signaling = signaling,
+            roomId = "room",
+            dispatchers = rule.dispatchers,
+        )
+
+    private val joiner = UserSession("joiner")
+    private val caller = UserSession("caller")
+    private val third = UserSession("third")
+
+    private val participantIds = viewModel.remoteParticipants.map { participants -> participants.map { it.sessionId } }
+
+    @Test
+    fun givenAConference_whenPeersJoinAndCallUs_thenEachBecomesAParticipantInJoinOrder() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(MediaConstraints())
+
+            participantIds.test {
+                assertThat(awaitItem()).isEmpty()
+                signaling.newSession.receive(joiner)
+                assertThat(awaitItem()).containsExactly("joiner")
+                signaling.offers.receive(OfferMessage(caller, SessionDescription(SessionDescription.Type.OFFER, "sdp")))
+                assertThat(awaitItem()).containsExactly("joiner", "caller")
+            }
+            assertThat(viewModel.conferenceAttendees.value).isEqualTo(2)
+        }
+
+    @Test
+    fun givenTwoParticipants_whenTheirVideoArrives_thenEachHasItsOwnSinkFromTheRepository() {
+        viewModel.onStart(MediaConstraints())
+
+        signaling.newSession.receive(joiner)
+        signaling.newSession.receive(third)
+
+        val (first, second) = viewModel.remoteParticipants.value
+        assertThat(first.videoSink).isSameInstanceAs(repository.remoteSinks.getValue("joiner"))
+        assertThat(second.videoSink).isSameInstanceAs(repository.remoteSinks.getValue("third"))
+        assertThat(second.videoSink).isNotSameInstanceAs(first.videoSink)
+    }
+
+    @Test
+    fun givenThreeParticipants_whenTheMiddleOneFails_thenOnlyItIsRemovedAndItsPeerConnectionClosed() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(MediaConstraints())
+            signaling.newSession.receive(joiner)
+            signaling.newSession.receive(caller)
+            signaling.newSession.receive(third)
+
+            participantIds.test {
+                assertThat(awaitItem()).containsExactly("joiner", "caller", "third")
+                repository.reportStatus(caller, PeerStatus.FAILED)
+                assertThat(awaitItem()).containsExactly("joiner", "third")
+            }
+            assertThat(repository.removedPeers).containsExactly("caller")
+            assertThat(viewModel.conferenceAttendees.value).isEqualTo(2)
+        }
+
+    @Test
+    fun givenARemovedParticipant_whenItsPeerConnectionThenReportsClosed_thenItIsRemovedOnlyOnce() {
+        viewModel.onStart(MediaConstraints())
+        signaling.newSession.receive(joiner)
+
+        repository.reportStatus(joiner, PeerStatus.FAILED)
+        repository.reportStatus(joiner, PeerStatus.CLOSED)
+
+        assertThat(viewModel.remoteParticipants.value).isEmpty()
+        assertThat(repository.removedPeers).containsExactly("joiner")
+    }
+
+    @Test
+    fun givenADisconnectedParticipant_whenItDoesNotReconnectInTime_thenItIsRemoved() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(MediaConstraints())
+            signaling.newSession.receive(joiner)
+
+            repository.reportStatus(joiner, PeerStatus.DISCONNECTED)
+            advanceTimeBy(ConferenceViewModel.PEER_DISCONNECTION_TIMEOUT_MS - 1)
+            runCurrent()
+            assertThat(repository.removedPeers).isEmpty()
+
+            advanceTimeBy(2)
+            runCurrent()
+            assertThat(viewModel.remoteParticipants.value).isEmpty()
+            assertThat(repository.removedPeers).containsExactly("joiner")
+        }
+
+    @Test
+    fun givenADisconnectedParticipant_whenItReconnectsInTime_thenItStays() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(MediaConstraints())
+            signaling.newSession.receive(joiner)
+
+            repository.reportStatus(joiner, PeerStatus.DISCONNECTED)
+            advanceTimeBy(ConferenceViewModel.PEER_DISCONNECTION_TIMEOUT_MS / 2)
+            repository.reportStatus(joiner, PeerStatus.CONNECTED)
+            advanceTimeBy(ConferenceViewModel.PEER_DISCONNECTION_TIMEOUT_MS * 2)
+            runCurrent()
+
+            assertThat(viewModel.remoteParticipants.value.map { it.sessionId }).containsExactly("joiner")
+            assertThat(repository.removedPeers).isEmpty()
+        }
+
+    @Test
+    fun givenAParticipantThatLeft_whenItJoinsAgain_thenItGetsANewParticipant() {
+        viewModel.onStart(MediaConstraints())
+        signaling.newSession.receive(joiner)
+        val firstSink = viewModel.remoteParticipants.value.single().videoSink
+
+        repository.reportStatus(joiner, PeerStatus.FAILED)
+        signaling.newSession.receive(joiner)
+
+        val rejoined = viewModel.remoteParticipants.value.single()
+        assertThat(rejoined.sessionId).isEqualTo("joiner")
+        assertThat(rejoined.videoSink).isNotSameInstanceAs(firstSink)
+    }
+}

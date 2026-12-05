@@ -5,7 +5,6 @@ import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.flow.Flow
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
-import org.webrtc.PeerConnection
 import org.webrtc.SessionDescription
 
 interface ConferenceRepository {
@@ -15,12 +14,22 @@ interface ConferenceRepository {
 
     fun onNewUser(): Flow<Session>
 
+    /** Closes every peer connection and frees the camera. */
     fun logoutRoom()
 
+    /**
+     * Creates [user]'s peer connection, sending the shared local video to it and its remote video
+     * to [getRemoteRenderer]. [onStatusChanged] is called on the WebRTC signaling thread. Returns
+     * false when the peer connection could not be created.
+     */
     fun createPeerConnection(
         user: Session,
         onIceCandidateGenerated: (onIceCandidateGenerated: Pair<Session, IceCandidate>) -> Unit,
-    ): PeerConnection?
+        onStatusChanged: (PeerStatus) -> Unit,
+    ): Boolean
+
+    /** Closes [user]'s peer connection and drops its queued ICE candidates and remote video sink. */
+    fun removePeer(user: Session)
 
     fun createOffer(
         user: Session,
@@ -46,5 +55,6 @@ interface ConferenceRepository {
 
     fun getLocalRenderer(): ProxyVideoSink
 
-    fun getRemoteRenderer(): ProxyVideoSink
+    /** The sink [user]'s remote video is delivered to. */
+    fun getRemoteRenderer(user: Session): ProxyVideoSink
 }

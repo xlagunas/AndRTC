@@ -87,6 +87,7 @@ dependencies {
     testImplementation libs.assertj.core
     testImplementation libs.mockito.core
     testImplementation libs.junit
+    testImplementation libs.turbine
     testImplementation project(':test-utils')
 
     implementation project(':core')

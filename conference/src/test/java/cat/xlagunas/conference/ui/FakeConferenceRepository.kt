@@ -1,6 +1,7 @@
 package cat.xlagunas.conference.ui
 
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.CompletableDeferred
@@ -9,7 +10,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
-import org.webrtc.PeerConnection
 import org.webrtc.SessionDescription
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -25,9 +25,14 @@ class FakeConferenceRepository(
     val joinedRooms = CopyOnWriteArrayList<String>()
     val addedIceCandidates = CopyOnWriteArrayList<Pair<String, String>>()
     val appliedRemoteAnswers = CopyOnWriteArrayList<String>()
+    val removedPeers = CopyOnWriteArrayList<String>()
+    val remoteSinks = ConcurrentHashMap<String, ProxyVideoSink>()
+    var loggedOut = false
+        private set
 
     private val pendingAnswers = ConcurrentHashMap<String, CompletableDeferred<SessionDescription>>()
     private val localCandidateCallbacks = ConcurrentHashMap<String, (Pair<Session, IceCandidate>) -> Unit>()
+    private val statusCallbacks = ConcurrentHashMap<String, (PeerStatus) -> Unit>()
 
     fun completeAnswer(peerId: String) {
         answerFor(peerId).complete(SessionDescription(SessionDescription.Type.ANSWER, "answer-to-$peerId"))
@@ -40,6 +45,14 @@ class FakeConferenceRepository(
         localCandidateCallbacks.getValue(peer.getId()).invoke(peer to IceCandidate("0", 0, sdp))
     }
 
+    /** Reports a connection state change of [peer]'s peer connection, as WebRTC would. */
+    fun reportStatus(
+        peer: Session,
+        status: PeerStatus,
+    ) {
+        statusCallbacks.getValue(peer.getId()).invoke(status)
+    }
+
     private fun answerFor(peerId: String) = pendingAnswers.getOrPut(peerId) { CompletableDeferred() }
 
     override fun joinRoom(roomId: String) {
@@ -50,14 +63,23 @@ class FakeConferenceRepository(
 
     override fun onNewUser(): Flow<Session> = newSessions
 
-    override fun logoutRoom() = Unit
+    override fun logoutRoom() {
+        loggedOut = true
+    }
 
     override fun createPeerConnection(
         user: Session,
         onIceCandidateGenerated: (onIceCandidateGenerated: Pair<Session, IceCandidate>) -> Unit,
-    ): PeerConnection? {
+        onStatusChanged: (PeerStatus) -> Unit,
+    ): Boolean {
         localCandidateCallbacks[user.getId()] = onIceCandidateGenerated
-        return null
+        statusCallbacks[user.getId()] = onStatusChanged
+        return true
+    }
+
+    override fun removePeer(user: Session) {
+        removedPeers += user.getId()
+        remoteSinks.remove(user.getId())
     }
 
     override fun createOffer(
@@ -90,5 +112,5 @@ class FakeConferenceRepository(
 
     override fun getLocalRenderer(): ProxyVideoSink = ProxyVideoSink()
 
-    override fun getRemoteRenderer(): ProxyVideoSink = ProxyVideoSink()
+    override fun getRemoteRenderer(user: Session): ProxyVideoSink = remoteSinks.getOrPut(user.getId()) { ProxyVideoSink() }
 }

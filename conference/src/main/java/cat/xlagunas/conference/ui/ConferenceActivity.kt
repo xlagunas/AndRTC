@@ -4,17 +4,24 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.conference.R
 import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
+import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.viv.dagger.VivApplication
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 import org.webrtc.MediaConstraints
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
@@ -23,8 +30,9 @@ import javax.inject.Inject
 
 class ConferenceActivity : AppCompatActivity() {
     private lateinit var component: ConferenceComponent
+    private lateinit var container: ConstraintLayout
     private lateinit var localSurfaceViewRenderer: SurfaceViewRenderer
-    private lateinit var remoteSurfaceViewRenderer: SurfaceViewRenderer
+    private val remoteRenderers = LinkedHashMap<String, RemoteRenderer>()
 
     @Inject
     internal lateinit var viewModelFactory: ConferenceViewModelFactory
@@ -55,11 +63,16 @@ class ConferenceActivity : AppCompatActivity() {
         conference =
             ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
         MediaSelectorFragment().show(supportFragmentManager, "MediaSelector")
+        initLocalRenderer()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                conference.remoteParticipants.collect(::showParticipants)
+            }
+        }
 
         conference.requestedMedia.observe(
             this,
             Observer { mediaConstraints ->
-                initVideoRenderers()
                 checkPermissions(mediaConstraints)
 
                 conference.conferenceAttendees.observe(this, Observer(onConferencee()))
@@ -67,12 +80,18 @@ class ConferenceActivity : AppCompatActivity() {
                     this,
                     Observer { it.setTarget(localSurfaceViewRenderer) },
                 )
-                conference.remoteStream.observe(
-                    this,
-                    Observer { it.setTarget(remoteSurfaceViewRenderer) },
-                )
             },
         )
+    }
+
+    override fun onDestroy() {
+        remoteRenderers.values.forEach { it.release() }
+        remoteRenderers.clear()
+        if (::localSurfaceViewRenderer.isInitialized) {
+            conference.localStream.value?.setTarget(null)
+            localSurfaceViewRenderer.release()
+        }
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -91,21 +110,86 @@ class ConferenceActivity : AppCompatActivity() {
                 }
     }
 
-    private fun initVideoRenderers() {
+    private fun initLocalRenderer() {
+        container = findViewById(R.id.conference_container)
         localSurfaceViewRenderer =
             findViewById<SurfaceViewRenderer>(R.id.local_renderer).apply {
                 init(conference.getEGLContext(), null)
                 setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                // Drawn above the remote videos when it is a picture-in-picture.
                 setZOrderMediaOverlay(true)
                 setEnableHardwareScaler(true)
             }
+        applyLayout(emptyList())
+    }
 
-        remoteSurfaceViewRenderer =
-            findViewById<SurfaceViewRenderer>(R.id.remote_renderer).apply {
-                init(conference.getEGLContext(), null)
-                this.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                setEnableHardwareScaler(true)
+    /** Adds a renderer for each new participant, releases the ones that left and lays them all out. */
+    private fun showParticipants(participants: List<RemoteParticipant>) {
+        val sessionIds = participants.map { it.sessionId }.toSet()
+        remoteRenderers.keys.filterNot { it in sessionIds }.forEach { sessionId ->
+            remoteRenderers.remove(sessionId)?.let { removed ->
+                removed.release()
+                container.removeView(removed.view)
             }
+        }
+        participants.filterNot { it.sessionId in remoteRenderers }.forEach { participant ->
+            val view =
+                SurfaceViewRenderer(this).apply {
+                    id = View.generateViewId()
+                    init(conference.getEGLContext(), null)
+                    setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                    setEnableHardwareScaler(true)
+                }
+            // Below the local renderer, which stays the last child.
+            container.addView(view, 0)
+            participant.videoSink.setTarget(view)
+            remoteRenderers[participant.sessionId] = RemoteRenderer(view, participant.videoSink)
+        }
+        applyLayout(participants.map { remoteRenderers.getValue(it.sessionId).view })
+    }
+
+    private fun applyLayout(remoteViews: List<View>) {
+        val layout = conferenceLayout(remoteViews.size)
+        remoteViews.zip(layout.remotes).forEach { (view, cell) -> place(view, cell) }
+        val localCell = layout.local
+        if (localCell == null) {
+            localSurfaceViewRenderer.visibility = View.GONE
+        } else {
+            localSurfaceViewRenderer.visibility = View.VISIBLE
+            place(localSurfaceViewRenderer, localCell)
+        }
+    }
+
+    private fun place(
+        view: View,
+        cell: Cell,
+    ) {
+        view.layoutParams =
+            ConstraintLayout.LayoutParams(0, 0).apply {
+                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                matchConstraintDefaultWidth = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
+                matchConstraintDefaultHeight = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
+                matchConstraintPercentWidth = cell.width
+                matchConstraintPercentHeight = cell.height
+                // The bias places the view within the space it leaves free in the parent.
+                horizontalBias = bias(cell.left, cell.width)
+                verticalBias = bias(cell.top, cell.height)
+            }
+    }
+
+    private fun bias(
+        offset: Float,
+        size: Float,
+    ): Float = if (size >= 1f) 0f else offset / (1f - size)
+
+    private class RemoteRenderer(val view: SurfaceViewRenderer, private val sink: ProxyVideoSink) {
+        fun release() {
+            sink.setTarget(null)
+            view.release()
+        }
     }
 
     private fun parseRoomFromUriOrFinish(
