@@ -103,3 +103,31 @@ kover {
         }
     }
 }
+
+// Domain packages stay platform-free so they can move to common code.
+tasks.register('checkDomainPurity') {
+    group = 'verification'
+    description = 'Fails if a domain package imports org.webrtc, android*, java* or javax* types.'
+    def domainSources = fileTree(rootDir) {
+        include '*/src/*/java/**/domain/**/*.kt'
+        include '*/src/*/kotlin/**/domain/**/*.kt'
+        exclude '**/build/**'
+        exclude '.claude/**'
+    }
+    inputs.files(domainSources).withPropertyName('domainSources')
+    def rootPath = rootDir.toPath()
+    doLast {
+        def forbidden = ~/^import\s+(org\.webrtc|android|androidx|java|javax)\..*/
+        def violations = []
+        domainSources.files.sort().each { file ->
+            file.readLines().eachWithIndex { line, index ->
+                if (line.trim() ==~ forbidden) {
+                    violations << "${rootPath.relativize(file.toPath())}:${index + 1}: ${line.trim()}"
+                }
+            }
+        }
+        if (!violations.isEmpty()) {
+            throw new GradleException("Platform imports found in domain packages:\n" + violations.join('\n'))
+        }
+    }
+}

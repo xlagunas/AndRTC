@@ -82,7 +82,7 @@ jobs:
         run: ./gradlew assembleDevelopmentDebug
 
       - name: Check E2E isolation and run E2E unit tests
-        run: ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest
+        run: ./gradlew checkDomainPurity :app:checkE2eIsolation :app:testE2eDebugUnitTest
 
       - name: Run unit tests
         run: ./gradlew testDevelopmentDebugUnitTest --continue

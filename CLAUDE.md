@@ -49,10 +49,11 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py'  # tests of the C
 ./gradlew :e2e-backend:run                       # start the fake backend (127.0.0.1:8484)
 maestro test e2e/                                # run the Maestro flows (emulator + backend up)
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
+./gradlew checkDomainPurity                      # domain packages import no platform types
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
-`testDevelopmentDebugUnitTest` and `:app:checkE2eIsolation :app:testE2eDebugUnitTest` (the
+`testDevelopmentDebugUnitTest`, `checkDomainPurity` and `:app:checkE2eIsolation :app:testE2eDebugUnitTest` (the
 latter because `assembleDevelopmentDebug` does not compile `src/e2e`). All must pass.
 
 Coverage: Kover is applied from the root `build.gradle` to the modules in its
@@ -116,6 +117,8 @@ implements it. Feature modules never reference each other's screens directly.
 
 **Push messages.** Incoming FCM messages are routed by `PushMessageHandler` to
 `MessageProcessor` implementations registered in `PushMessageProcessorsModule`.
+
+**Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` imports); map platform types in `data`. Enforced by `checkDomainPurity`.
 
 **Persistence.** Room lives in `core` (`VivDatabase`). Schemas are exported to
 `core/schemas/` and must be committed. Bumping the database version requires a migration
