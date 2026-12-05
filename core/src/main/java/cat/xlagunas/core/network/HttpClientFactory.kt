@@ -33,7 +33,16 @@ object HttpClientFactory {
             .baseUrl(baseUrl)
             .build()
 
-    /** The shared JSON configuration of every Ktor client. */
+    /**
+     * The shared JSON configuration of every Ktor client.
+     *
+     * The settings mirror Gson: unknown keys are ignored, nulls are omitted on encode, missing
+     * nullable fields decode to null and defaults are encoded.
+     *
+     * One known difference: a missing non-null field without a default, or an explicit `null`
+     * for a non-null field, throws `SerializationException` (Gson silently set null). DTOs
+     * migrated from Gson must therefore declare such fields nullable or give them defaults.
+     */
     val json: Json =
         Json {
             ignoreUnknownKeys = true

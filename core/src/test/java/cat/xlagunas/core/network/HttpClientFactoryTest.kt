@@ -166,7 +166,7 @@ class HttpClientFactoryTest {
     data class EchoDto(val value: String)
 
     @Serializable
-    data class Echo(val value: String, val missing: String? = null)
+    data class Echo(val value: String, val missing: String?)
 
     @Serializable
     data class Body(val name: String, val nickname: String?)
