@@ -1,6 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: 'kotlin-allopen'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 allOpen {
     annotation 'cat.xlagunas.core.OpenClass'
@@ -68,9 +69,6 @@ dependencies {
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
 
-    api libs.retrofit
-    api libs.retrofit.converter.gson
-
     implementation libs.glide
 
     implementation libs.androidx.core.ktx
@@ -79,6 +77,7 @@ dependencies {
     testImplementation project(':user')
     testImplementation libs.junit
     testImplementation libs.turbine
+    testImplementation libs.ktor.client.okhttp
 
     debugImplementation libs.androidx.fragment.testing
 }

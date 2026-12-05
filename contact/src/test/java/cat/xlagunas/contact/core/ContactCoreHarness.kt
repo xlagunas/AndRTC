@@ -20,10 +20,11 @@ import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
-import cat.xlagunas.user.auth.AuthHeaderInterceptor
+import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
-import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -51,8 +52,8 @@ class ContactCoreHarness(
     private val finishedCalls = StateRecorder<Unit>()
 
     private val client =
-        HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore))).also { client ->
-            // Retrofit's suspend `await` resumes the continuation inside the OkHttp callback. With
+        HttpClientFactory.okHttpClient(emptyList()).also { client ->
+            // The Ktor OkHttp engine resumes the continuation inside the OkHttp callback. With
             // CoreTestRule's unconfined test dispatchers (including Dispatchers.Main) the
             // ViewModel/repository work after the call runs inline there, so OkHttp's idle callback
             // fires only after that work has finished. A confined dispatcher (e.g.
@@ -60,10 +61,17 @@ class ContactCoreHarness(
             client.dispatcher.idleCallback = Runnable { finishedCalls.record(Unit) }
         }
 
-    private val retrofit = HttpClientFactory.retrofit(backend.url, client, Gson())
+    private val ktorClient: HttpClient =
+        HttpClientFactory.ktorClient(
+            OkHttp.create {
+                preconfigured = client
+                dispatcher = rule.dispatchers.io
+            },
+            backend.url,
+        ) { install(AuthHeaderPlugin(dataStore)) }
 
     private val converter = FriendConverter()
-    private val remote = RemoteContactDataSource(retrofit.create(ContactsApi::class.java), converter)
+    private val remote = RemoteContactDataSource(ContactsApi(ktorClient), converter)
     private val local = LocalContactDataSource(friendDao, dataStore, converter)
     private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
@@ -116,6 +124,7 @@ class ContactCoreHarness(
     }
 
     fun close() {
+        ktorClient.close()
         client.dispatcher.executorService.shutdown()
         client.connectionPool.evictAll()
         driver.close()

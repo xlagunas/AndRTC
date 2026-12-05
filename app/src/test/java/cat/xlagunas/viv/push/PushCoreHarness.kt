@@ -33,7 +33,6 @@ import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.http.FakeBackend
-import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
@@ -69,13 +68,6 @@ class PushCoreHarness(
     val userDao: UserDao = UserDao(database, rule.dispatchers)
     val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
-    private val retrofit =
-        HttpClientFactory.retrofit(
-            backend.url,
-            HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore))),
-            Gson(),
-        )
-
     private val ktorClient =
         HttpClientFactory.ktorClient(OkHttp.create(), backend.url) {
             install(AuthHeaderPlugin(dataStore))
@@ -85,7 +77,7 @@ class PushCoreHarness(
         ContactsMessageProcessor(
             ContactRepositoryImpl(
                 LocalContactDataSource(friendDao, dataStore, FriendConverter()),
-                RemoteContactDataSource(retrofit.create(ContactsApi::class.java), FriendConverter()),
+                RemoteContactDataSource(ContactsApi(ktorClient), FriendConverter()),
                 ContactCacheImpl(settings, FixedTimeProvider),
                 rule.dispatchers,
             ),

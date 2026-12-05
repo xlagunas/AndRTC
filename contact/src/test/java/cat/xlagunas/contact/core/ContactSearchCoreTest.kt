@@ -64,6 +64,42 @@ class ContactSearchCoreTest {
         }
 
     @Test
+    fun givenTermWithSpaceAndSlash_whenSearch_thenTermSentAsOneEncodedSegment() =
+        runTest {
+            givenContacts()
+            backend.respondTo("GET", "/contact/search/.*", ok("contact/search_jordi.json"))
+            val viewModel = harness.contactViewModel()
+
+            viewModel.testSearch {
+                viewModel.search("jo rdi/x")
+
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordina)))
+            }
+            assertThat(backend.awaitRequest().path).isEqualTo("/contact/search/jo%20rdi%2Fx")
+        }
+
+    @Test
+    fun givenContactWithoutUsername_whenSearch_thenFailure() =
+        runTest {
+            givenFailingSearch(okJson("""[{"id":12,"name":"Jordina","email":"jordina@example.com","status":"NONE"}]"""))
+
+            assertSearchFails()
+        }
+
+    @Test
+    fun givenUnknownStatus_whenSearch_thenFailure() =
+        runTest {
+            givenFailingSearch(
+                okJson(
+                    """[{"id":12,"username":"jordina","name":"Jordina","email":"jordina@example.com","status":"BLOCKED"}]""",
+                ),
+            )
+
+            assertSearchFails()
+        }
+
+    @Test
     fun givenUnauthorized_whenSearch_thenFailure() =
         runTest {
             givenFailingSearch(httpError(401))
@@ -249,6 +285,8 @@ class ContactSearchCoreTest {
         givenContacts()
         backend.respondTo("GET", "/contact/search/jordi", response)
     }
+
+    private fun okJson(body: String) = FakeResponse(code = 200, body = body, json = true)
 
     private companion object {
         val jordina = Friend(12, "jordina", "Jordina", null, "jordina@example.com", "NONE")

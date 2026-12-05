@@ -7,7 +7,7 @@ import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.ContactRepository
 import dagger.Module
 import dagger.Provides
-import retrofit2.Retrofit
+import io.ktor.client.HttpClient
 
 @Module
 class ContactModule {
@@ -17,7 +17,7 @@ class ContactModule {
     }
 
     @Provides
-    fun provideContactsApi(retrofit: Retrofit): ContactsApi = retrofit.create(ContactsApi::class.java)
+    fun provideContactsApi(client: HttpClient): ContactsApi = ContactsApi(client)
 
     @Provides
     fun provideContactCache(contactCache: ContactCacheImpl): ContactCache {
