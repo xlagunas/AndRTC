@@ -1,5 +1,6 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
     namespace = 'cat.xlagunas.call'
@@ -52,12 +53,11 @@ dependencies {
     implementation libs.androidx.core.ktx
 
     implementation libs.coroutines.core
-    api libs.retrofit
-    api libs.retrofit.converter.gson
-
 
     testImplementation libs.coroutines.test
     testImplementation project(':test-utils')
+    testImplementation project(':user')
+    testImplementation libs.ktor.client.okhttp
     testImplementation libs.junit
     testImplementation libs.turbine
     testImplementation libs.assertj.core

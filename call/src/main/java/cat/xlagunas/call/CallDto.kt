@@ -1,7 +1,9 @@
 package cat.xlagunas.call
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 class CallDto(
-    @SerializedName("callId") val roomId: String,
+    @SerialName("callId") val roomId: String,
 )

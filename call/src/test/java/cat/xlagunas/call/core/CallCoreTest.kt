@@ -23,6 +23,7 @@ import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +40,11 @@ class CallCoreTest {
     @Before
     fun setUp() {
         harness = CallCoreHarness(backend, rule)
+    }
+
+    @After
+    fun tearDown() {
+        harness.close()
     }
 
     @Test
@@ -92,6 +98,24 @@ class CallCoreTest {
             assertThat(awaitItem()).isEqualTo(CallState.Started)
             assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.StartCall("room-1"))
         }
+    }
+
+    @Test
+    fun givenLoggedInUser_whenCreateCall_thenSendsAuthToken() {
+        harness.givenLoggedInUser("token-123")
+        givenBackendCreatesCall()
+
+        runCreateCall(5) {
+            assertThat(awaitItem()).isEqualTo(CallState.Creating)
+            assertThat(awaitItem()).isEqualTo(CallState.Started)
+
+            assertThat(backend.awaitRequest().header("Authorization")).isEqualTo("token-123")
+        }
+    }
+
+    @Test
+    fun givenResponseWithoutCallId_whenCreateCall_thenErrorAndNoNavigation() {
+        assertCreateCallFailsWith(FakeResponse(code = 200, body = "{}", json = true))
     }
 
     @Test

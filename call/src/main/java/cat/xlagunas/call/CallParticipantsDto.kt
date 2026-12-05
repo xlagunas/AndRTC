@@ -1,11 +1,13 @@
 package cat.xlagunas.call
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class CallParticipantsDto(
-    @SerializedName("participants") val participants: List<CallParticipantDto>,
+    val participants: List<CallParticipantDto>,
 )
 
+@Serializable
 data class CallParticipantDto(
-    @SerializedName("id") val id: Long,
+    val id: Long,
 )

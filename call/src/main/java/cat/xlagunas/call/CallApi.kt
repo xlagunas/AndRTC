@@ -1,11 +1,16 @@
 package cat.xlagunas.call
 
-import retrofit2.http.Body
-import retrofit2.http.PUT
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 
-interface CallApi {
-    @PUT("/call/")
-    suspend fun createCall(
-        @Body callParticipants: CallParticipantsDto,
-    ): CallDto
+class CallApi(private val client: HttpClient) {
+    suspend fun createCall(callParticipants: CallParticipantsDto): CallDto =
+        client.put("/call/") {
+            contentType(ContentType.Application.Json)
+            setBody(callParticipants)
+        }.body()
 }
