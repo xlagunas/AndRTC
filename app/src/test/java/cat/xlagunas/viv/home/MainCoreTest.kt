@@ -120,6 +120,7 @@ class MainCoreTest {
 
             viewModel.session.test {
                 assertThat(awaitItem()).isEqualTo(SessionState.Unknown)
+                assertThat(logs.awaitError().message).isEqualTo("Error observing login status")
                 expectNoEvents()
             }
         }

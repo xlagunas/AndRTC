@@ -10,6 +10,7 @@ import cat.xlagunas.core.persistence.AuthDataStore
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +55,7 @@ class ContactViewModel
         private val searchState = MutableStateFlow<SearchState>(SearchState.Inactive)
 
         // A blank query cancels the search in flight (see clearSearch).
-        private val searchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        private val searchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
         /**
          * The search results while a search is active, otherwise the user's contacts. Search results

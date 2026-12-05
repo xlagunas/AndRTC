@@ -104,8 +104,11 @@ Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension f
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
 
 **State.** ViewModels expose a read-only `StateFlow` of a sealed state type (e.g. `LoginState` with
-`LoginState.Idle` / `LoginState.Loading`), or `Result.Success` / `Result.Error` from `core`.
-Errors are logged with Kermit (`Logger.withTag(...)`; configured in `app` by `configureLogging`) and mapped to a user-facing state; never let a coroutine
+`LoginState.Idle` / `LoginState.Loading`). Actions set `Loading` synchronously before launching
+their coroutine. A result that triggers a one-off UI effect (snackbar, navigation, permission prompt)
+goes back to `Idle` through a ViewModel method the screen calls once it handled it
+(`on…Handled()` / `on…Shown()`). Screens collect with `repeatOnLifecycle(Lifecycle.State.STARTED)`
+(on `viewLifecycleOwner` in Fragments). Errors are logged with Kermit (`Logger.withTag(...)`; configured in `app` by `configureLogging`) and mapped to a user-facing state; never let a coroutine
 failure go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar).
 
 **Async.** Coroutines and Flow are the standard. Inject `CoroutineDispatchers`
@@ -136,7 +139,7 @@ Every PR that adds or changes behaviour follows these rules:
   with `HttpClientFactory`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
   `RecordingNavigator`, and Firebase, time and notifications with hand-written fakes.
   Build the graph by hand in a small harness, not with Dagger.
-- **Assert only observable behaviour:** the sequence of states (`recordStates(...)`), the
+- **Assert only observable behaviour:** the sequence of states (Turbine `test { }`), the
   recorded navigation, the HTTP requests the backend received, and persisted data when
   that is the behaviour. Cover success, 401/403, other 4xx, 5xx, disconnect and malformed
   body for each action that hits the network. Use only `FakeResponse` / `ReceivedRequest`
