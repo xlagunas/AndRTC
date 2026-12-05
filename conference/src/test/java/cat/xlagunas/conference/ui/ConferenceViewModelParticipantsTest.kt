@@ -15,6 +15,7 @@ import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.test.utils.CoreTestRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -46,6 +47,16 @@ class ConferenceViewModelParticipantsTest {
 
     private val participantIds = viewModel.remoteParticipants.map { participants -> participants.map { it.sessionId } }
 
+    /**
+     * Waits, with Turbine's timeout, until the attendee count is [count]. The count is derived on
+     * another coroutine (here another thread), so it can lag behind the participants.
+     */
+    private suspend fun awaitAttendees(count: Int) {
+        viewModel.conferenceAttendees.filter { it == count }.test {
+            assertThat(awaitItem()).isEqualTo(count)
+        }
+    }
+
     @Test
     fun givenAConference_whenPeersJoinAndCallUs_thenEachBecomesAParticipantInJoinOrder() =
         runTest(rule.testDispatcher) {
@@ -58,7 +69,7 @@ class ConferenceViewModelParticipantsTest {
                 signaling.offers.receive(OfferMessage(caller, Sdp(SdpType.OFFER, "sdp")))
                 assertThat(awaitItem()).containsExactly("joiner", "caller")
             }
-            assertThat(viewModel.conferenceAttendees.value).isEqualTo(2)
+            awaitAttendees(2)
         }
 
     @Test
@@ -105,6 +116,8 @@ class ConferenceViewModelParticipantsTest {
             signaling.newSession.receive(joiner)
             signaling.newSession.receive(caller)
             signaling.newSession.receive(third)
+            // The count also passes through 2 while the peers join: let it settle before removing one.
+            awaitAttendees(3)
 
             participantIds.test {
                 assertThat(awaitItem()).containsExactly("joiner", "caller", "third")
@@ -112,7 +125,7 @@ class ConferenceViewModelParticipantsTest {
                 assertThat(awaitItem()).containsExactly("joiner", "third")
             }
             assertThat(repository.removedPeers).containsExactly("caller")
-            assertThat(viewModel.conferenceAttendees.value).isEqualTo(2)
+            awaitAttendees(2)
         }
 
     @Test
