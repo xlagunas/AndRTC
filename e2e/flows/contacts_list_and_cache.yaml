@@ -35,7 +35,7 @@ appId: cat.xlagunas.viv.e2e.dev
     visible: Jordi
     timeout: 10000
 - assertVisible: Marta
-# The backend now answers 404 to everything: the list on relaunch can only come from Room.
+# The backend now answers 404 to everything: the list on relaunch can only come from the local database.
 - runScript:
     file: ../scripts/select_scenario.js
     env:

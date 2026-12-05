@@ -54,7 +54,7 @@ class ContactsPushCoreTest {
     }
 
     @Test
-    fun givenFriendshipPush_whenContactListReturned_thenRoomUpdated() {
+    fun givenFriendshipPush_whenContactListReturned_thenDatabaseUpdated() {
         harness.givenLoggedInUser()
         givenPreExistingFriend()
         backend.respondTo("GET", "/contact/list", ok("push/contact_list.json"))

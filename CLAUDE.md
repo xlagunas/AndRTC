@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Viv is an Android WebRTC video-calling app: users register, manage a contact list and
-call each other. It is a multi-module Kotlin project using Dagger 2, coroutines and Flow, Room,
+call each other. It is a multi-module Kotlin project using Dagger 2, coroutines and Flow, SQLDelight,
 Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 
 ## Modules
@@ -9,7 +9,7 @@ Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 | Module | Purpose |
 |---|---|
 | `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
-| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, Room database (`VivDatabase`, DAOs, entities), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
+| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
 | `user` | Login, registration, profile and authentication (token storage, auth header interceptor). |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
@@ -60,7 +60,7 @@ Coverage: Kover is applied from the root `build.gradle` to the modules in its
 `coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered), using the `developmentDebug` variant.
 The merged report lands in `build/reports/kover/htmlCoverage/index.html` and
 `build/reports/kover/reportCoverage.xml`; each module also gets
-`<module>/build/reports/kover/reportCoverage.xml`. Generated code (Dagger, Room `_Impl`,
+`<module>/build/reports/kover/reportCoverage.xml`. Generated code (Dagger, SQLDelight's `cat.xlagunas.core.persistence.sql` package,
 `R`/`BuildConfig`, view binding, Glide) is excluded. Use the leading colon to run only the
 merged report (`:koverXmlReportCoverage`); without it Gradle also runs every module's own
 `koverXmlReportCoverage` task. A new production module must be added to
@@ -123,9 +123,7 @@ implements it. Feature modules never reference each other's screens directly.
 
 **Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` imports); map platform types in `data`. Enforced by `checkDomainPurity`.
 
-**Persistence.** Room lives in `core` (`VivDatabase`). Schemas are exported to
-`core/schemas/` and must be committed. Bumping the database version requires a migration
-(see issue #93); do not use destructive migrations.
+**Persistence.** SQLDelight lives in `core`: tables and queries are in `core/src/main/sqldelight/cat/xlagunas/core/persistence/sql/*.sq` and generate `VivDatabase` in `cat.xlagunas.core.persistence.sql`. Callers use the hand-written `UserDao` / `FriendDao` (`cat.xlagunas.core.persistence.db`); every DAO function is `suspend` or returns `Flow`, on the injected `CoroutineDispatchers`. `createVivDatabase(driver)` is platform-free; `androidSqlDriver(context, name)` is the only Android file and turns foreign keys on (`name = null` gives an in-memory database). The schema of every version is exported to `core/src/main/sqldelight/databases/<version>.db` (`./gradlew :core:generateDevelopmentDebugVivDatabaseSchema`) and must be committed; `verifyMigrations` checks it (`./gradlew :core:verifySqlDelightMigration`; run the two tasks as separate invocations, one combined invocation fails). Changing the schema needs a migration file `core/src/main/sqldelight/migrations/<from-version>.sqm` plus the newly exported `.db`; do not use destructive migrations (never drop and recreate tables to lose data).
 
 ## Testing strategy (applies to every PR)
 
@@ -135,7 +133,7 @@ Every PR that adds or changes behaviour follows these rules:
 
 - **Layer 1 — core integration tests (JVM, the default).** Drive a ViewModel (or a push
   `MessageProcessor`) with the *real* core underneath: repositories, data sources,
-  converters, `AuthHeaderInterceptor`, Room in memory (Robolectric), and Retrofit built
+  converters, `AuthHeaderInterceptor`, the SQLDelight database in memory (`androidSqlDriver(context, null)` under Robolectric), and Retrofit built
   with `HttpClientFactory`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
   `RecordingNavigator`, and Firebase, time and notifications with hand-written fakes.
   Build the graph by hand in a small harness, not with Dagger.
@@ -170,7 +168,7 @@ Every PR that adds or changes behaviour follows these rules:
 ## Testing conventions
 
 - JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric for
-  tests needing Android classes or Room.
+  tests needing Android classes or the Android SQLite driver; DAO tests in `core` use SQLDelight's JDBC in-memory driver on the plain JVM.
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine

@@ -74,7 +74,6 @@ dependencies {
     implementation libs.glide
 
     implementation libs.androidx.core.ktx
-    implementation libs.androidx.room.runtime
 
     testImplementation project(':test-utils')
     testImplementation project(':user')
@@ -82,7 +81,6 @@ dependencies {
     testImplementation libs.turbine
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
-    testImplementation libs.androidx.room.testing
 
     debugImplementation libs.androidx.fragment.testing
 }

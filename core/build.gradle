@@ -56,10 +56,6 @@ android {
     }
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas".toString())
-}
-
 sqldelight {
     databases {
         create("VivDatabase") {
@@ -75,8 +71,6 @@ dependencies {
     ksp libs.dagger.compiler
     implementation libs.dagger
 
-    ksp libs.androidx.room.compiler
-    implementation libs.androidx.room.runtime
 
     api libs.sqldelight.runtime
     implementation libs.sqldelight.android.driver
