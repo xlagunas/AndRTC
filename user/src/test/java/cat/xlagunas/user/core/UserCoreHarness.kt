@@ -29,6 +29,7 @@ import cat.xlagunas.user.register.RegisterViewModel
 import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicInteger
@@ -93,7 +94,15 @@ class UserCoreHarness(
     private val pushTokenRepository =
         PushTokenRepositoryImpl(
             pushTokenProvider,
-            retrofit.create(PushTokenApi::class.java),
+            PushTokenApi(
+                HttpClientFactory.ktorClient(
+                    OkHttp.create {
+                        preconfigured = httpClient
+                        dispatcher = dispatchers.io
+                    },
+                    backend.url,
+                ),
+            ),
             dispatchers,
         )
 

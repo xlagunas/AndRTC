@@ -3,7 +3,7 @@ package cat.xlagunas.push
 import cat.xlagunas.core.push.ChannelId
 import dagger.Module
 import dagger.Provides
-import retrofit2.Retrofit
+import io.ktor.client.HttpClient
 
 @Module
 class PushModule {
@@ -13,8 +13,8 @@ class PushModule {
     }
 
     @Provides
-    fun providePushTokenApi(retrofit: Retrofit): PushTokenApi {
-        return retrofit.create(PushTokenApi::class.java)
+    fun providePushTokenApi(client: HttpClient): PushTokenApi {
+        return PushTokenApi(client)
     }
 
     @Provides

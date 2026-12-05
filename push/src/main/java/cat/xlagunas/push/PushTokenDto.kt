@@ -1,8 +1,10 @@
 package cat.xlagunas.push
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class PushTokenDto(
-    @SerializedName("value") private val value: String,
-    @SerializedName("platform") private val platform: String = "ANDROID",
+    @SerialName("value") val value: String,
+    @SerialName("platform") val platform: String = "ANDROID",
 )

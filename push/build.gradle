@@ -1,5 +1,6 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
     namespace = 'cat.xlagunas.push'
@@ -49,12 +50,10 @@ dependencies {
     implementation libs.jsr305
     implementation libs.kermit
 
-    api libs.retrofit
-    api libs.retrofit.converter.gson
-
     implementation libs.androidx.core.ktx
 
 
     testImplementation project(':test-utils')
     testImplementation libs.junit
+    testImplementation libs.ktor.client.okhttp
 }

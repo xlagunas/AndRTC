@@ -17,7 +17,7 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
-import com.google.gson.Gson
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -36,8 +36,7 @@ class PushTokenRepositoryCoreTest {
     private val repository by lazy {
         PushTokenRepositoryImpl(
             provider,
-            HttpClientFactory.retrofit(backend.url, HttpClientFactory.okHttpClient(emptyList()), Gson())
-                .create(PushTokenApi::class.java),
+            PushTokenApi(HttpClientFactory.ktorClient(OkHttp.create(), backend.url)),
             rule.dispatchers,
         )
     }
