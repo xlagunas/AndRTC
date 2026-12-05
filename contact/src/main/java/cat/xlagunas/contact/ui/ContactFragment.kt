@@ -13,7 +13,9 @@ import cat.xlagunas.contact.databinding.FragmentContactBinding
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.viewModel
-import timber.log.Timber
+import co.touchlab.kermit.Logger
+
+private val log = Logger.withTag("ContactFragment")
 
 @OpenForTesting
 class ContactFragment : Fragment(), ContactListener {
@@ -101,7 +103,7 @@ class ContactFragment : Fragment(), ContactListener {
     }
 
     private fun renderFriends(items: Result<List<Friend>>) {
-        items.fold(contactAdapter::updateAdapter, Timber::e)
+        items.fold(contactAdapter::updateAdapter) { log.e("", it) }
     }
 
     override fun onDestroyView() {

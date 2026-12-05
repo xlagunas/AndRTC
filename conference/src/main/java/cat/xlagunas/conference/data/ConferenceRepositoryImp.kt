@@ -10,6 +10,7 @@ import cat.xlagunas.signaling.SocketIOSignaling
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -17,8 +18,9 @@ import kotlinx.coroutines.launch
 import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.VideoTrack
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("ConferenceRepositoryImp")
 
 @Feature
 class ConferenceRepositoryImp
@@ -46,7 +48,7 @@ class ConferenceRepositoryImp
         }
 
         override fun logoutRoom() {
-            Timber.d("Logging out room!")
+            log.d("Logging out room!")
             peerConnectionDataSource.removeAllPeerConnections()
             media.release()
         }
@@ -55,7 +57,7 @@ class ConferenceRepositoryImp
             contact: Session,
             iceCandidate: IceCandidate,
         ) {
-            Timber.d("Adding Ice candidate for ${contact.getId()}")
+            log.d("Adding Ice candidate for ${contact.getId()}")
             peerConnectionDataSource.addIceCandidate(contact.getId(), iceCandidate.toWebRtc())
         }
 
@@ -71,7 +73,7 @@ class ConferenceRepositoryImp
                     onStatusChanged,
                 )
             if (peer == null) {
-                Timber.w("PeerConnection was not correctly instantiated, returned null on creation")
+                log.w("PeerConnection was not correctly instantiated, returned null on creation")
                 return false
             }
             media.localVideo()?.let { peer.addTrack(it.track, listOf(VIDEO_TRACK_ID)) }
@@ -113,7 +115,7 @@ class ConferenceRepositoryImp
             sessionDescription: Sdp,
         ): Flow<Pair<Session, Sdp>> {
             return callbackFlow {
-                Timber.d("Setting up remote offer to peer connection")
+                log.d("Setting up remote offer to peer connection")
                 peerConnectionDataSource.handleRemoteOffer(
                     contact.getId(),
                     sessionDescription.toWebRtc(),
@@ -130,7 +132,7 @@ class ConferenceRepositoryImp
             contact: Session,
             sessionDescription: Sdp,
         ) {
-            Timber.d("Setting up remote answer to peer connection")
+            log.d("Setting up remote answer to peer connection")
             peerConnectionDataSource.handleRemoteAnswer(contact.getId(), sessionDescription.toWebRtc())
         }
 

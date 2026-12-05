@@ -3,15 +3,17 @@ package cat.xlagunas.conference.data
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.PendingIceCandidates
 import cat.xlagunas.signaling.domain.Session
+import co.touchlab.kermit.Logger
 import org.webrtc.IceCandidate
 import org.webrtc.Logging
 import org.webrtc.MediaConstraints
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.SessionDescription
-import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+
+private val log = Logger.withTag("PeerConnectionDataSource")
 
 class PeerConnectionDataSource
     @Inject
@@ -33,13 +35,13 @@ class PeerConnectionDataSource
             if (pendingIceCandidates.add(userId, iceCandidate)) {
                 getPeerConnection(userId)?.addIceCandidate(iceCandidate)
             } else {
-                Timber.d("Queuing ICE candidate for $userId until its remote description is set")
+                log.d("Queuing ICE candidate for $userId until its remote description is set")
             }
         }
 
         private fun applyQueuedIceCandidates(userId: String) {
             val queued = pendingIceCandidates.markReady(userId)
-            Timber.d("Remote description set for $userId, applying ${queued.size} queued ICE candidates")
+            log.d("Remote description set for $userId, applying ${queued.size} queued ICE candidates")
             val peerConnection = getPeerConnection(userId)
             queued.forEach { peerConnection?.addIceCandidate(it) }
         }
@@ -56,7 +58,7 @@ class PeerConnectionDataSource
             onIceCandidate: (iceCandidate: Pair<Session, IceCandidate>) -> Unit,
             onStatusChanged: (PeerStatus) -> Unit,
         ): PeerConnection? {
-            Timber.d("Creating peer connection per ${user.getId()}")
+            log.d("Creating peer connection per ${user.getId()}")
             val peerObserver = VivPeerConnectionObserver(user, onIceCandidate, onStatusChanged)
             return peerConnectionFactory.createPeerConnection(rtcConfiguration, peerObserver)?.apply {
                 Logging.enableLogToDebugOutput(Logging.Severity.LS_INFO)
@@ -69,7 +71,7 @@ class PeerConnectionDataSource
          * the WebRTC signaling thread (where observer callbacks arrive): disposing there deadlocks.
          */
         fun removePeerConnection(userId: String) {
-            Timber.d("Removing peer connection of $userId")
+            log.d("Removing peer connection of $userId")
             pendingIceCandidates.remove(userId)
             peerConnectionMap.remove(userId)?.dispose()
         }
@@ -84,7 +86,7 @@ class PeerConnectionDataSource
             peerConnectionConstraints: MediaConstraints,
             block: (sessionDescription: SessionDescription) -> Unit,
         ) {
-            Timber.d("Creating offer for $userId")
+            log.d("Creating offer for $userId")
             val sdpObserver =
                 object : VivSdpObserver(userId) {
                     override fun onCreateSuccess(sessionDescription: SessionDescription) {
@@ -100,7 +102,7 @@ class PeerConnectionDataSource
             contactId: String,
             sessionDescription: SessionDescription,
         ) {
-            Timber.d("Handling remote answer for $contactId")
+            log.d("Handling remote answer for $contactId")
             val peerConnection = getPeerConnection(contactId)
             peerConnection?.setRemoteDescription(RemoteDescriptionObserver(contactId), sessionDescription)
         }
@@ -111,14 +113,14 @@ class PeerConnectionDataSource
             constraints: MediaConstraints,
             block: (sessionDescription: SessionDescription) -> Unit,
         ) {
-            Timber.d("Handling remote offer from $contactId")
+            log.d("Handling remote offer from $contactId")
             val peerConnection = getPeerConnection(contactId)
             peerConnection?.setRemoteDescription(RemoteDescriptionObserver(contactId), sessionDescription)
 
             val sdpObserver =
                 object : VivSdpObserver(contactId) {
                     override fun onCreateSuccess(sessionDescription: SessionDescription) {
-                        Timber.d("Sending answer message to $contactId")
+                        log.d("Sending answer message to $contactId")
                         peerConnection?.setLocalDescription(this, sessionDescription)
                         block(sessionDescription)
                     }

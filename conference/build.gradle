@@ -81,7 +81,7 @@ dependencies {
     }
     implementation libs.webrtc
     implementation libs.okhttp
-    implementation libs.timber
+    implementation libs.kermit
     implementation libs.material
 
     testImplementation libs.assertj.core

@@ -10,6 +10,7 @@ import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.core.persistence.AuthDataStore
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
@@ -18,8 +19,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("ContactViewModel")
 
 @OpenForTesting
 class ContactViewModel
@@ -30,18 +32,18 @@ class ContactViewModel
         private val navigator: Navigator,
     ) : ViewModel() {
         init {
-            Timber.d("Creating ViewModel")
+            log.d("Creating ViewModel")
         }
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val contacts: LiveData<Result<List<Friend>>> by lazy {
             dataStore.observeCurrentUserId()
-                .onStart { Timber.d("Subscribed to contacts") }
-                .onEach { Timber.d("Next user id: $it") }
+                .onStart { log.d("Subscribed to contacts") }
+                .onEach { log.d("Next user id: $it") }
                 .flatMapLatest { contactRepository.getContacts() }
                 .map { friends -> Result.success(friends) }
                 .catch {
-                    Timber.e(it, "Error observing contacts")
+                    log.e("Error observing contacts", it)
                     emit(Result.failure(it))
                 }
                 .asLiveData(viewModelScope.coroutineContext)
@@ -54,22 +56,22 @@ class ContactViewModel
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.e(e, "Error searching contacts")
+                    log.e("Error searching contacts", e)
                     emit(Result.failure(e))
                 }
             }
         }
 
         fun addContact(friend: Friend) {
-            Timber.d("Requesting addContact to ${friend.friendId}")
+            log.d("Requesting addContact to ${friend.friendId}")
             viewModelScope.launch {
                 try {
                     contactRepository.requestFriendship(friend)
-                    Timber.i("FriendshipRequest successful")
+                    log.i("FriendshipRequest successful")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.e(e, "FriendshipRequest error")
+                    log.e("FriendshipRequest error", e)
                 }
             }
         }
@@ -78,11 +80,11 @@ class ContactViewModel
             viewModelScope.launch {
                 try {
                     contactRepository.addContact(friend)
-                    Timber.i("Added new contact")
+                    log.i("Added new contact")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.e(e, "AddContact error")
+                    log.e("AddContact error", e)
                 }
             }
         }
@@ -91,11 +93,11 @@ class ContactViewModel
             viewModelScope.launch {
                 try {
                     contactRepository.rejectContact(friend)
-                    Timber.i("Rejected contact")
+                    log.i("Rejected contact")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.e(e, "RejectContact error")
+                    log.e("RejectContact error", e)
                 }
             }
         }
@@ -103,14 +105,14 @@ class ContactViewModel
         fun createCall(friends: List<Friend>) {
             val friend =
                 friends.firstOrNull() ?: run {
-                    Timber.w("Ignoring createCall without contacts")
+                    log.w("Ignoring createCall without contacts")
                     return
                 }
             navigator.requestCall(friend.friendId, friend.username)
         }
 
         override fun onCleared() {
-            Timber.d("Calling onCleared $this")
+            log.d("Calling onCleared $this")
             super.onCleared()
         }
     }

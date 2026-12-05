@@ -2,12 +2,14 @@ package cat.xlagunas.conference.data
 
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.domain.Session
+import co.touchlab.kermit.Logger
 import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
 import org.webrtc.MediaStream
 import org.webrtc.PeerConnection
 import org.webrtc.RtpReceiver
-import timber.log.Timber
+
+private val log = Logger.withTag("VivPeerConnectionObserver")
 
 class VivPeerConnectionObserver(
     private val user: Session,
@@ -15,7 +17,7 @@ class VivPeerConnectionObserver(
     private val onStatusChanged: (PeerStatus) -> Unit,
 ) : PeerConnection.Observer {
     override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
-        Timber.i("onConnectionChange for user ${user.getId()} to state ${newState.name}")
+        log.i("onConnectionChange for user ${user.getId()} to state ${newState.name}")
         when (newState) {
             PeerConnection.PeerConnectionState.CONNECTED -> PeerStatus.CONNECTED
             PeerConnection.PeerConnectionState.DISCONNECTED -> PeerStatus.DISCONNECTED
@@ -26,35 +28,35 @@ class VivPeerConnectionObserver(
     }
 
     override fun onIceCandidate(p0: IceCandidate) {
-        Timber.i("New ice candidate gathered for ${user.getId()}")
+        log.i("New ice candidate gathered for ${user.getId()}")
         onIceCandidate.invoke(Pair(user, p0))
     }
 
     override fun onDataChannel(p0: DataChannel) {
-        Timber.i("incoming data from dataChannel: $p0 from ${user.getId()}")
+        log.i("incoming data from dataChannel: $p0 from ${user.getId()}")
     }
 
     override fun onIceConnectionReceivingChange(p0: Boolean) {
-        Timber.i("onIceConnectionReceivingChange for user ${user.getId()} to state $p0")
+        log.i("onIceConnectionReceivingChange for user ${user.getId()} to state $p0")
     }
 
     override fun onIceConnectionChange(p0: PeerConnection.IceConnectionState) {
-        Timber.i("onIceConnectionChange for user ${user.getId()} to state ${p0.name}")
+        log.i("onIceConnectionChange for user ${user.getId()} to state ${p0.name}")
     }
 
     override fun onIceGatheringChange(p0: PeerConnection.IceGatheringState) {
-        Timber.i("onIceGatheringChange for user ${user.getId()} to state ${p0.name}")
+        log.i("onIceGatheringChange for user ${user.getId()} to state ${p0.name}")
     }
 
     override fun onAddStream(p0: MediaStream) {
     }
 
     override fun onSignalingChange(p0: PeerConnection.SignalingState) {
-        Timber.i("Signaling change for ${user.getId()}: ${p0.name}")
+        log.i("Signaling change for ${user.getId()}: ${p0.name}")
     }
 
     override fun onIceCandidatesRemoved(p0: Array<out IceCandidate>) {
-        Timber.i("Ice candidate removed for customer ${user.getId()}")
+        log.i("Ice candidate removed for customer ${user.getId()}")
     }
 
     override fun onRemoveStream(p0: MediaStream) {
@@ -67,6 +69,6 @@ class VivPeerConnectionObserver(
         p0: RtpReceiver,
         p1: Array<out MediaStream>,
     ) {
-        Timber.i("received onAddTrack message")
+        log.i("received onAddTrack message")
     }
 }
