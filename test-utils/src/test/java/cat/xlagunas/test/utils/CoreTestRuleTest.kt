@@ -1,12 +1,9 @@
 package cat.xlagunas.test.utils
 
-import androidx.lifecycle.MutableLiveData
 import assertk.assertThat
 import assertk.assertions.hasMessage
-import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import assertk.assertions.messageContains
@@ -24,7 +21,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
-import kotlin.concurrent.thread
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CoreTestRuleTest {
@@ -40,17 +36,6 @@ class CoreTestRuleTest {
 
             assertThat(ranOnMain).isTrue()
         }
-
-    @Test
-    fun givenRule_whenRunning_thenLiveDataSetValueWorksOffMainThread() {
-        val liveData = MutableLiveData<String>()
-        var error: Throwable? = null
-
-        thread { runCatching { liveData.value = "x" }.onFailure { error = it } }.join()
-
-        assertThat(error).isNull()
-        assertThat(liveData.value).isEqualTo("x")
-    }
 
     @Test
     fun givenRule_thenCoroutineDispatchersAreTestDispatcher() {

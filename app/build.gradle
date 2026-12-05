@@ -153,7 +153,6 @@ dependencies {
 
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
-    implementation libs.androidx.lifecycle.livedata.ktx
 
     implementation libs.androidx.room.runtime
     implementation libs.androidx.fragment.ktx
@@ -173,7 +172,6 @@ dependencies {
     testImplementation libs.assertj.core
     testImplementation libs.assertk
     testImplementation libs.turbine
-    testImplementation libs.androidx.arch.core.testing
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
 

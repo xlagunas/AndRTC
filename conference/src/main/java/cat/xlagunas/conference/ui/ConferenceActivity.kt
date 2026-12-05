@@ -106,7 +106,7 @@ class ConferenceActivity : AppCompatActivity() {
                 launch {
                     mediaRequested.first { it }
                     conference.conferenceAttendees.collect { attendees ->
-                        // LiveData showed nothing before the first join, nor an unchanged count on return.
+                        // Show nothing before the first join, nor an unchanged count on return.
                         if (attendees != shownAttendees) {
                             shownAttendees = attendees
                             showAttendees(attendees)

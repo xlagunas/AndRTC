@@ -49,6 +49,8 @@ class ContactCoreHarness(
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryExecutor { it.run() }
+            .setTransactionExecutor { it.run() }
             .build()
 
     private val finishedCalls = StateRecorder<Unit>()
