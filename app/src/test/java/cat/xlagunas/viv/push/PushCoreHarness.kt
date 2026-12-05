@@ -34,9 +34,11 @@ import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
+import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -73,6 +75,11 @@ class PushCoreHarness(
             HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore))),
             Gson(),
         )
+
+    private val ktorClient =
+        HttpClientFactory.ktorClient(OkHttp.create(), backend.url) {
+            install(AuthHeaderPlugin(dataStore))
+        }
 
     private val contactsMessageProcessor =
         ContactsMessageProcessor(
@@ -114,7 +121,7 @@ class PushCoreHarness(
 
     val pushTokenPresenter =
         PushTokenPresenter(
-            PushTokenRepositoryImpl(pushTokenProvider, retrofit.create(PushTokenApi::class.java), rule.dispatchers),
+            PushTokenRepositoryImpl(pushTokenProvider, PushTokenApi(ktorClient), rule.dispatchers),
             dataStore,
             rule.testScope,
         )
@@ -140,6 +147,7 @@ class PushCoreHarness(
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
     fun close() {
+        ktorClient.close()
         driver.close()
     }
 
