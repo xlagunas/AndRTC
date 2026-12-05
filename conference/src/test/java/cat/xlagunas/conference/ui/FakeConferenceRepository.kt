@@ -3,14 +3,15 @@ package cat.xlagunas.conference.ui
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
+import cat.xlagunas.signaling.domain.IceCandidate
+import cat.xlagunas.signaling.domain.Sdp
+import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
-import org.webrtc.SessionDescription
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -30,12 +31,12 @@ class FakeConferenceRepository(
     var loggedOut = false
         private set
 
-    private val pendingAnswers = ConcurrentHashMap<String, CompletableDeferred<SessionDescription>>()
+    private val pendingAnswers = ConcurrentHashMap<String, CompletableDeferred<Sdp>>()
     private val localCandidateCallbacks = ConcurrentHashMap<String, (Pair<Session, IceCandidate>) -> Unit>()
     private val statusCallbacks = ConcurrentHashMap<String, (PeerStatus) -> Unit>()
 
     fun completeAnswer(peerId: String) {
-        answerFor(peerId).complete(SessionDescription(SessionDescription.Type.ANSWER, "answer-to-$peerId"))
+        answerFor(peerId).complete(Sdp(SdpType.ANSWER, "answer-to-$peerId"))
     }
 
     fun gatherLocalCandidate(
@@ -85,20 +86,20 @@ class FakeConferenceRepository(
     override fun createOffer(
         user: Session,
         mediaConstraints: MediaConstraints,
-    ): Flow<Pair<Session, SessionDescription>> =
+    ): Flow<Pair<Session, Sdp>> =
         flowOf(
-            user to SessionDescription(SessionDescription.Type.OFFER, "offer-to-${user.getId()}"),
+            user to Sdp(SdpType.OFFER, "offer-to-${user.getId()}"),
         )
 
     override fun handleRemoteOffer(
         contact: Session,
         mediaConstraints: MediaConstraints,
-        sessionDescription: SessionDescription,
-    ): Flow<Pair<Session, SessionDescription>> = flow { emit(contact to answerFor(contact.getId()).await()) }
+        sessionDescription: Sdp,
+    ): Flow<Pair<Session, Sdp>> = flow { emit(contact to answerFor(contact.getId()).await()) }
 
     override fun handleRemoteAnswer(
         contact: Session,
-        sessionDescription: SessionDescription,
+        sessionDescription: Sdp,
     ) {
         appliedRemoteAnswers += contact.getId()
     }

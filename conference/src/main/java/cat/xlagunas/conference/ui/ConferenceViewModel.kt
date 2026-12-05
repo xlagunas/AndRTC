@@ -8,6 +8,7 @@ import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.signaling.domain.AnswerMessage
+import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
-import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap

@@ -10,10 +10,13 @@ import cat.xlagunas.signaling.data.SessionAdapter
 import cat.xlagunas.signaling.data.SocketIOEmitterProvider
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.AnswerMessage
+import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Message
 import cat.xlagunas.signaling.domain.MessageType
 import cat.xlagunas.signaling.domain.OfferMessage
+import cat.xlagunas.signaling.domain.Sdp
+import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.signaling.domain.Session
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -23,8 +26,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import org.webrtc.IceCandidate
-import org.webrtc.SessionDescription
 
 /**
  * Pins the JSON that goes over the wire (the `data` string of the outer [MessageDto]) so the
@@ -39,7 +40,7 @@ class MessageWireFormatTest {
 
     @Test
     fun givenAnOffer_whenSent_thenTheDataJsonIsUnchanged() {
-        val offer = SessionDescription(SessionDescription.Type.OFFER, SDP)
+        val offer = Sdp(SdpType.OFFER, SDP)
 
         controller.sendMessage(OfferMessage(UserSession("remote"), offer))
 
@@ -48,7 +49,7 @@ class MessageWireFormatTest {
 
     @Test
     fun givenAnAnswer_whenSent_thenTheDataJsonIsUnchanged() {
-        val answer = SessionDescription(SessionDescription.Type.ANSWER, SDP)
+        val answer = Sdp(SdpType.ANSWER, SDP)
 
         controller.sendMessage(AnswerMessage(UserSession("remote"), answer))
 
@@ -63,7 +64,7 @@ class MessageWireFormatTest {
         assertThat(data).contains("\"sdpMid\":\"0\"")
         assertThat(data).contains("\"sdpMLineIndex\":0")
         assertThat(data).contains("\"sdp\":\"$CANDIDATE\"")
-        // Full current string is pinned in ICE_DATA.
+        // Full string is pinned in ICE_DATA; the legacy serverUrl/adapterType fields are no longer sent.
         assertThat(data).isEqualTo(ICE_DATA)
     }
 
@@ -81,11 +82,11 @@ class MessageWireFormatTest {
             assertThat(received.size).isEqualTo(3)
             val offer = received[0]
             assertThat(offer).isInstanceOf(OfferMessage::class)
-            assertThat((offer as OfferMessage).offer.type).isEqualTo(SessionDescription.Type.OFFER)
+            assertThat((offer as OfferMessage).offer.type).isEqualTo(SdpType.OFFER)
             assertThat(offer.offer.description).isEqualTo(SDP)
             val answer = received[1]
             assertThat(answer).isInstanceOf(AnswerMessage::class)
-            assertThat((answer as AnswerMessage).answer.type).isEqualTo(SessionDescription.Type.ANSWER)
+            assertThat((answer as AnswerMessage).answer.type).isEqualTo(SdpType.ANSWER)
             assertThat(answer.answer.description).isEqualTo(SDP)
             val ice = received[2]
             assertThat(ice).isInstanceOf(IceCandidateMessage::class)
@@ -156,10 +157,12 @@ class MessageWireFormatTest {
                 "v\\u003d0\\r\\no\\u003d- 1 2 IN IP4 127.0.0.1\\r\\na\\u003dgroup:BUNDLE 0\\r\\n\"}}"
         const val ICE_DATA =
             "{\"receiver\":{\"id\":\"local\"},\"iceCandidate\":{\"sdpMid\":\"0\",\"sdpMLineIndex\":0," +
+                "\"sdp\":\"candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host\"}}"
+
+        // Older clients still send serverUrl/adapterType; they must keep parsing.
+        const val LEGACY_ICE_DATA =
+            "{\"receiver\":{\"id\":\"local\"},\"iceCandidate\":{\"sdpMid\":\"0\",\"sdpMLineIndex\":0," +
                 "\"sdp\":\"candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host\"," +
                 "\"serverUrl\":\"\",\"adapterType\":\"UNKNOWN\"}}"
-
-        // Current serialization still emits the legacy serverUrl/adapterType fields.
-        const val LEGACY_ICE_DATA = ICE_DATA
     }
 }

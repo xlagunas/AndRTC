@@ -1,11 +1,11 @@
 package cat.xlagunas.conference.domain
 
 import cat.xlagunas.conference.domain.model.ProxyVideoSink
+import cat.xlagunas.signaling.domain.IceCandidate
+import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
 import kotlinx.coroutines.flow.Flow
-import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
-import org.webrtc.SessionDescription
 
 interface ConferenceRepository {
     fun joinRoom(roomId: String)
@@ -34,17 +34,17 @@ interface ConferenceRepository {
     fun createOffer(
         user: Session,
         mediaConstraints: MediaConstraints,
-    ): Flow<Pair<Session, SessionDescription>>
+    ): Flow<Pair<Session, Sdp>>
 
     fun handleRemoteOffer(
         contact: Session,
         mediaConstraints: MediaConstraints,
-        sessionDescription: SessionDescription,
-    ): Flow<Pair<Session, SessionDescription>>
+        sessionDescription: Sdp,
+    ): Flow<Pair<Session, Sdp>>
 
     fun handleRemoteAnswer(
         contact: Session,
-        sessionDescription: SessionDescription,
+        sessionDescription: Sdp,
     )
 
     /** Applies [iceCandidate] now, or once [contact]'s remote description is set if it arrived earlier. */

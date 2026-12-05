@@ -10,6 +10,8 @@ import assertk.assertions.isSameInstanceAs
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.OfferMessage
+import cat.xlagunas.signaling.domain.Sdp
+import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.test.utils.CoreTestRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.map
@@ -20,7 +22,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.webrtc.EglBase
 import org.webrtc.MediaConstraints
-import org.webrtc.SessionDescription
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConferenceViewModelParticipantsTest {
@@ -53,7 +54,7 @@ class ConferenceViewModelParticipantsTest {
                 assertThat(awaitItem()).isEmpty()
                 signaling.newSession.receive(joiner)
                 assertThat(awaitItem()).containsExactly("joiner")
-                signaling.offers.receive(OfferMessage(caller, SessionDescription(SessionDescription.Type.OFFER, "sdp")))
+                signaling.offers.receive(OfferMessage(caller, Sdp(SdpType.OFFER, "sdp")))
                 assertThat(awaitItem()).containsExactly("joiner", "caller")
             }
             assertThat(viewModel.conferenceAttendees.value).isEqualTo(2)
