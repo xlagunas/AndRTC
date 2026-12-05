@@ -1,9 +1,6 @@
 package cat.xlagunas.contact.ui
 
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.asLiveData
-import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
@@ -13,16 +10,27 @@ import cat.xlagunas.core.persistence.AuthDataStore
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private val log = Logger.withTag("ContactViewModel")
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @OpenForTesting
 class ContactViewModel
     @Inject
@@ -31,36 +39,63 @@ class ContactViewModel
         private val dataStore: AuthDataStore,
         private val navigator: Navigator,
     ) : ViewModel() {
-        init {
-            log.d("Creating ViewModel")
-        }
-
-        @OptIn(ExperimentalCoroutinesApi::class)
-        val contacts: LiveData<Result<List<Friend>>> by lazy {
+        private val contactsState: Flow<ContactListState> =
             dataStore.observeCurrentUserId()
                 .onStart { log.d("Subscribed to contacts") }
                 .onEach { log.d("Next user id: $it") }
                 .flatMapLatest { contactRepository.getContacts() }
-                .map { friends -> Result.success(friends) }
+                .map<_, ContactListState> { friends -> ContactListState.Loaded(friends) }
                 .catch {
                     log.e("Error observing contacts", it)
-                    emit(Result.failure(it))
+                    emit(ContactListState.Error(it))
                 }
-                .asLiveData(viewModelScope.coroutineContext)
+                .onStart { emit(ContactListState.Loading) }
+
+        private val searchState = MutableStateFlow<SearchState>(SearchState.Inactive)
+
+        // A blank query cancels the search in flight (see clearSearch).
+        private val searchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+        /** The search results while a search is active, otherwise the user's contacts. */
+        val contactList: StateFlow<ContactListState> =
+            combine(contactsState, searchState) { contacts, search ->
+                when (search) {
+                    SearchState.Inactive -> contacts
+                    is SearchState.Active -> search.state
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactListState.Loading)
+
+        init {
+            log.d("Creating ViewModel")
+            searchRequests
+                .flatMapLatest { query -> if (query.isBlank()) emptyFlow() else flow { emit(runSearch(query)) } }
+                .onEach { searchState.value = SearchState.Active(it) }
+                .launchIn(viewModelScope)
         }
 
-        fun findContact(searchTerm: String): LiveData<Result<List<Friend>>> {
-            return liveData(viewModelScope.coroutineContext) {
-                try {
-                    emit(Result.success(contactRepository.searchContact(searchTerm)))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    log.e("Error searching contacts", e)
-                    emit(Result.failure(e))
-                }
+        fun search(query: String) {
+            if (query.isBlank()) {
+                clearSearch()
+                return
             }
+            searchState.value = SearchState.Active(ContactListState.Loading)
+            searchRequests.tryEmit(query)
         }
+
+        fun clearSearch() {
+            searchState.value = SearchState.Inactive
+            searchRequests.tryEmit("")
+        }
+
+        private suspend fun runSearch(query: String): ContactListState =
+            try {
+                ContactListState.Loaded(contactRepository.searchContact(query))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                log.e("Error searching contacts", e)
+                ContactListState.Error(e)
+            }
 
         fun addContact(friend: Friend) {
             log.d("Requesting addContact to ${friend.friendId}")
@@ -114,5 +149,11 @@ class ContactViewModel
         override fun onCleared() {
             log.d("Calling onCleared $this")
             super.onCleared()
+        }
+
+        private sealed interface SearchState {
+            data object Inactive : SearchState
+
+            data class Active(val state: ContactListState) : SearchState
         }
     }

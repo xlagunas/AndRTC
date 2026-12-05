@@ -54,3 +54,13 @@ appId: cat.xlagunas.viv.e2e.dev
       BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
       METHOD: PUT
       PATH: /contact/12
+# Closing the search brings the contact list back: the first tap on the close button clears
+# the query (which shows the contacts again), the second collapses the SearchView.
+- tapOn:
+    id: search_close_btn
+- tapOn:
+    id: search_close_btn
+- extendedWaitUntil:
+    visible: Jordi
+    timeout: 10000
+- assertVisible: Marta

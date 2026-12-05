@@ -7,13 +7,16 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Observer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import cat.xlagunas.contact.databinding.FragmentContactBinding
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.viewModel
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.launch
 
 private val log = Logger.withTag("ContactFragment")
 
@@ -28,7 +31,11 @@ class ContactFragment : Fragment(), ContactListener {
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         contactViewModel = viewModel(ContactViewModel::class.java)
-        contactViewModel.contacts.observe(viewLifecycleOwner, Observer(this::renderFriends))
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                contactViewModel.contactList.collect(::renderContactList)
+            }
+        }
     }
 
     override fun onCreateView(
@@ -69,19 +76,21 @@ class ContactFragment : Fragment(), ContactListener {
         binding.search.setOnQueryTextListener(
             object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(query: String): Boolean {
-                    query.isNotEmpty().let {
-                        contactViewModel.findContact(query)
-                            .observe(
-                                this@ContactFragment,
-                                Observer { renderFriends(it) },
-                            )
-                        return true
-                    }
+                    contactViewModel.search(query)
+                    return true
                 }
 
-                override fun onQueryTextChange(newText: String) = false
+                override fun onQueryTextChange(newText: String): Boolean {
+                    // The close button clears the query before it collapses the search view.
+                    if (newText.isEmpty()) contactViewModel.clearSearch()
+                    return false
+                }
             },
         )
+        binding.search.setOnCloseListener {
+            contactViewModel.clearSearch()
+            false
+        }
     }
 
     private fun setUpRecyclerView() {
@@ -102,8 +111,16 @@ class ContactFragment : Fragment(), ContactListener {
         }
     }
 
-    private fun renderFriends(items: Result<List<Friend>>) {
-        items.fold(contactAdapter::updateAdapter) { log.e("", it) }
+    private fun renderContactList(state: ContactListState) {
+        when (state) {
+            ContactListState.Loading -> Unit
+            is ContactListState.Loaded -> renderFriends(state.friends)
+            is ContactListState.Error -> log.e("", state.cause)
+        }
+    }
+
+    private fun renderFriends(friends: List<Friend>) {
+        contactAdapter.updateAdapter(friends)
     }
 
     override fun onDestroyView() {

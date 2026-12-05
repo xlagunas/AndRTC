@@ -1,5 +1,6 @@
 package cat.xlagunas.contact.core
 
+import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -7,6 +8,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.single
 import cat.xlagunas.contact.domain.Friend
+import cat.xlagunas.contact.ui.ContactListState
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
@@ -16,7 +18,7 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
-import cat.xlagunas.test.utils.recordStates
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -171,18 +173,24 @@ class ContactRelationshipCoreTest {
     }
 
     @Test
-    fun givenObservingContacts_whenAddContact_thenRequestedFriendEmitted() {
-        harness.givenLoggedInUser()
-        harness.givenValidCache()
-        val states = recordStates(harness.contactViewModel().contacts)
-        assertThat(states.awaitCount(1).single()).isEqualTo(Result.success(emptyList<Friend>()))
-        backend.respondTo("PUT", "/contact/12", ok())
+    fun givenObservingContacts_whenAddContact_thenRequestedFriendEmitted() =
+        runTest {
+            harness.givenLoggedInUser()
+            harness.givenValidCache()
+            backend.respondTo("PUT", "/contact/12", ok())
+            val contactList = harness.contactViewModel().contactList
+            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            assertThat(contactList.value).isEqualTo(ContactListState.Loading)
 
-        harness.contactViewModel().addContact(jordina)
+            contactList.test {
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
 
-        assertThat(states.awaitCount(2).last())
-            .isEqualTo(Result.success(listOf(jordina.copy(relationshipStatus = "REQUESTED", image = ""))))
-    }
+                harness.contactViewModel().addContact(jordina)
+
+                assertThat(awaitItem())
+                    .isEqualTo(ContactListState.Loaded(listOf(jordina.copy(relationshipStatus = "REQUESTED", image = ""))))
+            }
+        }
 
     @Test
     fun givenServerError_whenAddContact_thenErrorLogged() {
