@@ -1,21 +1,20 @@
 package cat.xlagunas.viv.e2e
 
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import cat.xlagunas.push.PushTokenProvider
+import com.russhwolf.settings.Settings
 import javax.inject.Inject
 
 /** Push token provider that needs neither Google Play services nor Firebase. */
 class E2ePushTokenProvider
     @Inject
-    constructor(private val sharedPreferences: SharedPreferences) : PushTokenProvider {
+    constructor(private val settings: Settings) : PushTokenProvider {
         override fun getPushToken(): String = PUSH_TOKEN
 
-        override fun isTokenRegistered() = sharedPreferences.getBoolean(PUSH_TOKEN_REGISTERED, false)
+        override fun isTokenRegistered() = settings.getBoolean(PUSH_TOKEN_REGISTERED, false)
 
-        override fun markTokenAsRegistered() = sharedPreferences.edit { putBoolean(PUSH_TOKEN_REGISTERED, true) }
+        override fun markTokenAsRegistered() = settings.putBoolean(PUSH_TOKEN_REGISTERED, true)
 
-        override fun clearTokenRegistration() = sharedPreferences.edit { remove(PUSH_TOKEN_REGISTERED) }
+        override fun clearTokenRegistration() = settings.remove(PUSH_TOKEN_REGISTERED)
 
         override fun invalidatePushToken() = clearTokenRegistration()
 

@@ -1,8 +1,7 @@
 package cat.xlagunas.user.auth
 
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import cat.xlagunas.core.persistence.AuthDataStore
+import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,7 +10,7 @@ import javax.inject.Inject
 class AuthPreferenceDataStore
     @Inject
     constructor(
-        private val sharedPreferences: SharedPreferences,
+        private val settings: Settings,
     ) : AuthDataStore {
         private val currentUserId = MutableStateFlow(getCurrentUserId())
 
@@ -20,32 +19,26 @@ class AuthPreferenceDataStore
             private const val USER_ID = "current_user_preference"
         }
 
-        override fun authToken(): String? = sharedPreferences.getString(TOKEN, null)
+        override fun authToken(): String? = settings.getStringOrNull(TOKEN)
 
-        override fun isAuthTokenAvailable(): Boolean = sharedPreferences.contains(TOKEN)
+        override fun isAuthTokenAvailable(): Boolean = settings.hasKey(TOKEN)
 
-        override fun insertAuthToken(token: String) =
-            sharedPreferences.edit {
-                putString(
-                    TOKEN,
-                    token,
-                )
-            }
+        override fun insertAuthToken(token: String) = settings.putString(TOKEN, token)
 
-        override fun deleteAuthToken() = sharedPreferences.edit { remove(TOKEN) }
+        override fun deleteAuthToken() = settings.remove(TOKEN)
 
         override fun updateCurrentUserId(userId: Long) {
             // Persist before notifying: subscribers read getCurrentUserId() while handling the event.
-            sharedPreferences.edit { putLong(USER_ID, userId) }
+            settings.putLong(USER_ID, userId)
             currentUserId.value = userId
         }
 
-        override fun getCurrentUserId(): Long = sharedPreferences.getLong(USER_ID, -1)
+        override fun getCurrentUserId(): Long = settings.getLong(USER_ID, -1L)
 
         override fun observeCurrentUserId(): StateFlow<Long> = currentUserId.asStateFlow()
 
         override fun deleteUserPreferences() {
-            sharedPreferences.edit { remove(USER_ID) }
+            settings.remove(USER_ID)
             currentUserId.value = -1
         }
     }

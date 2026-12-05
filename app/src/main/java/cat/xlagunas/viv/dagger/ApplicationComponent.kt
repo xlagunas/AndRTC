@@ -2,7 +2,6 @@ package cat.xlagunas.viv.dagger
 
 import android.app.Application
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModelProvider
 import cat.xlagunas.call.CallComponent
@@ -20,6 +19,7 @@ import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.UserModule
 import cat.xlagunas.viv.push.PushMessageHandler
 import cat.xlagunas.viv.push.PushMessageProcessorsModule
+import com.russhwolf.settings.Settings
 import dagger.BindsInstance
 import dagger.Component
 import okhttp3.OkHttpClient
@@ -53,7 +53,7 @@ interface ApplicationComponent {
 
     fun vivDabase(): VivDatabase
 
-    fun sharedPreferences(): SharedPreferences
+    fun settings(): Settings
 
     fun retrofit(): Retrofit
 

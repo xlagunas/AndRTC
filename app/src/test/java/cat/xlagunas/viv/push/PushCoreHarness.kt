@@ -4,9 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.edit
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import cat.xlagunas.call.CallMessageProcessor
@@ -35,6 +33,7 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -55,9 +54,8 @@ class PushCoreHarness(
 
     val pushTokenProvider = FakePushTokenProvider()
 
-    // Same preferences file as ApplicationModule.provideSharedPreference.
-    val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+    val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // The harness queries Room from the test thread (e.g. givenLoggedInUser, friendsOf).
     val database: VivDatabase =
@@ -80,7 +78,7 @@ class PushCoreHarness(
             ContactRepositoryImpl(
                 LocalContactDataSource(database.friendDao(), dataStore, FriendConverter()),
                 RemoteContactDataSource(retrofit.create(ContactsApi::class.java), FriendConverter()),
-                ContactCacheImpl(sharedPreferences, FixedTimeProvider),
+                ContactCacheImpl(settings, FixedTimeProvider),
                 rule.dispatchers,
             ),
             rule.testScope,
@@ -133,12 +131,12 @@ class PushCoreHarness(
             .map { it.username }
 
     fun givenCacheTimestamp(millis: Long) {
-        sharedPreferences.edit { putLong(ContactCacheImpl.LAST_MODIFIED_DATE, millis) }
+        settings.putLong(ContactCacheImpl.LAST_MODIFIED_DATE, millis)
     }
 
     fun cacheTimestamp(): Long? =
-        sharedPreferences.takeIf { it.contains(ContactCacheImpl.LAST_MODIFIED_DATE) }
-            ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0)
+        settings.takeIf { it.hasKey(ContactCacheImpl.LAST_MODIFIED_DATE) }
+            ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
     fun close() {
         database.close()

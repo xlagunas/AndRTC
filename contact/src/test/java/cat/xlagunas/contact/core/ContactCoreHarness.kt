@@ -1,8 +1,6 @@
 package cat.xlagunas.contact.core
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import cat.xlagunas.contact.data.ContactCacheImpl
@@ -24,6 +22,7 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -40,9 +39,8 @@ class ContactCoreHarness(
     val navigator = RecordingNavigator()
     val time = FakeTimeProvider()
 
-    // Same preferences file as ApplicationModule.provideSharedPreference.
-    val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+    val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
     // the calling (test) thread.
@@ -71,7 +69,7 @@ class ContactCoreHarness(
     private val converter = FriendConverter()
     private val remote = RemoteContactDataSource(retrofit.create(ContactsApi::class.java), converter)
     private val local = LocalContactDataSource(database.friendDao(), dataStore, converter)
-    private val cache = ContactCacheImpl(sharedPreferences, time)
+    private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
     fun contactViewModel() = ContactViewModel(repository, dataStore, navigator)
@@ -105,16 +103,16 @@ class ContactCoreHarness(
     fun givenValidCache() = givenCacheTimestamp(time.now)
 
     fun givenCacheTimestamp(millis: Long) {
-        sharedPreferences.edit { putLong(ContactCacheImpl.LAST_MODIFIED_DATE, millis) }
+        settings.putLong(ContactCacheImpl.LAST_MODIFIED_DATE, millis)
     }
 
     fun givenExpiredCache() {
-        sharedPreferences.edit { remove(ContactCacheImpl.LAST_MODIFIED_DATE) }
+        settings.remove(ContactCacheImpl.LAST_MODIFIED_DATE)
     }
 
     fun cacheTimestamp(): Long? =
-        sharedPreferences.takeIf { it.contains(ContactCacheImpl.LAST_MODIFIED_DATE) }
-            ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0)
+        settings.takeIf { it.hasKey(ContactCacheImpl.LAST_MODIFIED_DATE) }
+            ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
     /** Waits until [count] HTTP calls have completely finished, including the ViewModel/repository work that runs inline after them. */
     fun awaitCallsFinished(count: Int = 1) {

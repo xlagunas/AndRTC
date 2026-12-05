@@ -9,7 +9,7 @@ Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 | Module | Purpose |
 |---|---|
 | `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
-| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, Room database (`VivDatabase`, DAOs, entities), `AuthDataStore`, `MessageProcessor`. Defines the `ENDPOINT` build config per flavor. |
+| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, Room database (`VivDatabase`, DAOs, entities), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
 | `user` | Login, registration, profile and authentication (token storage, auth header interceptor). |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |

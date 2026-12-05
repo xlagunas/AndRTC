@@ -6,7 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
-import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import cat.xlagunas.contact.data.FriendConverter
@@ -21,6 +20,8 @@ import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.TopActivityProvider
+import com.russhwolf.settings.Settings
+import com.russhwolf.settings.SharedPreferencesSettings
 import dagger.Module
 import dagger.Provides
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,9 @@ class ApplicationModule {
     fun provideAppContext(app: Application): Context = app
 
     @Provides
-    fun provideSharedPreference(context: Context): SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+    @Singleton
+    fun provideSettings(context: Context): Settings =
+        SharedPreferencesSettings(context.getSharedPreferences("preferences", Context.MODE_PRIVATE))
 
     @Provides
     fun provideCoroutineDispatchers() = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)
@@ -52,7 +55,7 @@ class ApplicationModule {
 
     @Provides
     @Singleton
-    fun provideAuthDataStore(sharedPreferences: SharedPreferences): AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+    fun provideAuthDataStore(settings: Settings): AuthDataStore = AuthPreferenceDataStore(settings)
 
     @Provides
     fun provideTimeProvider(): TimeProvider = SystemTimeProvider()

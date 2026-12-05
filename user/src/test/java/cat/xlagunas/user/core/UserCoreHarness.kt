@@ -1,7 +1,6 @@
 package cat.xlagunas.user.core
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -27,6 +26,8 @@ import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import com.google.gson.Gson
+import com.russhwolf.settings.MapSettings
+import com.russhwolf.settings.Settings
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
@@ -54,9 +55,8 @@ class UserCoreHarness(
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
 
-    // Same preferences file as ApplicationModule.provideSharedPreference.
-    val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+    val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
     // the calling (test or OkHttp) thread.
@@ -90,7 +90,7 @@ class UserCoreHarness(
             dispatchers,
             dataStore,
             database,
-            sharedPreferences,
+            settings,
         )
 
     private val pushTokenRepository =
