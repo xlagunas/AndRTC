@@ -2,7 +2,6 @@ package cat.xlagunas.user.auth
 
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.UserDao
-import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.user.User
 import cat.xlagunas.user.UserConverter
@@ -24,12 +23,11 @@ class AuthenticationRepositoryImpl
         private val userConverter: UserConverter,
         private val dispatchers: CoroutineDispatchers,
         private val dataStore: AuthDataStore,
-        private val vivDatabase: VivDatabase,
         private val settings: Settings,
     ) : AuthenticationRepository {
         override suspend fun findUser(): User? = userDao.findUser()?.let(userConverter::toUser)
 
-        // Room's Flow runs its query when collected, so errors (e.g. a closed database) reach the
+        // The DAO's Flow runs its query when collected, so errors (e.g. a closed database) reach the
         // collector instead of being thrown here.
         override fun isUserLoggedIn(): Flow<Boolean> = userDao.observeUserCount().map { count -> count > 0 }
 
@@ -88,7 +86,7 @@ class AuthenticationRepositoryImpl
             withContext(dispatchers.io) {
                 deleteAuthToken()
                 dataStore.deleteUserPreferences()
-                vivDatabase.clearAllTables()
+                userDao.clearAll()
                 settings.clear()
             }
         }

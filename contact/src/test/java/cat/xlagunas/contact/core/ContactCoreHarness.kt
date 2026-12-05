@@ -1,8 +1,6 @@
 package cat.xlagunas.contact.core
 
-import android.content.Context
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.contact.data.ContactCacheImpl
 import cat.xlagunas.contact.data.ContactRepositoryImpl
 import cat.xlagunas.contact.data.ContactsApi
@@ -12,9 +10,12 @@ import cat.xlagunas.contact.data.RemoteContactDataSource
 import cat.xlagunas.contact.ui.ContactViewModel
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.FriendEntity
+import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
-import cat.xlagunas.core.persistence.db.VivDatabase
+import cat.xlagunas.core.persistence.db.createVivDatabase
+import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.StateRecorder
@@ -34,23 +35,18 @@ class ContactCoreHarness(
     backend: FakeBackend,
     rule: CoreTestRule,
 ) {
-    private val context: Context = ApplicationProvider.getApplicationContext()
-
     val navigator = RecordingNavigator()
     val time = FakeTimeProvider()
 
     val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
-    // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
-    // the calling (test) thread.
-    val database: VivDatabase =
-        Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
-            .allowMainThreadQueries()
-            // Room runs queries inline so state order is deterministic, as InstantTaskExecutorRule used to do.
-            .setQueryExecutor { it.run() }
-            .setTransactionExecutor { it.run() }
-            .build()
+    // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.
+    val driver: SqlDriver = jdbcInMemoryDriver()
+    private val database = createVivDatabase(driver)
+
+    val userDao: UserDao = UserDao(database, rule.dispatchers)
+    val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
     private val finishedCalls = StateRecorder<Unit>()
 
@@ -68,7 +64,7 @@ class ContactCoreHarness(
 
     private val converter = FriendConverter()
     private val remote = RemoteContactDataSource(retrofit.create(ContactsApi::class.java), converter)
-    private val local = LocalContactDataSource(database.friendDao(), dataStore, converter)
+    private val local = LocalContactDataSource(friendDao, dataStore, converter)
     private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
@@ -87,7 +83,7 @@ class ContactCoreHarness(
         id: Long,
         username: String,
     ) {
-        database.userDao().insert(UserEntity(id, username, "Anna", "Puig", "$username@example.com", null))
+        runBlocking { userDao.insert(UserEntity(id, username, "Anna", "Puig", "$username@example.com", null)) }
     }
 
     fun givenStoredFriends(
@@ -95,10 +91,10 @@ class ContactCoreHarness(
         vararg friends: FriendEntity,
     ) {
         require(friends.all { it.userId == userId }) { "Friends must belong to user $userId" }
-        database.friendDao().insert(friends.toList())
+        runBlocking { friendDao.insert(friends.toList()) }
     }
 
-    fun storedFriends(userId: Long): List<FriendEntity> = runBlocking { database.friendDao().observeUserFriends(userId).first() }
+    fun storedFriends(userId: Long): List<FriendEntity> = runBlocking { friendDao.observeUserFriends(userId).first() }
 
     fun givenValidCache() = givenCacheTimestamp(time.now)
 
@@ -122,6 +118,6 @@ class ContactCoreHarness(
     fun close() {
         client.dispatcher.executorService.shutdown()
         client.connectionPool.evictAll()
-        database.close()
+        driver.close()
     }
 }

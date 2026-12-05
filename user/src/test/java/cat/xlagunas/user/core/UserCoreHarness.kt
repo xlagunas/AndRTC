@@ -1,17 +1,18 @@
 package cat.xlagunas.user.core
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.db.FriendDao
+import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
-import cat.xlagunas.core.persistence.db.VivDatabase
+import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.push.PushTokenApi
 import cat.xlagunas.push.PushTokenRepositoryImpl
+import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.RecordingNavigator
@@ -28,6 +29,7 @@ import cat.xlagunas.user.register.RegisterViewModel
 import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
@@ -50,7 +52,6 @@ class UserCoreHarness(
     rule: CoreTestRule,
 ) {
     private val dispatchers = rule.dispatchers
-    private val context: Context = ApplicationProvider.getApplicationContext()
 
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
@@ -58,15 +59,12 @@ class UserCoreHarness(
     val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
-    // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
-    // the calling (test or OkHttp) thread.
-    val database: VivDatabase =
-        Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
-            .allowMainThreadQueries()
-            // Room runs queries inline so state order is deterministic, as InstantTaskExecutorRule used to do.
-            .setQueryExecutor { it.run() }
-            .setTransactionExecutor { it.run() }
-            .build()
+    // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.
+    val driver: SqlDriver = jdbcInMemoryDriver()
+    private val database = createVivDatabase(driver)
+
+    val userDao: UserDao = UserDao(database, dispatchers)
+    val friendDao: FriendDao = FriendDao(database, dispatchers)
 
     private val httpClient: OkHttpClient = HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore)))
     private val httpIdleLock = ReentrantLock()
@@ -85,11 +83,10 @@ class UserCoreHarness(
     private val authenticationRepository =
         AuthenticationRepositoryImpl(
             retrofit.create(AuthenticationApi::class.java),
-            database.userDao(),
+            userDao,
             UserConverter(),
             dispatchers,
             dataStore,
-            database,
             settings,
         )
 
@@ -124,14 +121,14 @@ class UserCoreHarness(
     }
 
     fun givenLoggedInUser(id: Long = 3) {
-        database.userDao().insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null))
+        runBlocking { userDao.insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null)) }
         dataStore.insertAuthToken("token-123")
         dataStore.updateCurrentUserId(id)
     }
 
     fun close() {
         viewModelStore.clear()
-        database.close()
+        driver.close()
     }
 
     private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {

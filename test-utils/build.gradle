@@ -51,5 +51,6 @@ dependencies {
     api libs.assertj.core
     api libs.coroutines.test
     api libs.multiplatform.settings.test
+    api libs.sqldelight.sqlite.driver
     api project(':test-utils-jvm')
 }

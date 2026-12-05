@@ -1,6 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: 'kotlin-allopen'
+apply plugin: 'app.cash.sqldelight'
 
 allOpen {
     annotation 'cat.xlagunas.core.OpenClass'
@@ -36,14 +37,9 @@ android {
         }
     }
 
-
     testOptions {
-        unitTests {
-            includeAndroidResources = true
-        }
         targetSdk = 35
     }
-
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -55,8 +51,14 @@ android {
     }
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas".toString())
+sqldelight {
+    databases {
+        create("VivDatabase") {
+            packageName.set("cat.xlagunas.core.persistence.sql")
+            schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
+            verifyMigrations.set(true)
+        }
+    }
 }
 
 dependencies {
@@ -64,8 +66,9 @@ dependencies {
     ksp libs.dagger.compiler
     implementation libs.dagger
 
-    ksp libs.androidx.room.compiler
-    implementation libs.androidx.room.runtime
+    api libs.sqldelight.runtime
+    implementation libs.sqldelight.android.driver
+    implementation libs.sqldelight.coroutines.extensions
 
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
@@ -87,8 +90,8 @@ dependencies {
 
     implementation libs.androidx.core.ktx
 
+    testImplementation project(':test-utils')
     testImplementation libs.junit
-    testImplementation libs.robolectric
     testImplementation libs.okhttp.mockwebserver
     testImplementation libs.assertj.core
     testImplementation libs.turbine

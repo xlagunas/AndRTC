@@ -1,61 +1,61 @@
 package cat.xlagunas.core.persistence.db
 
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Transaction
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import cat.xlagunas.core.persistence.sql.VivDatabase
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
-@Dao
-abstract class FriendDao {
-    @Query("SELECT * FROM friend WHERE user_id = (:userId)")
-    abstract fun observeUserFriends(userId: Long): Flow<List<FriendEntity>>
+class FriendDao(
+    private val database: VivDatabase,
+    private val dispatchers: CoroutineDispatchers,
+) {
+    private val queries = database.friendQueries
 
-    @Query("SELECT * FROM friend WHERE user_id = (:userId) AND relationship_status = (:status)")
-    abstract fun observeUserFriendsWithRelationship(
+    fun observeUserFriends(userId: Long): Flow<List<FriendEntity>> =
+        queries.selectByUser(userId, ::FriendEntity).asFlow().mapToList(dispatchers.io)
+
+    /** INSERT OR REPLACE: a friend with the same id overwrites the stored row. */
+    suspend fun insert(friend: FriendEntity) {
+        withContext(dispatchers.io) { insertOrReplace(friend) }
+    }
+
+    suspend fun insert(friends: List<FriendEntity>) {
+        withContext(dispatchers.io) {
+            database.transaction { friends.forEach(::insertOrReplace) }
+        }
+    }
+
+    suspend fun delete(friend: FriendEntity) {
+        withContext(dispatchers.io) { queries.deleteById(friend.friendId) }
+    }
+
+    /**
+     * Replaces the friends of [userId] with [friends] in one transaction: observers see the old
+     * list and then the new one, and a failure keeps the old rows.
+     */
+    suspend fun overrideContacts(
         userId: Long,
-        status: String,
-    ): Flow<List<FriendEntity>>
-
-    @Query("SELECT * FROM friend WHERE user_id = (:userId) AND relationship_status NOT IN (:status)")
-    abstract fun observeUserFriendsExceptRelationship(
-        userId: Long,
-        vararg status: String,
-    ): Flow<List<FriendEntity>>
-
-    @Query("SELECT * FROM friend WHERE name LIKE (:query) OR USERNAME LIKE (:query) OR email LIKE (:query)")
-    abstract fun observeContactsMatching(query: String): Flow<List<FriendEntity>>
-
-    @Query("UPDATE friend SET relationship_status = :status WHERE user_id = :userId AND id = :contactId")
-    abstract fun update(
-        userId: Long,
-        contactId: Long,
-        status: String,
-    )
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract fun insert(friendDbEntityList: List<FriendEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract fun insert(friendDbEntity: FriendEntity)
-
-    @Delete
-    abstract fun delete(friendDbEntity: FriendEntity)
-
-    @Delete
-    abstract fun delete(friendDbEntityList: List<FriendEntity>)
-
-    @Query("DELETE FROM friend WHERE user_id = (:userId)")
-    abstract fun deleteData(userId: Long)
-
-    @Transaction
-    open fun overrideContacts(
-        userId: Long,
-        friendDbEntityList: List<FriendEntity>,
+        friends: List<FriendEntity>,
     ) {
-        deleteData(userId)
-        insert(friendDbEntityList)
+        withContext(dispatchers.io) {
+            database.transaction {
+                queries.deleteByUser(userId)
+                friends.forEach(::insertOrReplace)
+            }
+        }
+    }
+
+    private fun insertOrReplace(friend: FriendEntity) {
+        queries.insertOrReplace(
+            friend.friendId,
+            friend.userId,
+            friend.username,
+            friend.name,
+            friend.email,
+            friend.imageUrl,
+            friend.relationShipStatus,
+        )
     }
 }

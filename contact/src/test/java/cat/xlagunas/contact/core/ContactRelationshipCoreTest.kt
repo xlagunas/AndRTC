@@ -23,10 +23,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class ContactRelationshipCoreTest {
     @get:Rule
     val rule = CoreTestRule()
@@ -179,7 +176,7 @@ class ContactRelationshipCoreTest {
             harness.givenValidCache()
             backend.respondTo("PUT", "/contact/12", ok())
             val contactList = harness.contactViewModel().contactList
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
 
             contactList.test {

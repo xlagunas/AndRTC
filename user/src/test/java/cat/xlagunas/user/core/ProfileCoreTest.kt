@@ -20,13 +20,10 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
-@RunWith(RobolectricTestRunner::class)
 class ProfileCoreTest {
     @get:Rule
     val rule = CoreTestRule()
@@ -50,7 +47,7 @@ class ProfileCoreTest {
     @Test
     fun givenLoggedInUser_whenProfileOpened_thenShowsUser() =
         runTest {
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             val viewModel = harness.profileViewModel()
             assertThat(viewModel.user.value).isEqualTo(ProfileUserState.Loading)
             viewModel.user.test {
@@ -66,7 +63,7 @@ class ProfileCoreTest {
     fun givenUserFlowFails_whenObserving_thenStateStaysLoading() =
         runTest {
             val viewModel = harness.profileViewModel()
-            harness.database.close()
+            harness.driver.close()
 
             viewModel.user.test {
                 assertThat(awaitItem()).isEqualTo(ProfileUserState.Loading)
@@ -89,7 +86,7 @@ class ProfileCoreTest {
             }
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
-            assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
+            assertThat(harness.userDao.loadAllByUserId(3)).isEmpty()
             assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)
             assertThat(backend.requests).isEmpty()
         }
@@ -130,7 +127,7 @@ class ProfileCoreTest {
             // Pins current behaviour, see #165 (logout is blocked by a Firebase failure)
             assertThat(harness.dataStore.isAuthTokenAvailable()).isTrue()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(3L)
-            assertThat(harness.database.userDao().loadAllByUserId(3).map { it.username }).containsExactly("anna")
+            assertThat(harness.userDao.loadAllByUserId(3).map { it.username }).containsExactly("anna")
         }
 
     @Test
@@ -153,15 +150,15 @@ class ProfileCoreTest {
     @Test
     fun givenProfileShown_whenUserUpdated_thenShowsUpdatedUser() =
         runTest {
-            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             val viewModel = harness.profileViewModel()
             assertThat(viewModel.user.value).isEqualTo(ProfileUserState.Loading)
             viewModel.user.test {
                 val first = awaitItem() as ProfileUserState.Loaded
                 assertThat(first.user.firstName).isEqualTo("Anna")
 
-                harness.database.userDao().deleteData()
-                harness.database.userDao().insert(UserEntity(3, "anna", "Annie", "Puig", "anna@example.com", null))
+                harness.userDao.deleteData()
+                harness.userDao.insert(UserEntity(3, "anna", "Annie", "Puig", "anna@example.com", null))
 
                 val updated = awaitItem() as ProfileUserState.Loaded
                 assertThat(updated.user.firstName).isEqualTo("Annie")
@@ -175,7 +172,7 @@ class ProfileCoreTest {
             val viewModel = harness.profileViewModel()
             viewModel.logoutState.test {
                 assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
-                harness.database.close()
+                harness.driver.close()
 
                 viewModel.logout()
 

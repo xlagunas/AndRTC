@@ -16,12 +16,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
-@RunWith(RobolectricTestRunner::class)
 class UserCoreHarnessTest {
     @get:Rule
     val rule = CoreTestRule()
