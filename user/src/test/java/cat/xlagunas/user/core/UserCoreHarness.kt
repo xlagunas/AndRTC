@@ -3,7 +3,6 @@ package cat.xlagunas.user.core
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
@@ -61,12 +60,7 @@ class UserCoreHarness(
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.
-    val driver: SqlDriver =
-        jdbcInMemoryDriver().also {
-            // The driver opens its connection on first use. Open it now, so a test that closes the
-            // driver gets a closed database (queries throw) instead of a fresh one on the next query.
-            it.executeQuery(null, "PRAGMA user_version", { QueryResult.Unit }, 0)
-        }
+    val driver: SqlDriver = jdbcInMemoryDriver()
     private val database = createVivDatabase(driver)
 
     val userDao: UserDao = UserDao(database, dispatchers)
