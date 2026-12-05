@@ -85,6 +85,7 @@ dependencies {
     implementation libs.material
 
     testImplementation libs.assertj.core
+    testImplementation libs.assertk
     testImplementation libs.mockito.core
     testImplementation libs.junit
     testImplementation libs.turbine
