@@ -50,5 +50,6 @@ dependencies {
     api libs.kermit
     api libs.assertj.core
     api libs.coroutines.test
+    api libs.multiplatform.settings.test
     api project(':test-utils-jvm')
 }

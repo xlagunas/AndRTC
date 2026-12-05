@@ -24,6 +24,7 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import com.russhwolf.settings.SharedPreferencesSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -42,7 +43,7 @@ class ContactCoreHarness(
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
     val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+    val dataStore: AuthDataStore = AuthPreferenceDataStore(SharedPreferencesSettings(sharedPreferences))
 
     // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
     // the calling (test) thread.

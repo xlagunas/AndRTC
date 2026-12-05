@@ -19,6 +19,8 @@ import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import com.google.gson.Gson
+import com.russhwolf.settings.MapSettings
+import com.russhwolf.settings.Settings
 
 /**
  * The home screen wired by hand with its production classes. Only HTTP ([FakeBackend]) and
@@ -36,8 +38,8 @@ class MainCoreHarness(
     val navigator = RecordingNavigator()
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
-    private val sharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    private val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+    private val settings: Settings = MapSettings()
+    private val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
     // the calling (test) thread.
@@ -66,7 +68,7 @@ class MainCoreHarness(
             rule.dispatchers,
             dataStore,
             database,
-            sharedPreferences,
+            settings,
         )
 
     fun mainViewModel(): MainViewModel {

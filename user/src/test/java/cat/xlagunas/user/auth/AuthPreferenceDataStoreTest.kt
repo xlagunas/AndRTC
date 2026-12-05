@@ -1,38 +1,24 @@
 package cat.xlagunas.user.auth
 
-import android.content.Context
-import android.content.SharedPreferences
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import cat.xlagunas.test.utils.CoreTestRule
+import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class AuthPreferenceDataStoreTest {
     @get:Rule
     val coreRule = CoreTestRule()
 
-    private lateinit var preferences: SharedPreferences
-
-    @Before
-    fun setUp() {
-        preferences =
-            ApplicationProvider.getApplicationContext<Context>()
-                .getSharedPreferences("auth-test", Context.MODE_PRIVATE)
-        preferences.edit().clear().commit()
-    }
+    private val settings = MapSettings()
 
     @Test
     fun givenNoStoredUser_whenObservingCurrentUserId_thenEmitsMinusOne() =
         runTest {
-            val dataStore = AuthPreferenceDataStore(preferences)
+            val dataStore = AuthPreferenceDataStore(settings)
 
             dataStore.observeCurrentUserId().test {
                 assertThat(awaitItem()).isEqualTo(-1L)
@@ -42,7 +28,7 @@ class AuthPreferenceDataStoreTest {
     @Test
     fun givenNoStoredUser_whenUpdatingUserIdTwice_thenEmitsMinusOneThenEachId() =
         runTest {
-            val dataStore = AuthPreferenceDataStore(preferences)
+            val dataStore = AuthPreferenceDataStore(settings)
 
             dataStore.observeCurrentUserId().test {
                 assertThat(awaitItem()).isEqualTo(-1L)
@@ -56,9 +42,9 @@ class AuthPreferenceDataStoreTest {
     @Test
     fun givenStoredUser_whenCreatingDataStore_thenEmitsPersistedId() =
         runTest {
-            AuthPreferenceDataStore(preferences).updateCurrentUserId(3)
+            AuthPreferenceDataStore(settings).updateCurrentUserId(3)
 
-            AuthPreferenceDataStore(preferences).observeCurrentUserId().test {
+            AuthPreferenceDataStore(settings).observeCurrentUserId().test {
                 assertThat(awaitItem()).isEqualTo(3L)
             }
         }
@@ -66,7 +52,7 @@ class AuthPreferenceDataStoreTest {
     @Test
     fun givenStoredUser_whenDeletingUserPreferences_thenEmitsMinusOne() =
         runTest {
-            val dataStore = AuthPreferenceDataStore(preferences)
+            val dataStore = AuthPreferenceDataStore(settings)
             dataStore.updateCurrentUserId(3)
 
             dataStore.observeCurrentUserId().test {
@@ -79,7 +65,7 @@ class AuthPreferenceDataStoreTest {
     @Test
     fun givenUpdatedUserId_whenObserving_thenPersistedIdMatchesEmittedId() =
         runTest {
-            val dataStore = AuthPreferenceDataStore(preferences)
+            val dataStore = AuthPreferenceDataStore(settings)
 
             dataStore.observeCurrentUserId().test {
                 assertThat(awaitItem()).isEqualTo(-1L)

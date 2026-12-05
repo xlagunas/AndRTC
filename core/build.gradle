@@ -74,6 +74,7 @@ dependencies {
 
     implementation libs.gson
     api libs.coroutines.core
+    api libs.multiplatform.settings
 
     implementation libs.androidx.appcompat
     implementation libs.retrofit

@@ -35,6 +35,7 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.google.gson.Gson
+import com.russhwolf.settings.SharedPreferencesSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -57,7 +58,9 @@ class PushCoreHarness(
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
     val sharedPreferences: SharedPreferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    val dataStore: AuthDataStore = AuthPreferenceDataStore(sharedPreferences)
+
+    // Same file as the contact cache, so logout's settings.clear() still wipes its stamp until it moves to Settings.
+    val dataStore: AuthDataStore = AuthPreferenceDataStore(SharedPreferencesSettings(sharedPreferences))
 
     // The harness queries Room from the test thread (e.g. givenLoggedInUser, friendsOf).
     val database: VivDatabase =
