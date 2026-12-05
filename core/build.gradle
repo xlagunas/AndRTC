@@ -2,6 +2,7 @@ apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: 'kotlin-allopen'
 apply plugin: 'app.cash.sqldelight'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 allOpen {
     annotation 'cat.xlagunas.core.OpenClass'
@@ -78,6 +79,10 @@ dependencies {
     implementation libs.gson
     api libs.coroutines.core
     api libs.multiplatform.settings
+    api libs.ktor.client.core
+    api libs.ktor.client.content.negotiation
+    api libs.ktor.serialization.kotlinx.json
+    api libs.kotlinx.serialization.json
 
     implementation libs.androidx.appcompat
     implementation libs.retrofit
@@ -97,4 +102,5 @@ dependencies {
     testImplementation libs.turbine
     testImplementation libs.assertk
     testImplementation libs.coroutines.test
+    testImplementation libs.ktor.client.okhttp
 }
