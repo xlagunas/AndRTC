@@ -35,7 +35,6 @@ import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
-import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.flow.first
@@ -95,7 +94,6 @@ class PushCoreHarness(
                 context,
                 NotificationManagerCompat.from(context),
                 CALL_CHANNEL_ID,
-                Gson(),
                 rule.testScope,
             )
     }

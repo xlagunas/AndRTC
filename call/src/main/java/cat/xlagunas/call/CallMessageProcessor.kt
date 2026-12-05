@@ -8,16 +8,16 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import cat.xlagunas.core.di.ApplicationScope
+import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.push.Message
 import cat.xlagunas.core.push.MessageProcessor
 import co.touchlab.kermit.Logger
-import com.google.gson.Gson
-import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 
 private val log = Logger.withTag("CallMessageProcessor")
@@ -28,7 +28,6 @@ class CallMessageProcessor
         private val context: Context,
         private val notificationManager: NotificationManagerCompat,
         @ChannelId private val channelId: String,
-        private val gson: Gson,
         @ApplicationScope private val scope: CoroutineScope,
     ) :
     MessageProcessor {
@@ -74,15 +73,16 @@ class CallMessageProcessor
             val intent =
                 Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://viv.xlagunas.dev/conference?roomId=$callId".toHttpUrl().toString()),
+                    Uri.parse("https://viv.xlagunas.dev/conference")
+                        .buildUpon()
+                        .appendQueryParameter("roomId", callId)
+                        .build(),
                 )
             return intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 
         private fun extractRoomId(jsonString: String): String {
-            val jsonObject =
-                gson.fromJson(jsonString, JsonObject::class.java)
-                    .getAsJsonObject("content")
-            return jsonObject["callId"].asString
+            val root = HttpClientFactory.json.parseToJsonElement(jsonString).jsonObject
+            return root.getValue("content").jsonObject.getValue("callId").jsonPrimitive.content
         }
     }
