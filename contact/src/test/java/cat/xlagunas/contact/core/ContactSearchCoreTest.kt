@@ -173,6 +173,28 @@ class ContactSearchCoreTest {
         }
 
     @Test
+    fun givenSearchResults_whenAddContact_thenResultShownAsRequested() =
+        runTest {
+            givenContacts()
+            backend.respondTo("GET", "/contact/search/jordi", ok("contact/search_jordi.json"))
+            backend.respondTo("PUT", "/contact/12", ok())
+            val viewModel = harness.contactViewModel()
+
+            viewModel.testSearch {
+                viewModel.search("jordi")
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordina)))
+
+                viewModel.addContact(jordina)
+
+                assertThat(awaitItem())
+                    .isEqualTo(ContactListState.Loaded(listOf(jordina.copy(relationshipStatus = "REQUESTED"))))
+            }
+            assertThat(backend.requests.map { it.method to it.path })
+                .containsExactly("GET" to "/contact/search/jordi", "PUT" to "/contact/12")
+        }
+
+    @Test
     fun givenSlowFirstSearch_whenSecondSearch_thenOnlySecondResultShown() =
         runTest {
             givenContacts()

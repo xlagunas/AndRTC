@@ -56,12 +56,16 @@ class ContactViewModel
         // A blank query cancels the search in flight (see clearSearch).
         private val searchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
-        /** The search results while a search is active, otherwise the user's contacts. */
+        /**
+         * The search results while a search is active, otherwise the user's contacts. Search results
+         * take the relationship status stored for the same friend, so a request sent from the
+         * results shows up in them.
+         */
         val contactList: StateFlow<ContactListState> =
             combine(contactsState, searchState) { contacts, search ->
                 when (search) {
                     SearchState.Inactive -> contacts
-                    is SearchState.Active -> search.state
+                    is SearchState.Active -> search.state.withStoredStatus(contacts)
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactListState.Loading)
 
@@ -85,6 +89,14 @@ class ContactViewModel
         fun clearSearch() {
             searchState.value = SearchState.Inactive
             searchRequests.tryEmit("")
+        }
+
+        private fun ContactListState.withStoredStatus(contacts: ContactListState): ContactListState {
+            if (this !is ContactListState.Loaded || contacts !is ContactListState.Loaded) return this
+            val storedStatus = contacts.friends.associate { it.friendId to it.relationshipStatus }
+            return ContactListState.Loaded(
+                friends.map { friend -> storedStatus[friend.friendId]?.let { friend.copy(relationshipStatus = it) } ?: friend },
+            )
         }
 
         private suspend fun runSearch(query: String): ContactListState =
