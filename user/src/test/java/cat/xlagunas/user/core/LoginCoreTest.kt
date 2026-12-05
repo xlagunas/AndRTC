@@ -205,6 +205,51 @@ class LoginCoreTest {
     }
 
     @Test
+    fun givenNotFound_whenLogin_thenRawErrorMessageAndNoSession() {
+        backend.respondTo("POST", "/auth/", httpError(404))
+
+        runLogin {
+            assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+            assertRawErrorMessage(awaitItem())
+            assertNoSession()
+        }
+    }
+
+    @Test
+    fun givenUserFetchForbidden_whenLogin_thenRawErrorMessageAndNoSession() {
+        givenUserFetchFailsWith(httpError(403))
+
+        runLogin {
+            assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+            assertRawErrorMessage(awaitItem())
+            assertNoSession()
+        }
+    }
+
+    @Test
+    fun givenUserFetchNotFound_whenLogin_thenRawErrorMessageAndNoSession() {
+        givenUserFetchFailsWith(httpError(404))
+
+        runLogin {
+            assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+            assertRawErrorMessage(awaitItem())
+            assertNoSession()
+        }
+    }
+
+    @Test
+    fun givenUserResponseWithoutEmail_whenLogin_thenErrorAndNoSession() {
+        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("GET", "/user/", ok("user/user_anna_without_email.json"))
+
+        runLogin {
+            assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
+            assertNoSession()
+        }
+    }
+
+    @Test
     fun givenMalformedUserResponse_whenLogin_thenErrorAndNoSession() {
         givenUserFetchFailsWith(malformedJson())
 

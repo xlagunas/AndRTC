@@ -99,6 +99,30 @@ class RegisterCoreTest {
     }
 
     @Test
+    fun givenUnauthorized_whenRegister_thenErrorAndNoNavigation() {
+        backend.respondTo("PUT", "/user/", httpError(401))
+
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                .prop(RegistrationError::message).isNotNull().contains("401") // Pins current behaviour, see #164
+            assertNoNavigation()
+        }
+    }
+
+    @Test
+    fun givenNotFound_whenRegister_thenErrorAndNoNavigation() {
+        backend.respondTo("PUT", "/user/", httpError(404))
+
+        runRegister {
+            assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                .prop(RegistrationError::message).isNotNull().contains("404") // Pins current behaviour, see #164
+            assertNoNavigation()
+        }
+    }
+
+    @Test
     fun givenServerError_whenRegister_thenError() {
         backend.respondTo("PUT", "/user/", httpError(500))
 
