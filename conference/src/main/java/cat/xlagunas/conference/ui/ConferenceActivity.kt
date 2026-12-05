@@ -43,11 +43,20 @@ class ConferenceActivity : AppCompatActivity() {
 
     private var pendingRequest: MediaRequest? = null
 
-    /** The user picked the media: only then do the attendees and the local video show. */
+    /** The user picked the media: only then do the attendees and the local video show. Never goes back to false. */
     private val mediaRequested = MutableStateFlow(false)
     private var requestedPermissions: Array<String> = emptyArray()
     private var permissionsRequestInFlight = false
     private var permissionsSnackbar: Snackbar? = null
+
+    /** The denied-permissions Snackbar on screen ([PermissionsOutcome.ShowRetry] or [PermissionsOutcome.ShowSettings]). */
+    private var shownPermissionsOutcome: PermissionsOutcome? = null
+
+    /**
+     * The attendees count last shown. Not saved: the Snackbar does not survive a recreation, so a new
+     * activity shows a non-zero count again.
+     */
+    private var shownAttendees = 0
     private val permissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions(), ::onPermissionsResult)
     private val settingsLauncher =
@@ -71,6 +80,13 @@ class ConferenceActivity : AppCompatActivity() {
             mediaRequested.value = true
         }
         setContentView(R.layout.activity_conference)
+        // A Snackbar is a view and is lost on recreation: show it again, without asking again.
+        savedInstanceState?.getString(KEY_PERMISSIONS_SNACKBAR)?.let { saved ->
+            when (saved) {
+                SNACKBAR_RETRY -> showPermissionsSnackbar(PermissionsOutcome.ShowRetry)
+                SNACKBAR_SETTINGS -> showPermissionsSnackbar(PermissionsOutcome.ShowSettings)
+            }
+        }
 
         conference =
             ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
@@ -89,7 +105,13 @@ class ConferenceActivity : AppCompatActivity() {
                 }
                 launch {
                     mediaRequested.first { it }
-                    conference.conferenceAttendees.collect(onConferencee())
+                    conference.conferenceAttendees.collect { attendees ->
+                        // LiveData showed nothing before the first join, nor an unchanged count on return.
+                        if (attendees != shownAttendees) {
+                            shownAttendees = attendees
+                            showAttendees(attendees)
+                        }
+                    }
                 }
                 launch {
                     mediaRequested.first { it }
@@ -117,6 +139,11 @@ class ConferenceActivity : AppCompatActivity() {
         pendingRequest?.let { request ->
             outState.putBoolean(KEY_PENDING_REQUEST_AUDIO, request.audio)
             outState.putBoolean(KEY_PENDING_REQUEST_VIDEO, request.video)
+        }
+        when (shownPermissionsOutcome) {
+            PermissionsOutcome.ShowRetry -> outState.putString(KEY_PERMISSIONS_SNACKBAR, SNACKBAR_RETRY)
+            PermissionsOutcome.ShowSettings -> outState.putString(KEY_PERMISSIONS_SNACKBAR, SNACKBAR_SETTINGS)
+            else -> Unit
         }
     }
 
@@ -237,14 +264,12 @@ class ConferenceActivity : AppCompatActivity() {
         }
     }
 
-    private fun onConferencee(): (Int) -> Unit {
-        return {
-            Snackbar.make(
-                findViewById<FrameLayout>(android.R.id.content),
-                "Joined room with other $it attendants",
-                Snackbar.LENGTH_INDEFINITE,
-            ).show()
-        }
+    private fun showAttendees(attendees: Int) {
+        Snackbar.make(
+            findViewById<FrameLayout>(android.R.id.content),
+            "Joined room with other $attendees attendants",
+            Snackbar.LENGTH_INDEFINITE,
+        ).show()
     }
 
     private fun checkPermissions(mediaRequest: MediaRequest) {
@@ -260,6 +285,8 @@ class ConferenceActivity : AppCompatActivity() {
     }
 
     private fun launchPermissionsRequest() {
+        // The Snackbar action dismissed it, if it was on screen.
+        shownPermissionsOutcome = null
         permissionsRequestInFlight = true
         permissionsLauncher.launch(requestedPermissions)
     }
@@ -282,9 +309,17 @@ class ConferenceActivity : AppCompatActivity() {
         when (outcome) {
             PermissionsOutcome.Start -> {
                 permissionsSnackbar?.dismiss()
+                shownPermissionsOutcome = null
                 pendingRequest?.let(conference::onStart)
             }
             // A real result that follows an empty (cancelled) one replaces this Snackbar.
+            PermissionsOutcome.ShowRetry, PermissionsOutcome.ShowSettings -> showPermissionsSnackbar(outcome)
+            PermissionsOutcome.Ignore -> Unit
+        }
+    }
+
+    private fun showPermissionsSnackbar(outcome: PermissionsOutcome) {
+        when (outcome) {
             PermissionsOutcome.ShowRetry ->
                 showPermissionsSnackbar(
                     R.string.conference_permissions_rationale,
@@ -295,8 +330,9 @@ class ConferenceActivity : AppCompatActivity() {
                     R.string.conference_permissions_denied_permanently,
                     R.string.conference_permissions_settings,
                 ) { openAppSettings() }
-            PermissionsOutcome.Ignore -> Unit
+            PermissionsOutcome.Start, PermissionsOutcome.Ignore -> return
         }
+        shownPermissionsOutcome = outcome
     }
 
     private fun showPermissionsSnackbar(
@@ -314,6 +350,7 @@ class ConferenceActivity : AppCompatActivity() {
     }
 
     private fun openAppSettings() {
+        shownPermissionsOutcome = null
         settingsLauncher.launch(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -326,5 +363,8 @@ class ConferenceActivity : AppCompatActivity() {
         const val KEY_PERMISSIONS_REQUEST_IN_FLIGHT = "permissions_request_in_flight"
         const val KEY_PENDING_REQUEST_AUDIO = "pending_request_audio"
         const val KEY_PENDING_REQUEST_VIDEO = "pending_request_video"
+        const val KEY_PERMISSIONS_SNACKBAR = "permissions_snackbar"
+        const val SNACKBAR_RETRY = "retry"
+        const val SNACKBAR_SETTINGS = "settings"
     }
 }
