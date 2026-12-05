@@ -41,12 +41,15 @@ import kotlin.time.Duration
  * The user feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
  * navigation and Firebase are fakes.
  *
- * Retrofit's suspend calls (the push token goes through Ktor on the same OkHttp client) resume
- * their coroutine inside the OkHttp callback. With CoreTestRule's unconfined test dispatchers (including Dispatchers.Main) the ViewModel and
- * repository work after each call runs inline on that OkHttp thread, so OkHttp's idle callback
- * fires only after it has finished; a confined dispatcher (e.g. StandardTestDispatcher) would
- * break this. Use [awaitHttpIdle] before asserting that something did not happen. [close]
- * clears the ViewModels (cancelling their coroutines) and closes the database.
+ * Retrofit's suspend calls resume their coroutine inside the OkHttp callback. The Ktor push
+ * token client shares this OkHttpClient (its interceptors, dispatcher and idle callback) and
+ * resumes on `dispatchers.io`, which is the unconfined test dispatcher, so its work also runs
+ * inline on the OkHttp thread and [awaitHttpIdle] covers it. With CoreTestRule's unconfined test
+ * dispatchers (including Dispatchers.Main), the ViewModel and repository work after each call
+ * runs inline on that OkHttp thread, so OkHttp's idle callback fires only after it has finished;
+ * a confined dispatcher (e.g. StandardTestDispatcher) would break this. Use [awaitHttpIdle]
+ * before asserting that something did not happen. [close] clears the ViewModels (cancelling
+ * their coroutines) and closes the database.
  */
 class UserCoreHarness(
     backend: FakeBackend,
