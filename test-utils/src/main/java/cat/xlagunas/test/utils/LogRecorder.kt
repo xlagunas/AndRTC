@@ -1,5 +1,8 @@
 package cat.xlagunas.test.utils
 
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
@@ -8,10 +11,13 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import kotlin.time.Duration
 
-/** Records Timber logs during a test so tests can await expected (error) logs. */
+/**
+ * Records Kermit and Timber logs during a test so tests can await expected (error) logs.
+ * Kermit's writers are replaced for the test and restored afterwards.
+ */
 class LogRecorder : TestRule {
     data class LogEntry(
-        val priority: Int,
+        val severity: Severity,
         val message: String,
         val throwable: Throwable?,
     )
@@ -26,7 +32,19 @@ class LogRecorder : TestRule {
                 message: String,
                 t: Throwable?,
             ) {
-                entries.record(LogEntry(priority, message.withoutStackTrace(t), t))
+                entries.record(LogEntry(priority.toSeverity(), message.withoutStackTrace(t), t))
+            }
+        }
+
+    private val writer =
+        object : LogWriter() {
+            override fun log(
+                severity: Severity,
+                message: String,
+                tag: String,
+                throwable: Throwable?,
+            ) {
+                entries.record(LogEntry(severity, message, throwable))
             }
         }
 
@@ -36,16 +54,22 @@ class LogRecorder : TestRule {
     ): Statement =
         object : Statement() {
             override fun evaluate() {
+                val previous = Logger.config.logWriterList
+                Logger.setLogWriters(writer)
                 Timber.plant(tree)
                 try {
                     base.evaluate()
                 } finally {
                     Timber.uproot(tree)
+                    Logger.setLogWriters(previous)
                 }
             }
         }
 
-    fun awaitError(timeout: Duration = StateRecorder.DEFAULT_TIMEOUT): LogEntry = entries.awaitValue(timeout) { it.priority >= WARN }
+    fun awaitError(timeout: Duration = StateRecorder.DEFAULT_TIMEOUT): LogEntry =
+        entries.awaitValue(
+            timeout,
+        ) { it.severity >= Severity.Warn }
 
     fun awaitMessage(
         text: String,
@@ -59,8 +83,14 @@ class LogRecorder : TestRule {
         return removeSuffix("\n$trace").removeSuffix("\n" + trace.trimEnd())
     }
 
-    private companion object {
-        /** Same value as android.util.Log.WARN, avoiding the android.jar stub in JVM tests. */
-        const val WARN = 5
-    }
+    /** Android priorities (2 to 7) mapped by value, avoiding the android.jar stub in JVM tests. */
+    private fun Int.toSeverity(): Severity =
+        when (this) {
+            2 -> Severity.Verbose
+            3 -> Severity.Debug
+            4 -> Severity.Info
+            5 -> Severity.Warn
+            6 -> Severity.Error
+            else -> Severity.Assert
+        }
 }

@@ -49,6 +49,7 @@ dependencies {
     implementation libs.androidx.lifecycle.livedata.ktx
     implementation libs.timber
 
+    api libs.kermit
     api libs.assertj.core
     api libs.coroutines.test
     api libs.androidx.arch.core.testing
