@@ -20,6 +20,7 @@ import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -135,9 +136,11 @@ class ContactsPushCoreTest {
     }
 
     private fun givenPreExistingFriend() {
-        harness.database.friendDao().insert(
-            FriendEntity(99, 3, PRE_EXISTING_FRIEND, "Pre Existing", "pre@example.com", "", "FRIEND"),
-        )
+        runBlocking {
+            harness.friendDao.insert(
+                FriendEntity(99, 3, PRE_EXISTING_FRIEND, "Pre Existing", "pre@example.com", "", "FRIEND"),
+            )
+        }
     }
 
     private fun routeFriendshipPush() {

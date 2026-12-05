@@ -41,7 +41,7 @@ class UserDaoTest {
                 assertThat(awaitItem()).isEqualTo(0)
                 userDao.insert(user)
                 assertThat(awaitItem()).isEqualTo(1)
-                userDao.delete(user)
+                userDao.deleteData()
                 assertThat(awaitItem()).isEqualTo(0)
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()

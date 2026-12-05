@@ -1,7 +1,6 @@
 package cat.xlagunas.core.persistence.db
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
@@ -17,21 +16,12 @@ interface UserDao {
     @Query("SELECT * FROM user LIMIT 1")
     fun observeUser(): Flow<UserEntity?>
 
-    @Query("SELECT * FROM user")
-    fun observeAllUsers(): Flow<List<UserEntity>>
-
     @Query("SELECT * FROM user WHERE id IN (:userIds)")
-    fun loadAllByUserId(vararg userIds: Int): List<UserEntity>
+    suspend fun loadAllByUserId(vararg userIds: Long): List<UserEntity>
 
     @Insert
-    fun insertAll(users: List<UserEntity>)
-
-    @Insert
-    fun insert(userDbEntity: UserEntity)
-
-    @Delete
-    fun delete(user: UserEntity)
+    suspend fun insert(user: UserEntity)
 
     @Query("DELETE FROM user")
-    fun deleteData()
+    suspend fun deleteData()
 }

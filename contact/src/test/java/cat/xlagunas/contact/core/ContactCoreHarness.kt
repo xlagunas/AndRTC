@@ -12,7 +12,9 @@ import cat.xlagunas.contact.data.RemoteContactDataSource
 import cat.xlagunas.contact.ui.ContactViewModel
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.FriendEntity
+import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.test.utils.CoreTestRule
@@ -52,6 +54,9 @@ class ContactCoreHarness(
             .setTransactionExecutor { it.run() }
             .build()
 
+    val userDao: UserDao = database.userDao()
+    val friendDao: FriendDao = database.friendDao()
+
     private val finishedCalls = StateRecorder<Unit>()
 
     private val client =
@@ -68,7 +73,7 @@ class ContactCoreHarness(
 
     private val converter = FriendConverter()
     private val remote = RemoteContactDataSource(retrofit.create(ContactsApi::class.java), converter)
-    private val local = LocalContactDataSource(database.friendDao(), dataStore, converter)
+    private val local = LocalContactDataSource(friendDao, dataStore, converter)
     private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
@@ -87,7 +92,7 @@ class ContactCoreHarness(
         id: Long,
         username: String,
     ) {
-        database.userDao().insert(UserEntity(id, username, "Anna", "Puig", "$username@example.com", null))
+        runBlocking { userDao.insert(UserEntity(id, username, "Anna", "Puig", "$username@example.com", null)) }
     }
 
     fun givenStoredFriends(
@@ -95,10 +100,10 @@ class ContactCoreHarness(
         vararg friends: FriendEntity,
     ) {
         require(friends.all { it.userId == userId }) { "Friends must belong to user $userId" }
-        database.friendDao().insert(friends.toList())
+        runBlocking { friendDao.insert(friends.toList()) }
     }
 
-    fun storedFriends(userId: Long): List<FriendEntity> = runBlocking { database.friendDao().observeUserFriends(userId).first() }
+    fun storedFriends(userId: Long): List<FriendEntity> = runBlocking { friendDao.observeUserFriends(userId).first() }
 
     fun givenValidCache() = givenCacheTimestamp(time.now)
 

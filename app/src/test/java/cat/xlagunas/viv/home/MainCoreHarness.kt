@@ -8,6 +8,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.db.FriendDao
+import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.test.utils.CoreTestRule
@@ -21,6 +23,7 @@ import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.runBlocking
 
 /**
  * The home screen wired by hand with its production classes. Only HTTP ([FakeBackend]) and
@@ -51,6 +54,9 @@ class MainCoreHarness(
             .setTransactionExecutor { it.run() }
             .build()
 
+    val userDao: UserDao = database.userDao()
+    val friendDao: FriendDao = database.friendDao()
+
     private val retrofit =
         HttpClientFactory.retrofit(
             backend.url,
@@ -63,7 +69,7 @@ class MainCoreHarness(
     private val authenticationRepository =
         AuthenticationRepositoryImpl(
             retrofit.create(AuthenticationApi::class.java),
-            database.userDao(),
+            userDao,
             UserConverter(),
             rule.dispatchers,
             dataStore,
@@ -81,13 +87,13 @@ class MainCoreHarness(
     }
 
     fun givenLoggedInUser(id: Long = 3) {
-        database.userDao().insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null))
+        runBlocking { userDao.insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null)) }
         dataStore.insertAuthToken("token-123")
         dataStore.updateCurrentUserId(id)
     }
 
     fun logoutUserRow() {
-        database.userDao().deleteData()
+        runBlocking { userDao.deleteData() }
     }
 
     fun close() {

@@ -18,6 +18,8 @@ import cat.xlagunas.contact.domain.TimeProvider
 import cat.xlagunas.contact.ui.ContactsMessageProcessor
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.db.FriendDao
+import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.core.push.MessageProcessor
@@ -66,6 +68,9 @@ class PushCoreHarness(
             .setTransactionExecutor { it.run() }
             .build()
 
+    val userDao: UserDao = database.userDao()
+    val friendDao: FriendDao = database.friendDao()
+
     private val retrofit =
         HttpClientFactory.retrofit(
             backend.url,
@@ -76,7 +81,7 @@ class PushCoreHarness(
     private val contactsMessageProcessor =
         ContactsMessageProcessor(
             ContactRepositoryImpl(
-                LocalContactDataSource(database.friendDao(), dataStore, FriendConverter()),
+                LocalContactDataSource(friendDao, dataStore, FriendConverter()),
                 RemoteContactDataSource(retrofit.create(ContactsApi::class.java), FriendConverter()),
                 ContactCacheImpl(settings, FixedTimeProvider),
                 rule.dispatchers,
@@ -121,13 +126,13 @@ class PushCoreHarness(
     fun notifications(): List<Notification> = shadowOf(notificationManager).allNotifications
 
     fun givenLoggedInUser(id: Long = 3) {
-        database.userDao().insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null))
+        runBlocking { userDao.insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null)) }
         dataStore.insertAuthToken("token-123")
         dataStore.updateCurrentUserId(id)
     }
 
     fun friendsOf(userId: Long = 3): List<String> =
-        runBlocking { withTimeout(5.seconds) { database.friendDao().observeUserFriends(userId).first() } }
+        runBlocking { withTimeout(5.seconds) { friendDao.observeUserFriends(userId).first() } }
             .map { it.username }
 
     fun givenCacheTimestamp(millis: Long) {

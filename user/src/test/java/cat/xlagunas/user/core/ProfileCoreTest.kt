@@ -89,7 +89,7 @@ class ProfileCoreTest {
             }
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
-            assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
+            assertThat(harness.userDao.loadAllByUserId(3)).isEmpty()
             assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)
             assertThat(backend.requests).isEmpty()
         }
@@ -130,7 +130,7 @@ class ProfileCoreTest {
             // Pins current behaviour, see #165 (logout is blocked by a Firebase failure)
             assertThat(harness.dataStore.isAuthTokenAvailable()).isTrue()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(3L)
-            assertThat(harness.database.userDao().loadAllByUserId(3).map { it.username }).containsExactly("anna")
+            assertThat(harness.userDao.loadAllByUserId(3).map { it.username }).containsExactly("anna")
         }
 
     @Test
@@ -160,8 +160,8 @@ class ProfileCoreTest {
                 val first = awaitItem() as ProfileUserState.Loaded
                 assertThat(first.user.firstName).isEqualTo("Anna")
 
-                harness.database.userDao().deleteData()
-                harness.database.userDao().insert(UserEntity(3, "anna", "Annie", "Puig", "anna@example.com", null))
+                harness.userDao.deleteData()
+                harness.userDao.insert(UserEntity(3, "anna", "Annie", "Puig", "anna@example.com", null))
 
                 val updated = awaitItem() as ProfileUserState.Loaded
                 assertThat(updated.user.firstName).isEqualTo("Annie")

@@ -3,8 +3,6 @@ package cat.xlagunas.core.persistence.db
 import androidx.room.Room
 import app.cash.turbine.test
 import assertk.assertThat
-import assertk.assertions.containsExactly
-import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import kotlinx.coroutines.test.runTest
@@ -21,7 +19,6 @@ class UserDaoCoroutinesTest {
     private lateinit var userDao: UserDao
 
     private val user = UserEntity(10, "fakeUser", "Name", "Surname", "email@email.com", null)
-    private val otherUser = UserEntity(11, "otherUser", "Other", "Person", "other@email.com", null)
 
     @Before
     fun setUp() {
@@ -45,7 +42,7 @@ class UserDaoCoroutinesTest {
                 assertThat(awaitItem()).isEqualTo(0)
                 userDao.insert(user)
                 assertThat(awaitItem()).isEqualTo(1)
-                userDao.delete(user)
+                userDao.deleteData()
                 assertThat(awaitItem()).isEqualTo(0)
                 cancelAndIgnoreRemainingEvents()
             }
@@ -83,21 +80,8 @@ class UserDaoCoroutinesTest {
 
             userDao.observeUser().test {
                 assertThat(awaitItem()).isEqualTo(user)
-                userDao.delete(user)
+                userDao.deleteData()
                 assertThat(awaitItem()).isNull()
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun givenOneUser_whenObservingAllUsersAndInsertingAnother_thenEmitsOneThenBoth() =
-        runTest {
-            userDao.insert(user)
-
-            userDao.observeAllUsers().test {
-                assertThat(awaitItem()).containsExactly(user)
-                userDao.insert(otherUser)
-                assertThat(awaitItem()).containsExactlyInAnyOrder(user, otherUser)
                 cancelAndIgnoreRemainingEvents()
             }
         }

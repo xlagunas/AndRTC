@@ -96,7 +96,7 @@ class LoginCoreTest {
 
             assertThat(harness.dataStore.authToken()).isEqualTo("token-123")
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(3L)
-            assertThat(harness.database.userDao().loadAllByUserId(3).map { it.username }).containsExactly("anna")
+            assertThat(harness.userDao.loadAllByUserId(3).map { it.username }).containsExactly("anna")
             assertThat(harness.pushTokenProvider.isTokenRegistered()).isTrue()
         }
     }
@@ -168,7 +168,7 @@ class LoginCoreTest {
             assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
             assertNoNavigation()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
-            assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
+            assertThat(harness.userDao.loadAllByUserId(3)).isEmpty()
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
         }
     }
@@ -276,7 +276,7 @@ class LoginCoreTest {
             assertNoNavigation()
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
-            assertThat(harness.database.userDao().loadAllByUserId(1, 3)).isEmpty()
+            assertThat(harness.userDao.loadAllByUserId(1, 3)).isEmpty()
         }
     }
 
@@ -340,11 +340,11 @@ class LoginCoreTest {
         backend.respondTo("GET", "/user/", response)
     }
 
-    private fun assertNoSession() {
+    private suspend fun assertNoSession() {
         assertNoNavigation()
         assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
         assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
-        assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
+        assertThat(harness.userDao.loadAllByUserId(3)).isEmpty()
     }
 
     // Pins current behaviour, see #164 (the raw technical text reaches the user)
