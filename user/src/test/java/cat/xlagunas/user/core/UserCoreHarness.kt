@@ -19,16 +19,16 @@ import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.UserConverter
-import cat.xlagunas.user.auth.AuthHeaderInterceptor
+import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
-import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -41,10 +41,10 @@ import kotlin.time.Duration
  * The user feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
  * navigation and Firebase are fakes.
  *
- * Retrofit's suspend calls resume their coroutine inside the OkHttp callback. The Ktor push
- * token client shares this OkHttpClient (its interceptors, dispatcher and idle callback) and
- * resumes on `dispatchers.io`, which is the unconfined test dispatcher, so its work also runs
- * inline on the OkHttp thread and [awaitHttpIdle] covers it. With CoreTestRule's unconfined test
+ * One Ktor client (with the auth header plugin) serves the user and push token APIs. It runs on
+ * this OkHttpClient (its dispatcher and idle callback) and resumes on `dispatchers.io`, which is the
+ * unconfined test dispatcher, so its work runs inline on the OkHttp thread and [awaitHttpIdle]
+ * covers every request. With CoreTestRule's unconfined test
  * dispatchers (including Dispatchers.Main), the ViewModel and repository work after each call
  * runs inline on that OkHttp thread, so OkHttp's idle callback fires only after it has finished;
  * a confined dispatcher (e.g. StandardTestDispatcher) would break this. Use [awaitHttpIdle]
@@ -70,7 +70,7 @@ class UserCoreHarness(
     val userDao: UserDao = UserDao(database, dispatchers)
     val friendDao: FriendDao = FriendDao(database, dispatchers)
 
-    private val httpClient: OkHttpClient = HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore)))
+    private val httpClient: OkHttpClient = HttpClientFactory.okHttpClient(emptyList())
     private val httpIdleLock = ReentrantLock()
     private val httpIdle = httpIdleLock.newCondition()
 
@@ -79,14 +79,21 @@ class UserCoreHarness(
         httpClient.dispatcher.idleCallback = Runnable { httpIdleLock.withLock { httpIdle.signalAll() } }
     }
 
-    private val retrofit = HttpClientFactory.retrofit(backend.url, httpClient, Gson())
+    private val ktorClient: HttpClient =
+        HttpClientFactory.ktorClient(
+            OkHttp.create {
+                preconfigured = httpClient
+                dispatcher = dispatchers.io
+            },
+            backend.url,
+        ) { install(AuthHeaderPlugin(dataStore)) }
 
     private val viewModelStore = ViewModelStore()
     private val viewModelCount = AtomicInteger(0)
 
     private val authenticationRepository =
         AuthenticationRepositoryImpl(
-            retrofit.create(AuthenticationApi::class.java),
+            AuthenticationApi(ktorClient),
             userDao,
             UserConverter(),
             dispatchers,
@@ -97,15 +104,7 @@ class UserCoreHarness(
     private val pushTokenRepository =
         PushTokenRepositoryImpl(
             pushTokenProvider,
-            PushTokenApi(
-                HttpClientFactory.ktorClient(
-                    OkHttp.create {
-                        preconfigured = httpClient
-                        dispatcher = dispatchers.io
-                    },
-                    backend.url,
-                ),
-            ),
+            PushTokenApi(ktorClient),
             dispatchers,
         )
 
@@ -140,6 +139,7 @@ class UserCoreHarness(
 
     fun close() {
         viewModelStore.clear()
+        ktorClient.close()
         driver.close()
     }
 

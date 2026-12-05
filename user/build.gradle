@@ -1,6 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: 'kotlin-allopen'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 allOpen {
     annotation 'cat.xlagunas.core.OpenClass'
@@ -71,8 +72,7 @@ dependencies {
 
     implementation libs.androidx.constraintlayout
 
-    api libs.retrofit
-    api libs.retrofit.converter.gson
+    implementation libs.okhttp
 
     implementation libs.androidx.core.ktx
 

@@ -1,8 +1,10 @@
 package cat.xlagunas.user.auth
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class AuthDto(
-    @SerializedName("username") private val username: String,
-    @SerializedName("password") private val password: String,
+    @SerialName("username") val username: String,
+    @SerialName("password") val password: String,
 )

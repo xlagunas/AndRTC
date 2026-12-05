@@ -15,13 +15,14 @@ import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.UserConverter
-import cat.xlagunas.user.auth.AuthHeaderInterceptor
+import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
-import com.google.gson.Gson
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -48,18 +49,14 @@ class MainCoreHarness(
     val userDao: UserDao = UserDao(database, rule.dispatchers)
     val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
-    private val retrofit =
-        HttpClientFactory.retrofit(
-            backend.url,
-            HttpClientFactory.okHttpClient(listOf(AuthHeaderInterceptor(dataStore))),
-            Gson(),
-        )
+    private val ktorClient: HttpClient =
+        HttpClientFactory.ktorClient(OkHttp.create(), backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val viewModelStore = ViewModelStore()
 
     private val authenticationRepository =
         AuthenticationRepositoryImpl(
-            retrofit.create(AuthenticationApi::class.java),
+            AuthenticationApi(ktorClient),
             userDao,
             UserConverter(),
             rule.dispatchers,
@@ -88,6 +85,7 @@ class MainCoreHarness(
 
     fun close() {
         viewModelStore.clear()
+        ktorClient.close()
         driver.close()
     }
 }
