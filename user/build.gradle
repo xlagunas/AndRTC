@@ -58,7 +58,7 @@ dependencies {
     ksp libs.dagger.compiler
     implementation libs.dagger
 
-    implementation libs.timber
+    implementation libs.kermit
 
     implementation libs.androidx.lifecycle.viewmodel.ktx
     implementation libs.androidx.lifecycle.livedata.ktx

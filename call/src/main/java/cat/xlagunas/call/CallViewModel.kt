@@ -5,14 +5,16 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("CallViewModel")
 
 class CallViewModel internal constructor(
     private val callRepository: CallRepository,
@@ -41,7 +43,7 @@ class CallViewModel internal constructor(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Timber.e(e, "Error creating call")
+                        log.e("Error creating call", e)
                         _state.value = CallState.Error
                         return@withContext
                     }
@@ -49,7 +51,7 @@ class CallViewModel internal constructor(
                     navigator.startCall(call.id)
                 } catch (e: Exception) {
                     // The call already exists, so a Retry would create a second one: log and finish
-                    Timber.e(e, "Error starting call ${call.id}")
+                    log.e("Error starting call ${call.id}", e)
                 }
                 _state.value = CallState.Started
             }

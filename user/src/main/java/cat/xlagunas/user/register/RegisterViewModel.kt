@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.User
 import cat.xlagunas.user.auth.AuthenticationRepository
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("RegisterViewModel")
 
 class RegisterViewModel
     @Inject
@@ -26,7 +28,7 @@ class RegisterViewModel
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.e(e, "Error registering user")
+                    log.e("Error registering user", e)
                     onRegistration.value = RegistrationError(e.message)
                     return@launch
                 }

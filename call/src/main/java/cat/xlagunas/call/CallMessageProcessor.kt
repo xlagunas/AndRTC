@@ -12,13 +12,15 @@ import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.push.Message
 import cat.xlagunas.core.push.MessageProcessor
+import co.touchlab.kermit.Logger
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("CallMessageProcessor")
 
 class CallMessageProcessor
     @Inject
@@ -34,7 +36,7 @@ class CallMessageProcessor
         override fun processMessage(message: Message) {
             scope.launch {
                 val callId = extractRoomId((message as CallMessage).params)
-                Timber.d("Processing Call push message for room $callId")
+                log.d("Processing Call push message for room $callId")
                 startConference(callId)
             }
         }

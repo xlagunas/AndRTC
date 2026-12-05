@@ -47,7 +47,7 @@ dependencies {
     implementation(libs.socketio.client) {
         exclude group: 'org.json', module: 'json'
     }
-    implementation libs.timber
+    implementation libs.kermit
     implementation libs.dagger
     implementation libs.gson
 

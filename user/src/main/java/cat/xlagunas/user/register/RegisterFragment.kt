@@ -14,8 +14,10 @@ import cat.xlagunas.core.common.viewModelProviderFactory
 import cat.xlagunas.user.R
 import cat.xlagunas.user.User
 import cat.xlagunas.user.databinding.ActivityRegisterBinding
+import co.touchlab.kermit.Logger
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import timber.log.Timber
+
+private val log = Logger.withTag("RegisterFragment")
 
 @OpenForTesting
 class RegisterFragment : Fragment() {
@@ -70,7 +72,7 @@ class RegisterFragment : Fragment() {
     }
 
     private fun handleUserAlreadyLoggedIn(user: User?) {
-        Timber.d("User logged in ${user?.username}")
+        log.d("User logged in ${user?.username}")
     }
 
     private fun handleRegistration(registrationState: RegistrationState) {
@@ -89,7 +91,7 @@ class RegisterFragment : Fragment() {
 
     private fun handleError(message: String?) {
         val errorMsg = "Error registering user $message"
-        Timber.e(errorMsg)
+        log.e(errorMsg)
         displayMessage(errorMsg)
     }
 

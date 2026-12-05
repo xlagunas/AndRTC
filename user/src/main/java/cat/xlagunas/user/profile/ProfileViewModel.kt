@@ -9,11 +9,13 @@ import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.User
 import cat.xlagunas.user.auth.AuthenticationRepository
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("ProfileViewModel")
 
 class ProfileViewModel
     @Inject
@@ -24,7 +26,7 @@ class ProfileViewModel
     ) : ViewModel() {
         val user: LiveData<User> =
             authenticationRepository.getUser()
-                .catch { Timber.e(it, "Error observing user") }
+                .catch { log.e("Error observing user", it) }
                 .asLiveData()
 
         private val _logoutState = MutableLiveData<LogoutState>(LogoutState.Idle)
@@ -40,7 +42,7 @@ class ProfileViewModel
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Timber.e(e, "Error logging out user")
+                    log.e("Error logging out user", e)
                     _logoutState.postValue(LogoutState.Error)
                     return@launch
                 }

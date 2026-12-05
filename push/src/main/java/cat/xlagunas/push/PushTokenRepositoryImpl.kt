@@ -1,10 +1,12 @@
 package cat.xlagunas.push
 
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
+
+private val log = Logger.withTag("PushTokenRepositoryImpl")
 
 class PushTokenRepositoryImpl
     @Inject
@@ -35,7 +37,7 @@ class PushTokenRepositoryImpl
         }
 
         override suspend fun registerPushToken(token: String) {
-            Timber.d("Starting token registration")
+            log.d("Starting token registration")
             try {
                 addPushToken(PushTokenDto(token))
             } catch (e: CancellationException) {
@@ -45,6 +47,6 @@ class PushTokenRepositoryImpl
                 throw e
             }
             pushTokenProvider.markTokenAsRegistered()
-            Timber.d("Push token successfully registered")
+            log.d("Push token successfully registered")
         }
     }

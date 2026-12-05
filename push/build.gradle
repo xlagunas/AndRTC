@@ -47,7 +47,7 @@ dependencies {
     ksp libs.dagger.compiler
     implementation libs.dagger
     implementation libs.jsr305
-    implementation libs.timber
+    implementation libs.kermit
 
     api libs.retrofit
     api libs.retrofit.converter.gson
