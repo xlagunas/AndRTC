@@ -112,7 +112,10 @@ class FakeConferenceRepository(
         addedIceCandidates += contact.getId() to iceCandidate.sdp
     }
 
-    override fun getLocalRenderer(): ProxyVideoSink = ProxyVideoSink()
+    /** The single local video sink, as the real renderers keep one for the camera. */
+    val localSink = ProxyVideoSink()
+
+    override fun getLocalRenderer(): ProxyVideoSink = localSink
 
     override fun getRemoteRenderer(user: Session): ProxyVideoSink = remoteSinks.getOrPut(user.getId()) { ProxyVideoSink() }
 }

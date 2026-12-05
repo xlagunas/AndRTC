@@ -61,7 +61,6 @@ dependencies {
     implementation libs.kermit
 
     implementation libs.androidx.lifecycle.viewmodel.ktx
-    implementation libs.androidx.lifecycle.livedata.ktx
     implementation libs.androidx.fragment.ktx
 
 
@@ -83,6 +82,5 @@ dependencies {
     testImplementation libs.turbine
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
-    testImplementation libs.androidx.arch.core.testing
     testImplementation libs.androidx.room.testing
 }

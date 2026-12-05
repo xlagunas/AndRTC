@@ -1,10 +1,8 @@
 package cat.xlagunas.conference.ui
 
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.conference.data.ConferenceRenderers
-import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
@@ -20,12 +18,15 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
@@ -44,13 +45,29 @@ class ConferenceViewModel
         private val roomId: String,
         private val dispatchers: CoroutineDispatchers,
     ) : ViewModel() {
-        val conferenceAttendees by lazy { MutableLiveData<Int>() }
-        val localStream by lazy { MutableLiveData<ProxyVideoSink>() }
         private val _remoteParticipants = MutableStateFlow<List<RemoteParticipant>>(emptyList())
 
         /** The remote peers with a peer connection, in the order they joined. */
         val remoteParticipants: StateFlow<List<RemoteParticipant>> = _remoteParticipants.asStateFlow()
-        val requestedMedia = MutableLiveData<MediaRequest>()
+
+        /** How many remote peers are in the conference. */
+        val conferenceAttendees: StateFlow<Int> =
+            remoteParticipants.map { it.size }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+        private val _localVideo = MutableStateFlow<LocalVideoState>(LocalVideoState.Idle)
+        val localVideo: StateFlow<LocalVideoState> = _localVideo.asStateFlow()
+
+        private val _requestedMedia = MutableStateFlow<MediaRequestState>(MediaRequestState.None)
+        val requestedMedia: StateFlow<MediaRequestState> = _requestedMedia.asStateFlow()
+
+        fun requestMedia(request: MediaRequest) {
+            _requestedMedia.value = MediaRequestState.Requested(request)
+        }
+
+        /** The screen handled the requested media: returning to it must not handle it again. */
+        fun onMediaRequestHandled() {
+            _requestedMedia.value = MediaRequestState.None
+        }
 
         fun getEGLContext(): EglBase.Context {
             return eglContext
@@ -77,7 +94,7 @@ class ConferenceViewModel
                 conferenceRepository.joinRoom(roomId)
             }
 
-            localStream.postValue(renderers.getLocalRenderer())
+            _localVideo.value = LocalVideoState.Ready(renderers.getLocalRenderer())
         }
 
         private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaRequest) {
@@ -146,7 +163,6 @@ class ConferenceViewModel
             _remoteParticipants.update { participants ->
                 participants.filterNot { it.sessionId == session.getId() } + participant
             }
-            conferenceAttendees.postValue(_remoteParticipants.value.size)
         }
 
         /**
@@ -182,7 +198,6 @@ class ConferenceViewModel
             }
             if (removed) {
                 conferenceRepository.removePeer(session)
-                conferenceAttendees.postValue(_remoteParticipants.value.size)
             }
         }
 

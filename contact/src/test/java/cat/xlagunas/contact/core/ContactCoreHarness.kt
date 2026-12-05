@@ -49,6 +49,9 @@ class ContactCoreHarness(
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()
+            // Room runs queries inline so state order is deterministic, as InstantTaskExecutorRule used to do.
+            .setQueryExecutor { it.run() }
+            .setTransactionExecutor { it.run() }
             .build()
 
     private val finishedCalls = StateRecorder<Unit>()

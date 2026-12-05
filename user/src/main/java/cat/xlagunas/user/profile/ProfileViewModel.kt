@@ -1,17 +1,19 @@
 package cat.xlagunas.user.profile
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.push.PushTokenRepository
-import cat.xlagunas.user.User
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -24,13 +26,14 @@ class ProfileViewModel
         private val pushTokenRepository: PushTokenRepository,
         private val navigator: Navigator,
     ) : ViewModel() {
-        val user: LiveData<User> =
+        val user: StateFlow<ProfileUserState> =
             authenticationRepository.getUser()
+                .map<_, ProfileUserState> { ProfileUserState.Loaded(it) }
                 .catch { log.e("Error observing user", it) }
-                .asLiveData()
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUserState.Loading)
 
-        private val _logoutState = MutableLiveData<LogoutState>(LogoutState.Idle)
-        val logoutState: LiveData<LogoutState> = _logoutState
+        private val _logoutState = MutableStateFlow<LogoutState>(LogoutState.Idle)
+        val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
 
         fun logout() {
             if (_logoutState.value == LogoutState.InProgress) return
@@ -43,7 +46,7 @@ class ProfileViewModel
                     throw e
                 } catch (e: Throwable) {
                     log.e("Error logging out user", e)
-                    _logoutState.postValue(LogoutState.Error)
+                    _logoutState.value = LogoutState.Error
                     return@launch
                 }
                 navigator.navigateToLogin()

@@ -67,7 +67,6 @@ dependencies {
     implementation libs.androidx.navigation.ui.ktx
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
-    implementation libs.androidx.lifecycle.livedata.ktx
 
     api libs.retrofit
     api libs.retrofit.converter.gson
@@ -80,9 +79,9 @@ dependencies {
     testImplementation project(':test-utils')
     testImplementation project(':user')
     testImplementation libs.junit
+    testImplementation libs.turbine
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
-    testImplementation libs.androidx.arch.core.testing
     testImplementation libs.androidx.room.testing
 
     debugImplementation libs.androidx.fragment.testing

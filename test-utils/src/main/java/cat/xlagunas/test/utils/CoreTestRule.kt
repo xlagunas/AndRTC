@@ -1,6 +1,5 @@
 package cat.xlagunas.test.utils
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,7 +15,7 @@ import org.junit.runners.model.Statement
 
 /**
  * Owns everything asynchronous in a core test: the coroutine main dispatcher, the injected
- * dispatchers, the test scope and the LiveData executor.
+ * dispatchers and the test scope.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CoreTestRule(
@@ -32,18 +31,16 @@ class CoreTestRule(
         base: Statement,
         description: Description,
     ): Statement {
-        val withMainDispatcher =
-            object : Statement() {
-                override fun evaluate() {
-                    Dispatchers.setMain(testDispatcher)
-                    try {
-                        base.evaluate()
-                    } finally {
-                        testScope.cancel()
-                        Dispatchers.resetMain()
-                    }
+        return object : Statement() {
+            override fun evaluate() {
+                Dispatchers.setMain(testDispatcher)
+                try {
+                    base.evaluate()
+                } finally {
+                    testScope.cancel()
+                    Dispatchers.resetMain()
                 }
             }
-        return InstantTaskExecutorRule().apply(withMainDispatcher, description)
+        }
     }
 }

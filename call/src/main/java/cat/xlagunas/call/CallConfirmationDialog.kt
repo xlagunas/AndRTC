@@ -5,10 +5,14 @@ import android.content.Context
 import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.core.di.ViewModelFactory
 import co.touchlab.kermit.Logger
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private val log = Logger.withTag("CallConfirmationDialog")
@@ -16,6 +20,9 @@ private val log = Logger.withTag("CallConfirmationDialog")
 class CallConfirmationDialog : DialogFragment() {
     @Inject
     lateinit var factory: ViewModelFactory
+
+    // The error is consumed (state goes back to Idle) as soon as it is shown, but stays on screen with Retry
+    private var showingError = false
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -39,7 +46,14 @@ class CallConfirmationDialog : DialogFragment() {
                 viewModel.createCall(listOf(requireArguments().getLong("id")))
             }
             // Runs once per dialog instance, so the observer is registered only once.
-            viewModel.state.observe(this) { state -> render(dialog, state) }
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    viewModel.state.collect { state ->
+                        render(dialog, state)
+                        if (state == CallState.Error) viewModel.onCallErrorShown()
+                    }
+                }
+            }
         }
         return dialog
     }
@@ -52,6 +66,7 @@ class CallConfirmationDialog : DialogFragment() {
         val negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
         when (state) {
             CallState.Idle -> {
+                if (showingError) return
                 dialog.setMessage(
                     getString(R.string.call_confirmation_message, requireArguments().getString("name")),
                 )
@@ -60,11 +75,13 @@ class CallConfirmationDialog : DialogFragment() {
                 negative.isEnabled = true
             }
             CallState.Creating -> {
+                showingError = false
                 dialog.setMessage(getString(R.string.call_creating))
                 positive.isEnabled = false
                 negative.isEnabled = false
             }
             CallState.Error -> {
+                showingError = true
                 dialog.setMessage(getString(R.string.call_error))
                 positive.setText(R.string.call_retry)
                 positive.isEnabled = true

@@ -103,9 +103,12 @@ bound in `app/.../dagger/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
 
-**State.** ViewModels expose `LiveData` of a sealed state type (e.g. `LoginState` with
-`SuccessLoginState` / `InvalidLoginState`), or `Result.Success` / `Result.Error` from `core`.
-Errors are logged with Kermit (`Logger.withTag(...)`; configured in `app` by `configureLogging`) and mapped to a user-facing state; never let a coroutine
+**State.** ViewModels expose a read-only `StateFlow` of a sealed state type (e.g. `LoginState` with
+`LoginState.Idle` / `LoginState.Loading`). Actions set `Loading` synchronously before launching
+their coroutine. A result that triggers a one-off UI effect (snackbar, navigation, permission prompt)
+goes back to `Idle` through a ViewModel method the screen calls once it handled it
+(`on…Handled()` / `on…Shown()`). Screens collect with `repeatOnLifecycle(Lifecycle.State.STARTED)`
+(on `viewLifecycleOwner` in Fragments). Errors are logged with Kermit (`Logger.withTag(...)`; configured in `app` by `configureLogging`) and mapped to a user-facing state; never let a coroutine
 failure go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar).
 
 **Async.** Coroutines and Flow are the standard. Inject `CoroutineDispatchers`
@@ -136,18 +139,18 @@ Every PR that adds or changes behaviour follows these rules:
   with `HttpClientFactory`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
   `RecordingNavigator`, and Firebase, time and notifications with hand-written fakes.
   Build the graph by hand in a small harness, not with Dagger.
-- **Assert only observable behaviour:** the sequence of states (`recordStates(...)`), the
+- **Assert only observable behaviour:** the sequence of states (Turbine `test { }`), the
   recorded navigation, the HTTP requests the backend received, and persisted data when
   that is the behaviour. Cover success, 401/403, other 4xx, 5xx, disconnect and malformed
   body for each action that hits the network. Use only `FakeResponse` / `ReceivedRequest`
   from `FakeBackend`; never import MockWebServer types in tests.
 - **Write tests that can move to `commonTest`:** AssertK for assertions in new tests (not
-  AssertJ), Turbine inside `runTest` for `Flow`/`StateFlow`, and `recordStates` only for
-  ViewModels that still expose `LiveData`.
+  AssertJ), Turbine inside `runTest` for `Flow`/`StateFlow` (ViewModel state included); `recordStates`
+  remains only for `Flow`.
 - **Never mock** repositories, data sources or converters in new tests. Prefer fakes in
   `test-utils`. Mockito only for an Android platform edge that stays in `androidMain`; if a
   mock is unavoidable in code that moves to the shared core, use Mokkery.
-- **No new test code tied to LiveData, Retrofit or Dagger** beyond the adapters in
+- **No new test code tied to Retrofit or Dagger** beyond the adapters in
   `test-utils` (`CoreTestRule`, `recordStates`), so tests move to `commonTest` mechanically.
 - **Layer 2 — pure unit tests** only for logic with no collaborators (converters,
   mappers, decisions such as `PermissionsOutcome`).
@@ -169,9 +172,9 @@ Every PR that adds or changes behaviour follows these rules:
 - JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric for
   tests needing Android classes or Room.
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
-  `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, the `LiveData` executor and a `testScope`
+  `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine
-  (`libs.turbine`) for `Flow`/`StateFlow` and `recordStates(...)` for `LiveData`.
+  (`libs.turbine`) for `Flow`/`StateFlow`, including ViewModel `StateFlow` state, and `recordStates(...)` for `Flow` only.
   `StateRecorder` is `AutoCloseable`: `close()` detaches it from its source, so close the
   recorders you create (the core harnesses do it in their own `close()`).
 - Never assert "nothing happened" right after an action: wait for the work to finish first

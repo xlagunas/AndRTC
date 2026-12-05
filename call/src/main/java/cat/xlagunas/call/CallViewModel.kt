@@ -1,7 +1,5 @@
 package cat.xlagunas.call
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
@@ -10,6 +8,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -27,8 +28,12 @@ class CallViewModel internal constructor(
         navigator: Navigator,
     ) : this(callRepository, navigator, Dispatchers.IO)
 
-    private val _state = MutableLiveData<CallState>(CallState.Idle)
-    val state: LiveData<CallState> = _state
+    private val _state = MutableStateFlow<CallState>(CallState.Idle)
+    val state: StateFlow<CallState> = _state.asStateFlow()
+
+    fun onCallErrorShown() {
+        if (_state.value == CallState.Error) _state.value = CallState.Idle
+    }
 
     fun createCall(contacts: List<Long>) {
         if (_state.value == CallState.Creating) return

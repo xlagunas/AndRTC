@@ -46,11 +46,9 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar"])
     implementation project(':core')
     implementation project(':push')
-    implementation libs.androidx.lifecycle.livedata.ktx
 
     api libs.kermit
     api libs.assertj.core
     api libs.coroutines.test
-    api libs.androidx.arch.core.testing
     api project(':test-utils-jvm')
 }

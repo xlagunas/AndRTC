@@ -1,7 +1,5 @@
 package cat.xlagunas.user.login
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
@@ -10,6 +8,9 @@ import cat.xlagunas.user.auth.AuthenticationCredentials
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -23,12 +24,14 @@ class LoginViewModel
         private val pushTokenRepository: PushTokenRepository,
         private val navigator: Navigator,
     ) : ViewModel() {
-        private val liveData: LiveData<LoginState> = MutableLiveData()
+        private val _loginState = MutableStateFlow<LoginState>(LoginState.Idle)
+        val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
 
         fun login(
             username: String,
             password: String,
         ) {
+            _loginState.value = LoginState.Loading
             viewModelScope.launch {
                 try {
                     authenticationRepository.login(AuthenticationCredentials(username, password))
@@ -52,7 +55,7 @@ class LoginViewModel
         }
 
         private fun onSuccessfullyLogged() {
-            (liveData as MutableLiveData).postValue(SuccessLoginState)
+            _loginState.value = SuccessLoginState
             navigator.navigateToProfile()
         }
 
@@ -69,11 +72,11 @@ class LoginViewModel
                     InvalidLoginState(throwable.message ?: "Something went wrong")
                 }
 
-            (liveData as MutableLiveData).postValue(stateError)
+            _loginState.value = stateError
         }
 
-        fun onLoginStateChange(): LiveData<LoginState> {
-            return liveData
+        fun onLoginResultHandled() {
+            _loginState.value = LoginState.Idle
         }
 
         fun navigateToRegistration() {

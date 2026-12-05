@@ -1,13 +1,17 @@
 package cat.xlagunas.call
 
 import androidx.lifecycle.viewModelScope
+import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
+import assertk.assertions.isEqualTo
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.test.utils.CoreTestRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito.doThrow
@@ -28,24 +32,31 @@ class CallViewModelTest {
         runTest(rule.testDispatcher) {
             val viewModel = givenViewModel(FakeCallRepository { Call("theRoomId") })
 
-            val states = observeStates(viewModel)
+            viewModel.state.test {
+                assertThat(awaitItem()).isEqualTo(CallState.Idle)
 
-            viewModel.createCall(listOf(5L, 6L))
+                viewModel.createCall(listOf(5L, 6L))
 
-            verify(navigator).startCall("theRoomId")
-            assertThat(states).containsExactly(CallState.Idle, CallState.Creating, CallState.Started)
+                assertThat(awaitItem()).isEqualTo(CallState.Creating)
+                assertThat(awaitItem()).isEqualTo(CallState.Started)
+                verify(navigator).startCall("theRoomId")
+            }
         }
 
     @Test
     fun givenCreateCallFails_whenCreateCall_thenErrorAndNoNavigation() =
         runTest(rule.testDispatcher) {
             val viewModel = givenViewModel(FakeCallRepository { throw IOException("No connection") })
-            val states = observeStates(viewModel)
 
-            viewModel.createCall(listOf(5L))
+            viewModel.state.test {
+                assertThat(awaitItem()).isEqualTo(CallState.Idle)
 
-            verifyNoInteractions(navigator)
-            assertThat(states).containsExactly(CallState.Idle, CallState.Creating, CallState.Error)
+                viewModel.createCall(listOf(5L))
+
+                assertThat(awaitItem()).isEqualTo(CallState.Creating)
+                assertThat(awaitItem()).isEqualTo(CallState.Error)
+                verifyNoInteractions(navigator)
+            }
         }
 
     @Test
@@ -54,13 +65,17 @@ class CallViewModelTest {
             val repository = FakeCallRepository { Call("theRoomId") }
             doThrow(IllegalStateException("No activity")).`when`(navigator).startCall("theRoomId")
             val viewModel = givenViewModel(repository)
-            val states = observeStates(viewModel)
 
-            viewModel.createCall(listOf(5L))
+            viewModel.state.test {
+                assertThat(awaitItem()).isEqualTo(CallState.Idle)
 
-            // The call already exists on the backend, so offering Retry would create a second one
-            assertThat(states).containsExactly(CallState.Idle, CallState.Creating, CallState.Started)
-            assertThat(repository.requestedContacts).containsExactly(listOf(5L))
+                viewModel.createCall(listOf(5L))
+
+                // The call already exists on the backend, so offering Retry would create a second one
+                assertThat(awaitItem()).isEqualTo(CallState.Creating)
+                assertThat(awaitItem()).isEqualTo(CallState.Started)
+                assertThat(repository.requestedContacts).containsExactly(listOf(5L))
+            }
         }
 
     @Test
@@ -73,13 +88,19 @@ class CallViewModelTest {
                         if (calls++ == 0) throw IOException("No connection") else Call("theRoomId")
                     },
                 )
-            val states = observeStates(viewModel)
 
-            viewModel.createCall(listOf(5L))
-            viewModel.createCall(listOf(5L))
+            viewModel.state.test {
+                assertThat(awaitItem()).isEqualTo(CallState.Idle)
 
-            verify(navigator).startCall("theRoomId")
-            assertThat(states.last()).isEqualTo(CallState.Started)
+                viewModel.createCall(listOf(5L))
+                assertThat(awaitItem()).isEqualTo(CallState.Creating)
+                assertThat(awaitItem()).isEqualTo(CallState.Error)
+
+                viewModel.createCall(listOf(5L))
+                assertThat(awaitItem()).isEqualTo(CallState.Creating)
+                assertThat(awaitItem()).isEqualTo(CallState.Started)
+                verify(navigator).startCall("theRoomId")
+            }
         }
 
     @Test
@@ -119,12 +140,6 @@ class CallViewModelTest {
 
             assertThat(repository.requestedContacts).containsExactly(listOf(5L, 6L))
         }
-
-    private fun observeStates(viewModel: CallViewModel): List<CallState> {
-        val states = mutableListOf<CallState>()
-        viewModel.state.observeForever { states.add(it) }
-        return states
-    }
 
     private fun givenViewModel(repository: CallRepository) = CallViewModel(repository, navigator, rule.testDispatcher)
 

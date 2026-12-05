@@ -6,8 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Observer
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModelProviderFactory
@@ -16,6 +18,7 @@ import cat.xlagunas.user.User
 import cat.xlagunas.user.databinding.ActivityRegisterBinding
 import co.touchlab.kermit.Logger
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import kotlinx.coroutines.launch
 
 private val log = Logger.withTag("RegisterFragment")
 
@@ -34,10 +37,11 @@ class RegisterFragment : Fragment() {
         registerViewModel =
             ViewModelProvider(this, viewModelProviderFactory())
                 .get(RegisterViewModel::class.java)
-        registerViewModel.onRegistration.observe(
-            viewLifecycleOwner,
-            Observer(this::handleRegistration),
-        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                registerViewModel.registrationState.collect(::handleRegistration)
+            }
+        }
     }
 
     override fun onCreateView(
@@ -85,8 +89,10 @@ class RegisterFragment : Fragment() {
                         userBinder.username,
                     ),
                 )
+            is RegistrationState.Idle, is RegistrationState.Loading -> return
         }
         actionButton.isEnabled = true
+        registerViewModel.onRegistrationResultHandled()
     }
 
     private fun handleError(message: String?) {

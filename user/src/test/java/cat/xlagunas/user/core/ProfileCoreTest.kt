@@ -1,17 +1,21 @@
 package cat.xlagunas.user.core
 
+import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.profile.LogoutState
+import cat.xlagunas.user.profile.ProfileUserState
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -44,97 +48,146 @@ class ProfileCoreTest {
     }
 
     @Test
-    fun givenLoggedInUser_whenProfileOpened_thenShowsUser() {
-        val users = harness.record(harness.profileViewModel().user)
-
-        assertThat(users.awaitValue { it.username == "anna" }.email).isEqualTo("anna@example.com")
-    }
-
-    @Test
-    fun givenLoggedInUser_whenLogout_thenSessionClearedAndNavigatesToLogin() {
-        val viewModel = harness.profileViewModel()
-        val states = harness.record(viewModel.logoutState)
-
-        viewModel.logout()
-
-        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
-        assertThat(states.values).containsExactly(LogoutState.Idle, LogoutState.InProgress)
-        assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
-        assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
-        assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
-        assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)
-        assertThat(backend.requests).isEmpty()
-    }
+    fun givenLoggedInUser_whenProfileOpened_thenShowsUser() =
+        runTest {
+            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            val viewModel = harness.profileViewModel()
+            assertThat(viewModel.user.value).isEqualTo(ProfileUserState.Loading)
+            viewModel.user.test {
+                val loaded = awaitItem()
+                assertThat(loaded).isInstanceOf(ProfileUserState.Loaded::class)
+                loaded as ProfileUserState.Loaded
+                assertThat(loaded.user.username).isEqualTo("anna")
+                assertThat(loaded.user.email).isEqualTo("anna@example.com")
+            }
+        }
 
     @Test
-    fun givenTokenInvalidationFails_whenLogout_thenErrorAndSessionKept() {
-        harness.pushTokenProvider.failure = IOException("Firebase unavailable")
-        val viewModel = harness.profileViewModel()
-        val states = harness.record(viewModel.logoutState)
+    fun givenUserFlowFails_whenObserving_thenStateStaysLoading() =
+        runTest {
+            val viewModel = harness.profileViewModel()
+            harness.database.close()
 
-        viewModel.logout()
-
-        assertThat(states.awaitCount(3)).containsExactly(LogoutState.Idle, LogoutState.InProgress, LogoutState.Error)
-        assertThat(harness.navigator.calls.values).isEmpty()
-        // Pins current behaviour, see #165 (logout is blocked by a Firebase failure)
-        assertThat(harness.dataStore.isAuthTokenAvailable()).isTrue()
-        assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(3L)
-        assertThat(harness.database.userDao().loadAllByUserId(3).map { it.username }).containsExactly("anna")
-    }
+            viewModel.user.test {
+                assertThat(awaitItem()).isEqualTo(ProfileUserState.Loading)
+                expectNoEvents()
+            }
+        }
 
     @Test
-    fun givenLogoutError_whenErrorShown_thenIdle() {
-        harness.pushTokenProvider.failure = IOException("Firebase unavailable")
-        val viewModel = harness.profileViewModel()
-        val states = harness.record(viewModel.logoutState)
-        viewModel.logout()
-        states.awaitCount(3)
+    fun givenLoggedInUser_whenLogout_thenSessionClearedAndNavigatesToLogin() =
+        runTest {
+            val viewModel = harness.profileViewModel()
+            viewModel.logoutState.test {
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
 
-        viewModel.onLogoutErrorShown()
+                viewModel.logout()
 
-        assertThat(states.values.last()).isEqualTo(LogoutState.Idle)
-    }
-
-    @Test
-    fun givenProfileShown_whenUserUpdated_thenShowsUpdatedUser() {
-        val users = harness.record(harness.profileViewModel().user)
-        users.awaitValue { it.username == "anna" }
-
-        harness.database.userDao().deleteData()
-        harness.database.userDao().insert(UserEntity(3, "anna", "Annie", "Puig", "anna@example.com", null))
-
-        assertThat(users.awaitValue { it.firstName == "Annie" }.username).isEqualTo("anna")
-    }
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+                expectNoEvents()
+            }
+            assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
+            assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
+            assertThat(harness.database.userDao().loadAllByUserId(3)).isEmpty()
+            assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)
+            assertThat(backend.requests).isEmpty()
+        }
 
     @Test
-    fun givenDatabaseClosed_whenLogout_thenErrorAndNoNavigation() {
-        val viewModel = harness.profileViewModel()
-        val states = harness.record(viewModel.logoutState)
-        harness.database.close()
+    fun givenTokenInvalidationFails_whenLogout_thenErrorAndSessionKept() =
+        runTest {
+            harness.pushTokenProvider.failure = IOException("Firebase unavailable")
+            val viewModel = harness.profileViewModel()
+            viewModel.logoutState.test {
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
 
-        viewModel.logout()
+                viewModel.logout()
 
-        assertThat(states.awaitCount(3)).containsExactly(LogoutState.Idle, LogoutState.InProgress, LogoutState.Error)
-        assertThat(harness.navigator.calls.values).isEmpty()
-        assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)
-    }
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+                assertThat(awaitItem()).isEqualTo(LogoutState.Error)
+            }
+            assertThat(harness.navigator.calls.values).isEmpty()
+            // Pins current behaviour, see #165 (logout is blocked by a Firebase failure)
+            assertThat(harness.dataStore.isAuthTokenAvailable()).isTrue()
+            assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(3L)
+            assertThat(harness.database.userDao().loadAllByUserId(3).map { it.username }).containsExactly("anna")
+        }
 
     @Test
-    fun givenLogoutFailed_whenRetrySucceeds_thenNavigatesToLoginOnce() {
-        harness.pushTokenProvider.failure = IOException("Firebase unavailable")
-        val viewModel = harness.profileViewModel()
-        val states = harness.record(viewModel.logoutState)
-        viewModel.logout()
-        states.awaitValue { it == LogoutState.Error }
+    fun givenLogoutError_whenErrorShown_thenIdle() =
+        runTest {
+            harness.pushTokenProvider.failure = IOException("Firebase unavailable")
+            val viewModel = harness.profileViewModel()
+            viewModel.logoutState.test {
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
+                viewModel.logout()
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+                assertThat(awaitItem()).isEqualTo(LogoutState.Error)
 
-        harness.pushTokenProvider.failure = null
-        viewModel.logout()
+                viewModel.onLogoutErrorShown()
 
-        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
-        // Logout makes no HTTP call: its work runs inline on the unconfined test dispatchers and is
-        // complete when navigateToLogin() is recorded, so asserting "once" right away is safe.
-        assertThat(harness.navigator.calls.values).hasSize(1)
-    }
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
+            }
+        }
+
+    @Test
+    fun givenProfileShown_whenUserUpdated_thenShowsUpdatedUser() =
+        runTest {
+            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
+            val viewModel = harness.profileViewModel()
+            assertThat(viewModel.user.value).isEqualTo(ProfileUserState.Loading)
+            viewModel.user.test {
+                val first = awaitItem() as ProfileUserState.Loaded
+                assertThat(first.user.firstName).isEqualTo("Anna")
+
+                harness.database.userDao().deleteData()
+                harness.database.userDao().insert(UserEntity(3, "anna", "Annie", "Puig", "anna@example.com", null))
+
+                val updated = awaitItem() as ProfileUserState.Loaded
+                assertThat(updated.user.firstName).isEqualTo("Annie")
+                assertThat(updated.user.username).isEqualTo("anna")
+            }
+        }
+
+    @Test
+    fun givenDatabaseClosed_whenLogout_thenErrorAndNoNavigation() =
+        runTest {
+            val viewModel = harness.profileViewModel()
+            viewModel.logoutState.test {
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
+                harness.database.close()
+
+                viewModel.logout()
+
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+                assertThat(awaitItem()).isEqualTo(LogoutState.Error)
+            }
+            assertThat(harness.navigator.calls.values).isEmpty()
+            assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)
+        }
+
+    @Test
+    fun givenLogoutFailed_whenRetrySucceeds_thenNavigatesToLoginOnce() =
+        runTest {
+            harness.pushTokenProvider.failure = IOException("Firebase unavailable")
+            val viewModel = harness.profileViewModel()
+            viewModel.logoutState.test {
+                assertThat(awaitItem()).isEqualTo(LogoutState.Idle)
+                viewModel.logout()
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+                assertThat(awaitItem()).isEqualTo(LogoutState.Error)
+
+                harness.pushTokenProvider.failure = null
+                viewModel.logout()
+
+                assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
+            }
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+            // Logout makes no HTTP call: its work runs inline on the unconfined test dispatchers and is
+            // complete when navigateToLogin() is recorded, so asserting "once" right away is safe.
+            assertThat(harness.navigator.calls.values).hasSize(1)
+        }
 
     @Test
     fun givenLogoutInProgress_whenLogoutAgain_thenSingleInvalidation() {

@@ -1,7 +1,6 @@
 package cat.xlagunas.viv.home
 
 import android.content.Context
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -13,22 +12,19 @@ import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.VivDatabase
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.RecordingNavigator
-import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
-import cat.xlagunas.test.utils.recordStates
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.auth.AuthHeaderInterceptor
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import com.google.gson.Gson
-import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The home screen wired by hand with its production classes. Only HTTP ([FakeBackend]) and
  * navigation are fakes. The ViewModel's coroutines run on CoreTestRule's unconfined test
  * dispatchers, but Room re-runs its Flow queries asynchronously when a table changes, so wait
- * with the bounded `await...` helpers. [close] stops the recorders made with [record], clears the
+ * with the bounded `await...` helpers. [close] clears the
  * ViewModels (cancelling their coroutines) and closes the database.
  */
 class MainCoreHarness(
@@ -48,6 +44,9 @@ class MainCoreHarness(
     val database: VivDatabase =
         Room.inMemoryDatabaseBuilder(context, VivDatabase::class.java)
             .allowMainThreadQueries()
+            // Room runs queries inline so state order is deterministic, as InstantTaskExecutorRule used to do.
+            .setQueryExecutor { it.run() }
+            .setTransactionExecutor { it.run() }
             .build()
 
     private val retrofit =
@@ -58,7 +57,6 @@ class MainCoreHarness(
         )
 
     private val viewModelStore = ViewModelStore()
-    private val recorders = CopyOnWriteArrayList<StateRecorder<*>>()
 
     private val authenticationRepository =
         AuthenticationRepositoryImpl(
@@ -80,9 +78,6 @@ class MainCoreHarness(
         return ViewModelProvider(viewModelStore, factory)[MainViewModel::class.java]
     }
 
-    /** Records [source] like [recordStates]; [close] stops the recorder. */
-    fun <T> record(source: LiveData<T>): StateRecorder<T> = recordStates(source).also { recorders.add(it) }
-
     fun givenLoggedInUser(id: Long = 3) {
         database.userDao().insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null))
         dataStore.insertAuthToken("token-123")
@@ -94,7 +89,6 @@ class MainCoreHarness(
     }
 
     fun close() {
-        recorders.forEach { it.close() }
         viewModelStore.clear()
         database.close()
     }

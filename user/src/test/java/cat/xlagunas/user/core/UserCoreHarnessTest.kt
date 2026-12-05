@@ -10,6 +10,7 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.ResponseGate
 import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.ok
+import cat.xlagunas.test.utils.recordStates
 import cat.xlagunas.user.login.LoginState
 import org.junit.After
 import org.junit.Before
@@ -59,12 +60,12 @@ class UserCoreHarnessTest {
     }
 
     @Test
-    fun givenRequestHeld_whenHarnessClosedThenReleased_thenNoStateAndNoNavigation() {
+    fun givenRequestHeld_whenHarnessClosedThenReleased_thenStatesStopAtLoadingAndNoNavigation() {
         val gate = ResponseGate()
         givenBackendAcceptsLogin()
         backend.respondTo("POST", "/auth/", ok("user/auth_token.json").heldBy(gate))
         val viewModel = harness.loginViewModel()
-        val states = harness.record<LoginState>(viewModel.onLoginStateChange())
+        val states = recordStates(viewModel.loginState, rule.testScope)
         viewModel.login("anna", "secret")
         backend.awaitRequest()
 
@@ -72,7 +73,8 @@ class UserCoreHarnessTest {
         gate.release()
         harness.awaitHttpIdle()
 
-        assertThat(states.values).isEmpty()
+        assertThat(states.values).containsExactly(LoginState.Idle, LoginState.Loading)
+        states.close()
         assertThat(harness.navigator.calls.values).isEmpty()
         assertThat(backend.requests.map { it.path }).containsExactly("/auth/")
     }
@@ -91,17 +93,6 @@ class UserCoreHarnessTest {
         harness.awaitHttpIdle()
 
         assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
-    }
-
-    @Test
-    fun givenProfileUserRecorded_whenHarnessClosed_thenUserLiveDataHasNoObservers() {
-        harness.givenLoggedInUser()
-        val user = harness.profileViewModel().user
-        harness.record(user)
-
-        harness.close()
-
-        assertThat(user.hasObservers()).isFalse()
     }
 
     private fun givenBackendAcceptsLogin() {

@@ -1,6 +1,7 @@
 package cat.xlagunas.viv.home
 
 import android.app.Application
+import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -8,6 +9,7 @@ import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -64,19 +66,23 @@ class MainCoreTest {
     }
 
     @Test
-    fun givenLoginStatusChangesLater_whenNavigateToProfile_thenOnlyCurrentStatusUsed() {
-        val viewModel = harness.mainViewModel()
-        val loggedIn = harness.record(viewModel.isUserLoggedIn)
-        loggedIn.awaitValue { !it }
+    fun givenLoginStatusChangesLater_whenNavigateToProfile_thenOnlyCurrentStatusUsed() =
+        runTest {
+            val viewModel = harness.mainViewModel()
+            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Unknown.
+            assertThat(viewModel.session.value).isEqualTo(SessionState.Unknown)
+            viewModel.session.test {
+                assertThat(awaitItem()).isEqualTo(SessionState.LoggedOut)
 
-        viewModel.navigateToProfile()
-        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
-        harness.givenLoggedInUser()
-        // Room has propagated the new status, so a stale navigation would have been triggered by now.
-        loggedIn.awaitValue { it }
+                viewModel.navigateToProfile()
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+                harness.givenLoggedInUser()
+                // Room has propagated the new status, so a stale navigation would have been triggered by now.
+                assertThat(awaitItem()).isEqualTo(SessionState.LoggedIn)
 
-        assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToLogin)
-    }
+                assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToLogin)
+            }
+        }
 
     @Test
     fun givenDatabaseClosed_whenNavigateToProfile_thenLoginShownAndErrorLogged() {
@@ -90,14 +96,32 @@ class MainCoreTest {
     }
 
     @Test
-    fun givenLoginStatusChanges_whenObservingIsUserLoggedIn_thenEachStatusEmitted() {
-        val loggedIn = harness.record(harness.mainViewModel().isUserLoggedIn)
-        loggedIn.awaitValue { !it }
+    fun givenLoginStatusChanges_whenObservingSession_thenEachStatusEmitted() =
+        runTest {
+            val viewModel = harness.mainViewModel()
+            // Room emits synchronously under the test dispatchers, so StateFlow conflates the initial Unknown.
+            assertThat(viewModel.session.value).isEqualTo(SessionState.Unknown)
+            viewModel.session.test {
+                assertThat(awaitItem()).isEqualTo(SessionState.LoggedOut)
 
-        harness.givenLoggedInUser()
-        loggedIn.awaitValue { it }
-        harness.logoutUserRow()
+                harness.givenLoggedInUser()
+                assertThat(awaitItem()).isEqualTo(SessionState.LoggedIn)
+                harness.logoutUserRow()
+                assertThat(awaitItem()).isEqualTo(SessionState.LoggedOut)
+                expectNoEvents()
+            }
+        }
 
-        assertThat(loggedIn.awaitCount(3)).containsExactly(false, true, false)
-    }
+    @Test
+    fun givenSessionFlowFails_whenObserving_thenStateStaysUnknown() =
+        runTest {
+            val viewModel = harness.mainViewModel()
+            harness.database.close()
+
+            viewModel.session.test {
+                assertThat(awaitItem()).isEqualTo(SessionState.Unknown)
+                assertThat(logs.awaitError().message).isEqualTo("Error observing login status")
+                expectNoEvents()
+            }
+        }
 }

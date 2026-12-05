@@ -1,6 +1,5 @@
 package cat.xlagunas.user.register
 
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
@@ -8,6 +7,9 @@ import cat.xlagunas.user.User
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,9 +21,11 @@ class RegisterViewModel
         private val userRepository: AuthenticationRepository,
         private val navigator: Navigator,
     ) : ViewModel() {
-        val onRegistration: MutableLiveData<RegistrationState> = MutableLiveData()
+        private val _registrationState = MutableStateFlow<RegistrationState>(RegistrationState.Idle)
+        val registrationState: StateFlow<RegistrationState> = _registrationState.asStateFlow()
 
         fun register(user: User) {
+            _registrationState.value = RegistrationState.Loading
             viewModelScope.launch {
                 try {
                     userRepository.registerUser(user)
@@ -29,11 +33,15 @@ class RegisterViewModel
                     throw e
                 } catch (e: Throwable) {
                     log.e("Error registering user", e)
-                    onRegistration.value = RegistrationError(e.message)
+                    _registrationState.value = RegistrationError(e.message)
                     return@launch
                 }
-                onRegistration.value = Success
+                _registrationState.value = Success
                 navigator.navigateToLogin()
             }
+        }
+
+        fun onRegistrationResultHandled() {
+            _registrationState.value = RegistrationState.Idle
         }
     }
