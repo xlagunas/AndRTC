@@ -54,7 +54,7 @@ class PushCoreHarness(
 
     val pushTokenProvider = FakePushTokenProvider()
 
-    val settings = MapSettings()
+    val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // The harness queries Room from the test thread (e.g. givenLoggedInUser, friendsOf).

@@ -55,7 +55,7 @@ class UserCoreHarness(
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
 
-    val settings: Settings = MapSettings()
+    val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on

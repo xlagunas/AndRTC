@@ -38,7 +38,7 @@ class MainCoreHarness(
     val navigator = RecordingNavigator()
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
-    private val settings: Settings = MapSettings()
+    private val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     private val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // Main-thread queries are allowed because the unconfined test dispatchers run Room calls on
