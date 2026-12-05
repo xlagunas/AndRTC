@@ -2,8 +2,6 @@ package cat.xlagunas.contact.data
 
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.persistence.db.FriendEntity
-import cat.xlagunas.core.persistence.db.UserEntity
-import java.util.function.BiFunction
 
 class FriendConverter {
     fun toFriend(friendDto: FriendDto): Friend {
@@ -45,8 +43,6 @@ class FriendConverter {
             relationShipStatus = friend.relationshipStatus,
             userId = currentUserId,
         )
-
-    fun toFriendEntity() = BiFunction { user: UserEntity, friend: Friend -> this.toFriendEntity(friend, user.id!!) }
 
     fun updateRelationship(
         friend: Friend,
