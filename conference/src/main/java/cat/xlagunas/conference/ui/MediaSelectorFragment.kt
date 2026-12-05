@@ -33,7 +33,7 @@ class MediaSelectorFragment : BottomSheetDialogFragment() {
                     2 -> MediaRequest(audio = true, video = false)
                     else -> MediaRequest(audio = false, video = false)
                 }
-            viewModel.requestedMedia.postValue(selection)
+            viewModel.requestMedia(selection)
             dismiss()
         }
         return listView

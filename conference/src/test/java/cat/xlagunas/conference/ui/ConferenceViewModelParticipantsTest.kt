@@ -62,6 +62,30 @@ class ConferenceViewModelParticipantsTest {
         }
 
     @Test
+    fun givenNoMediaRequested_whenNothingStarts_thenThereAreNoAttendees() {
+        assertThat(viewModel.conferenceAttendees.value).isEqualTo(0)
+    }
+
+    @Test
+    fun givenAConference_whenPeersJoinAndLeave_thenTheAttendeesCountFollowsTheParticipants() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(MediaRequest(audio = false, video = false))
+
+            viewModel.conferenceAttendees.test {
+                assertThat(awaitItem()).isEqualTo(0)
+                signaling.newSession.receive(joiner)
+                assertThat(awaitItem()).isEqualTo(1)
+                signaling.offers.receive(OfferMessage(caller, Sdp(SdpType.OFFER, "sdp")))
+                assertThat(awaitItem()).isEqualTo(2)
+                repository.reportStatus(joiner, PeerStatus.FAILED)
+                assertThat(awaitItem()).isEqualTo(1)
+                repository.reportStatus(caller, PeerStatus.CLOSED)
+                assertThat(awaitItem()).isEqualTo(0)
+            }
+            assertThat(viewModel.remoteParticipants.value).isEmpty()
+        }
+
+    @Test
     fun givenTwoParticipants_whenTheirVideoArrives_thenEachHasItsOwnSinkFromTheRepository() {
         viewModel.onStart(MediaRequest(audio = false, video = false))
 

@@ -11,7 +11,6 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -23,6 +22,8 @@ import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.viv.dagger.VivApplication
 import co.touchlab.kermit.Logger
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
@@ -41,6 +42,9 @@ class ConferenceActivity : AppCompatActivity() {
     lateinit var conference: ConferenceViewModel
 
     private var pendingRequest: MediaRequest? = null
+
+    /** The user picked the media: only then do the attendees and the local video show. */
+    private val mediaRequested = MutableStateFlow(false)
     private var requestedPermissions: Array<String> = emptyArray()
     private var permissionsRequestInFlight = false
     private var permissionsSnackbar: Snackbar? = null
@@ -60,6 +64,12 @@ class ConferenceActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         permissionsRequestInFlight =
             savedInstanceState?.getBoolean(KEY_PERMISSIONS_REQUEST_IN_FLIGHT) ?: false
+        // The request was handled before a recreation: a permissions result may still be on its way.
+        savedInstanceState?.restorePendingRequest()?.let { request ->
+            pendingRequest = request
+            requestedPermissions = requiredPermissions(request)
+            mediaRequested.value = true
+        }
         setContentView(R.layout.activity_conference)
 
         conference =
@@ -68,29 +78,34 @@ class ConferenceActivity : AppCompatActivity() {
         initLocalRenderer()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                conference.remoteParticipants.collect(::showParticipants)
+                launch { conference.remoteParticipants.collect(::showParticipants) }
+                launch {
+                    conference.requestedMedia.collect { state ->
+                        if (state is MediaRequestState.Requested) {
+                            checkPermissions(state.request)
+                            conference.onMediaRequestHandled()
+                        }
+                    }
+                }
+                launch {
+                    mediaRequested.first { it }
+                    conference.conferenceAttendees.collect(onConferencee())
+                }
+                launch {
+                    mediaRequested.first { it }
+                    conference.localVideo.collect { localVideo ->
+                        if (localVideo is LocalVideoState.Ready) localVideo.sink.setTarget(localSurfaceViewRenderer)
+                    }
+                }
             }
         }
-
-        conference.requestedMedia.observe(
-            this,
-            Observer { mediaRequest ->
-                checkPermissions(mediaRequest)
-
-                conference.conferenceAttendees.observe(this, Observer(onConferencee()))
-                conference.localStream.observe(
-                    this,
-                    Observer { it.setTarget(localSurfaceViewRenderer) },
-                )
-            },
-        )
     }
 
     override fun onDestroy() {
         remoteRenderers.values.forEach { it.release() }
         remoteRenderers.clear()
         if (::localSurfaceViewRenderer.isInitialized) {
-            conference.localStream.value?.setTarget(null)
+            (conference.localVideo.value as? LocalVideoState.Ready)?.sink?.setTarget(null)
             localSurfaceViewRenderer.release()
         }
         super.onDestroy()
@@ -99,7 +114,21 @@ class ConferenceActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_PERMISSIONS_REQUEST_IN_FLIGHT, permissionsRequestInFlight)
+        pendingRequest?.let { request ->
+            outState.putBoolean(KEY_PENDING_REQUEST_AUDIO, request.audio)
+            outState.putBoolean(KEY_PENDING_REQUEST_VIDEO, request.video)
+        }
     }
+
+    private fun Bundle.restorePendingRequest(): MediaRequest? =
+        if (containsKey(KEY_PENDING_REQUEST_AUDIO)) {
+            MediaRequest(
+                audio = getBoolean(KEY_PENDING_REQUEST_AUDIO),
+                video = getBoolean(KEY_PENDING_REQUEST_VIDEO),
+            )
+        } else {
+            null
+        }
 
     private fun injectComponent(roomId: String) {
         component =
@@ -221,6 +250,7 @@ class ConferenceActivity : AppCompatActivity() {
     private fun checkPermissions(mediaRequest: MediaRequest) {
         pendingRequest = mediaRequest
         requestedPermissions = requiredPermissions(mediaRequest)
+        mediaRequested.value = true
 
         if (requestedPermissions.isEmpty()) {
             conference.onStart(mediaRequest)
@@ -240,8 +270,8 @@ class ConferenceActivity : AppCompatActivity() {
             permissionsOutcome(
                 requested = requestedPermissions,
                 result = result,
-                // Null when the result arrives before requestedMedia re-emits after a recreation;
-                // that re-emission requests again.
+                // Null when no media was picked yet; the picked media survives recreations in the
+                // saved state, so a result that arrives after one still starts the conference.
                 hasPendingRequest = pendingRequest != null,
                 shouldShowRationale = ::shouldShowRequestPermissionRationale,
             )
@@ -294,5 +324,7 @@ class ConferenceActivity : AppCompatActivity() {
 
     private companion object {
         const val KEY_PERMISSIONS_REQUEST_IN_FLIGHT = "permissions_request_in_flight"
+        const val KEY_PENDING_REQUEST_AUDIO = "pending_request_audio"
+        const val KEY_PENDING_REQUEST_VIDEO = "pending_request_video"
     }
 }
