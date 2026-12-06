@@ -10,7 +10,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 |---|---|
 | `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
 | `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
-| `user` | Login, registration, profile and authentication (token storage, auth header interceptor). |
+| `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Only its permission logic has unit tests. |
