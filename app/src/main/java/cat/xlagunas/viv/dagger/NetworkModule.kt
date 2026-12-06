@@ -24,6 +24,7 @@ class NetworkModule {
             .addInterceptor(ChuckerInterceptor.Builder(application).build())
             .build()
 
+    // The OkHttpClient is shared with Socket.IO: never close this HttpClient, it would shut down the shared dispatcher.
     @Provides
     @Singleton
     fun provideHttpClient(

@@ -102,7 +102,10 @@ class ContactCoreHarness(
         settings.takeIf { it.hasKey(ContactCacheImpl.LAST_MODIFIED_DATE) }
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
-    /** Waits until [count] HTTP calls have completely finished, including the ViewModel/repository work that runs inline after them. */
+    /**
+     * Waits until [count] HTTP calls have completely finished, including the ViewModel/repository work that runs inline after them.
+     * It waits for the backend to go idle and then checks at least [count] requests were received (it does not wait for the count).
+     */
     fun awaitCallsFinished(count: Int = 1) {
         backend.awaitIdle()
         if (backend.requests.size < count) throw AssertionError("Expected $count finished calls, got ${backend.requests.size}")

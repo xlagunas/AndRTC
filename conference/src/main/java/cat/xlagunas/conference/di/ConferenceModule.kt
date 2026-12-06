@@ -25,6 +25,7 @@ import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
+import java.util.concurrent.TimeUnit
 
 @Module
 class ConferenceModule {
@@ -52,11 +53,14 @@ class ConferenceModule {
 
     @Provides
     @Feature
-    fun provideSocketOptions(okHttpClient: OkHttpClient): IO.Options =
-        IO.Options().apply {
-            callFactory = okHttpClient
-            webSocketFactory = okHttpClient
+    fun provideSocketOptions(okHttpClient: OkHttpClient): IO.Options {
+        // Keeps the app's interceptors and dispatcher; engine.io long-polling needs a 1-minute read timeout.
+        val socketClient = okHttpClient.newBuilder().readTimeout(1, TimeUnit.MINUTES).build()
+        return IO.Options().apply {
+            callFactory = socketClient
+            webSocketFactory = socketClient
         }
+    }
 
     @Provides
     @Feature

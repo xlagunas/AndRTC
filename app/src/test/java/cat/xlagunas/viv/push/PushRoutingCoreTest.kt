@@ -68,7 +68,7 @@ class PushRoutingCoreTest {
 
         // The router dispatches to exactly one processor, so the call notification already
         // proves the contacts processor was not used. A "no requests" check would not be
-        // deterministic (Retrofit calls are async), so there is none.
+        // deterministic (Ktor client calls are async), so there is none.
         val notification = harness.notifications().single()
         val roomIntent = shadowOf(notification.actions[0].actionIntent).savedIntent
         assertThat(roomIntent.data.toString()).contains("roomId=room-1")
@@ -128,7 +128,7 @@ class PushRoutingCoreTest {
         converterWarning?.let { logs.awaitMessage(it) }
 
         // Logged only when the router returns without dispatching. It is logged synchronously,
-        // which makes the empty-requests check below meaningful despite async Retrofit calls.
+        // which makes the empty-requests check below meaningful despite async Ktor client calls.
         logs.awaitMessage("Invalid push message received")
         assertThat(backend.requests).isEmpty()
         assertThat(harness.notifications()).isEmpty()
