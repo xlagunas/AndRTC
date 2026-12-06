@@ -18,13 +18,11 @@ import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.RecordingNavigator
-import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -33,7 +31,7 @@ import kotlinx.coroutines.runBlocking
  * navigation and the clock are fakes.
  */
 class ContactCoreHarness(
-    backend: FakeBackend,
+    private val backend: FakeBackend,
     rule: CoreTestRule,
 ) {
     val navigator = RecordingNavigator()
@@ -49,26 +47,12 @@ class ContactCoreHarness(
     val userDao: UserDao = UserDao(database, rule.dispatchers)
     val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
-    private val finishedCalls = StateRecorder<Unit>()
-
-    private val client =
-        HttpClientFactory.okHttpClient(emptyList()).also { client ->
-            // The Ktor OkHttp engine resumes the continuation inside the OkHttp callback. With
-            // CoreTestRule's unconfined test dispatchers (including Dispatchers.Main) the
-            // ViewModel/repository work after the call runs inline there, so OkHttp's idle callback
-            // fires only after that work has finished. A confined dispatcher (e.g.
-            // StandardTestDispatcher) would break this guarantee.
-            client.dispatcher.idleCallback = Runnable { finishedCalls.record(Unit) }
-        }
-
+    // With CoreTestRule's unconfined test dispatchers (including Dispatchers.Main) the
+    // ViewModel/repository work after each call resumes inline on the backend's engine thread,
+    // which FakeBackend.awaitIdle waits for. A confined dispatcher (e.g. StandardTestDispatcher)
+    // would break this guarantee.
     private val ktorClient: HttpClient =
-        HttpClientFactory.ktorClient(
-            OkHttp.create {
-                preconfigured = client
-                dispatcher = rule.dispatchers.io
-            },
-            backend.url,
-        ) { install(AuthHeaderPlugin(dataStore)) }
+        HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val converter = FriendConverter()
     private val remote = RemoteContactDataSource(ContactsApi(ktorClient), converter)
@@ -118,15 +102,17 @@ class ContactCoreHarness(
         settings.takeIf { it.hasKey(ContactCacheImpl.LAST_MODIFIED_DATE) }
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
-    /** Waits until [count] HTTP calls have completely finished, including the ViewModel/repository work that runs inline after them. */
+    /**
+     * Waits until [count] HTTP calls have completely finished, including the ViewModel/repository work that runs inline after them.
+     * It waits for the backend to go idle and then checks at least [count] requests were received (it does not wait for the count).
+     */
     fun awaitCallsFinished(count: Int = 1) {
-        finishedCalls.awaitCount(count)
+        backend.awaitIdle()
+        if (backend.requests.size < count) throw AssertionError("Expected $count finished calls, got ${backend.requests.size}")
     }
 
     fun close() {
         ktorClient.close()
-        client.dispatcher.executorService.shutdown()
-        client.connectionPool.evictAll()
         driver.close()
     }
 }

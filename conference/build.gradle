@@ -78,8 +78,6 @@ dependencies {
     }
     implementation libs.webrtc
     implementation libs.okhttp
-    // ApplicationComponent exposes retrofit(); KSP needs the type to resolve when processing ConferenceComponent
-    compileOnly libs.retrofit
     implementation libs.kermit
     implementation libs.material
 

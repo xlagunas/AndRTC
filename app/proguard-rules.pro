@@ -22,7 +22,6 @@
 
 -dontwarn com.google.errorprone.annotations.*
 -dontwarn okio.**
--dontwarn retrofit2.Platform$Java8
 -dontwarn io.**
 
 #okhttp3 related rules
@@ -38,27 +37,6 @@
 -keepattributes *Annotation*
 -keepattributes EnclosingMethod
 -keepattributes InnerClasses
-
-########--------Retrofit--------#########
--dontwarn retrofit.**
--keep class retrofit.** { *; }
--dontwarn sun.misc.Unsafe
--dontwarn com.octo.android.robospice.retrofit.RetrofitJackson**
--dontwarn retrofit.appengine.UrlFetchClient
--keepattributes Signature
--keepattributes Exceptions
--keepclasseswithmembers class * {
-    @retrofit.http.* <methods>;
-}
--keep class com.google.gson.** { *; }
--keep class com.google.inject.** { *; }
--keep class org.apache.http.** { *; }
--keep class org.apache.james.mime4j.** { *; }
--keep class javax.inject.** { *; }
--keep class retrofit.** { *; }
--dontwarn org.apache.http.**
--dontwarn android.net.http.AndroidHttpClient
--dontwarn retrofit.**
 
 -dontwarn sun.misc.**
 
@@ -90,8 +68,6 @@
     public static ** valueOf(java.lang.String);
 }
 
-#Glide Http3 integration
--keep class com.bumptech.glide.integration.okhttp3.OkHttpGlideModule
 
 
 # AGP 9 removed proguard-android.txt; keep previous behaviour (no R8 optimization) until verified.

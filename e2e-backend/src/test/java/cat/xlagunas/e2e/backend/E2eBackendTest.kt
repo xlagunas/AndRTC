@@ -5,19 +5,29 @@ import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isTrue
+import assertk.assertions.startsWith
+import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.fixture
-import com.google.gson.JsonParser
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.net.BindException
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpRequest.BodyPublishers
+import java.net.http.HttpResponse
 
 class E2eBackendTest {
     private val backend = E2eBackend()
-    private val client = OkHttpClient()
+    private val client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
 
     @Before
     fun setUp() = backend.start(0)
@@ -29,30 +39,36 @@ class E2eBackendTest {
         method: String,
         path: String,
         body: String? = null,
-    ): Pair<Int, String> {
-        val requestBody = body?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET") null else "".toRequestBody()
-        val request = Request.Builder().url(backend.url + path).method(method, requestBody).build()
-        client.newCall(request).execute().use { return it.code to it.body!!.string() }
+        baseUrl: String = backend.url,
+    ): HttpResponse<String> {
+        val builder = HttpRequest.newBuilder(URI(baseUrl + path))
+        if (body != null) {
+            builder.header("Content-Type", "application/json")
+            builder.method(method, BodyPublishers.ofString(body))
+        } else {
+            builder.method(method, BodyPublishers.noBody())
+        }
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
     }
 
-    private fun requestLog() = JsonParser.parseString(call("GET", "/__requests").second).asJsonArray
+    private fun requestLog(): JsonArray = Json.parseToJsonElement(call("GET", "/__requests").body()).jsonArray
 
     @Test
     fun givenUnknownScenario_whenSelected_then404ListingKnownNames() {
-        val (code, body) = call("POST", "/__scenario/nope")
+        val response = call("POST", "/__scenario/nope")
 
-        assertThat(code).isEqualTo(404)
-        assertThat(body).contains("logged_in_contacts")
+        assertThat(response.statusCode()).isEqualTo(404)
+        assertThat(response.body()).contains("logged_in_contacts")
     }
 
     @Test
     fun givenLoggedInContacts_whenContactListRequested_thenFixtureBody() {
         call("POST", "/__scenario/logged_in_contacts")
 
-        val (code, body) = call("GET", "/contact/list")
+        val response = call("GET", "/contact/list")
 
-        assertThat(code).isEqualTo(200)
-        assertThat(body).isEqualTo(fixture("contact/contact_list.json"))
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).isEqualTo(fixture("contact/contact_list.json"))
     }
 
     @Test
@@ -62,11 +78,11 @@ class E2eBackendTest {
 
         val log = requestLog()
 
-        assertThat(log.size()).isEqualTo(1)
-        val entry = log[0].asJsonObject
-        assertThat(entry["method"].asString).isEqualTo("PUT")
-        assertThat(entry["path"].asString).isEqualTo("/token/")
-        assertThat(entry["body"].asString).isEqualTo("""{"token":"t"}""")
+        assertThat(log.size).isEqualTo(1)
+        val entry = log[0].jsonObject
+        assertThat(entry["method"]!!.jsonPrimitive.content).isEqualTo("PUT")
+        assertThat(entry["path"]!!.jsonPrimitive.content).isEqualTo("/token/")
+        assertThat(entry["body"]!!.jsonPrimitive.content).isEqualTo("""{"token":"t"}""")
     }
 
     @Test
@@ -83,72 +99,132 @@ class E2eBackendTest {
     fun givenNoRoute_whenRequested_then404AndLogged() {
         call("POST", "/__scenario/empty")
 
-        val (code, _) = call("GET", "/user/")
+        val response = call("GET", "/user/")
 
-        assertThat(code).isEqualTo(404)
-        assertThat(requestLog().map { it.asJsonObject["path"].asString }).containsExactly("/user/")
+        assertThat(response.statusCode()).isEqualTo(404)
+        assertThat(requestLog().map { it.jsonObject["path"]!!.jsonPrimitive.content }).containsExactly("/user/")
     }
 
     @Test
     fun givenRunning_whenHealthRequested_thenOk() {
-        val (code, body) = call("GET", "/__health")
+        val response = call("GET", "/__health")
 
-        assertThat(code).isEqualTo(200)
-        assertThat(body).isEqualTo("ok")
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).isEqualTo("ok")
     }
 
     @Test
     fun givenLoggedInContacts_whenAcceptRoutePut_then200() {
         call("POST", "/__scenario/logged_in_contacts")
 
-        assertThat(call("PUT", "/contact/7").first).isEqualTo(200)
-        assertThat(call("POST", "/contact/7/accept").first).isEqualTo(200)
-        assertThat(call("POST", "/contact/7/reject").first).isEqualTo(200)
+        assertThat(call("PUT", "/contact/7").statusCode()).isEqualTo(200)
+        assertThat(call("POST", "/contact/7/accept").statusCode()).isEqualTo(200)
+        assertThat(call("POST", "/contact/7/reject").statusCode()).isEqualTo(200)
     }
 
     @Test
     fun givenLoggedInContacts_whenCallCreated_thenCallFixture() {
         call("POST", "/__scenario/logged_in_contacts")
 
-        val (code, body) = call("PUT", "/call/", "{}")
+        val response = call("PUT", "/call/", "{}")
 
-        assertThat(code).isEqualTo(200)
-        assertThat(body).isEqualTo(fixture("call/call_created.json"))
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).isEqualTo(fixture("call/call_created.json"))
     }
 
     @Test
     fun givenLoggedInContacts_whenSearching_thenSearchFixture() {
         call("POST", "/__scenario/logged_in_contacts")
 
-        val (code, body) = call("GET", "/contact/search/jordi")
+        val response = call("GET", "/contact/search/jordi")
 
-        assertThat(code).isEqualTo(200)
-        assertThat(body).isEqualTo(fixture("contact/search_jordi.json"))
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).isEqualTo(fixture("contact/search_jordi.json"))
     }
 
     @Test
     fun givenRegisterScenario_whenUserPut_then200() {
         call("POST", "/__scenario/register")
 
-        assertThat(call("PUT", "/user/", "{}").first).isEqualTo(200)
-        assertThat(call("GET", "/contact/list").second).isEqualTo(fixture("contact/contact_list_empty.json"))
+        assertThat(call("PUT", "/user/", "{}").statusCode()).isEqualTo(200)
+        assertThat(call("GET", "/contact/list").body()).isEqualTo(fixture("contact/contact_list_empty.json"))
     }
 
     @Test
     fun givenLoginRejected_whenAuth_then401() {
         call("POST", "/__scenario/login_rejected")
 
-        assertThat(call("POST", "/auth/", "{}").first).isEqualTo(401)
+        assertThat(call("POST", "/auth/", "{}").statusCode()).isEqualTo(401)
     }
 
     @Test
     fun givenContactsEmpty_whenListRequested_thenEmptyArray() {
         call("POST", "/__scenario/contacts_empty")
 
-        val (code, body) = call("GET", "/contact/list")
+        val response = call("GET", "/contact/list")
 
-        assertThat(code).isEqualTo(200)
-        assertThat(body).isEqualTo(fixture("contact/contact_list_empty.json"))
-        assertThat(call("POST", "/auth/", "{}").first).isEqualTo(200)
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).isEqualTo(fixture("contact/contact_list_empty.json"))
+        assertThat(call("POST", "/auth/", "{}").statusCode()).isEqualTo(200)
+    }
+
+    @Test
+    fun givenJsonRoute_whenRequested_thenContentTypeIsJson() {
+        call("POST", "/__scenario/logged_in_contacts")
+
+        val contentType = call("GET", "/contact/list").headers().firstValue("Content-Type").get()
+
+        assertThat(contentType).startsWith("application/json")
+    }
+
+    @Test
+    fun givenRequestWithoutQuery_whenRequestLogRead_thenQueryIsExplicitNull() {
+        call("POST", "/__scenario/logged_in_contacts")
+        call("GET", "/contact/list")
+
+        val entry = requestLog()[0].jsonObject
+
+        assertThat(entry.containsKey("query")).isTrue()
+        assertThat(entry["query"]).isEqualTo(JsonNull)
+    }
+
+    @Test
+    fun givenRequestWithQuery_whenRequestLogRead_thenQueryLogged() {
+        call("POST", "/__scenario/logged_in_contacts")
+        call("GET", "/contact/list?page=2")
+
+        assertThat(requestLog()[0].jsonObject["query"]!!.jsonPrimitive.content).isEqualTo("page=2")
+    }
+
+    @Test
+    fun givenNoRoute_whenRequested_thenBodyNamesTheRequest() {
+        call("POST", "/__scenario/empty")
+
+        assertThat(call("GET", "/user/").body()).isEqualTo("No route for GET /user/")
+    }
+
+    @Test
+    fun givenPortInUse_whenStarted_thenFailsWithBindException() {
+        val port = URI(backend.url).port
+
+        val failure = runCatching { E2eBackend().start(port) }.exceptionOrNull()
+
+        assertThat(generateSequence(failure) { it.cause }.any { it is BindException }).isTrue()
+    }
+
+    @Test
+    fun givenDisconnectRoute_whenRequested_thenServerErrorExplainsUnsupported() {
+        val custom = E2eBackend(mapOf("d" to { routes -> routes.respondTo("GET", "/d", disconnect()) }))
+        custom.start(0)
+        try {
+            call("POST", "/__scenario/d", baseUrl = custom.url)
+
+            val response = call("GET", "/d", baseUrl = custom.url)
+
+            assertThat(response.statusCode()).isEqualTo(500)
+            assertThat(response.body()).contains("not supported")
+        } finally {
+            custom.shutdown()
+        }
     }
 }

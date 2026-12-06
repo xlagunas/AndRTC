@@ -13,7 +13,6 @@ import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 
 /**
  * The call feature wired by hand with its production classes. Only HTTP ([FakeBackend])
@@ -28,7 +27,7 @@ class CallCoreHarness(
     val dataStore: AuthDataStore = AuthPreferenceDataStore(MapSettings(java.util.concurrent.ConcurrentHashMap()))
 
     private val ktorClient: HttpClient =
-        HttpClientFactory.ktorClient(OkHttp.create(), backend.url) { install(AuthHeaderPlugin(dataStore)) }
+        HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val callRepository = CallRepositoryImpl(CallApi(ktorClient), CallConverter())
 

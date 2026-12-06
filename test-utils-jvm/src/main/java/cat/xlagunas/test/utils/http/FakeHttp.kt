@@ -2,7 +2,7 @@ package cat.xlagunas.test.utils.http
 
 /**
  * A canned backend answer. Tests only see this type, so the engine behind [FakeBackend]
- * (MockWebServer today, Ktor MockEngine after the KMP move) can change without touching them.
+ * (Ktor's MockEngine) stays an implementation detail.
  */
 data class FakeResponse(
     val code: Int = 200,

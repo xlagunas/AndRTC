@@ -24,14 +24,12 @@ firebase-crashlytics = "21.1.0"
 firebase-messaging = "26.0.2"
 firebase-perf = "21.0.5"
 glide = "5.0.10"
-gson = "2.15.0"
 jsr305 = "3.0.2"
 junit = "4.13.2"
 leakcanary = "2.14"
 material = "1.14.0"
 mockito = "5.25.0"
 okhttp = "5.5.1"
-retrofit = "3.0.0"
 robolectric = "4.18.1"
 socketio = "2.1.2"
 kermit = "2.2.0"
@@ -83,14 +81,12 @@ ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negoti
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 chucker = { module = "com.github.chuckerteam.chucker:library", version.ref = "chucker" }
 chucker-no-op = { module = "com.github.chuckerteam.chucker:library-no-op", version.ref = "chucker" }
-gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
-okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
-retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
-retrofit-converter-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 socketio-client = { module = "io.socket:socket.io-client", version.ref = "socketio" }
 
 # Reactive and coroutines
@@ -107,7 +103,6 @@ sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-ex
 # Misc
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 glide-ksp = { module = "com.github.bumptech.glide:ksp", version.ref = "glide" }
-glide-okhttp3-integration = { module = "com.github.bumptech.glide:okhttp3-integration", version.ref = "glide" }
 jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }

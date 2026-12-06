@@ -9,8 +9,8 @@ fun httpError(
 ): FakeResponse = FakeResponse(code = code, body = body)
 
 /**
- * The connection drops before any response is sent, which the client sees as an IOException.
- * OkHttp retries once on a fresh connection, so one call can produce two received requests.
+ * The connection drops before any response is sent: the backend records one request and the
+ * client sees an IOException. There is no retry, so one call produces one received request.
  */
 fun disconnect(): FakeResponse = FakeResponse(disconnect = true)
 

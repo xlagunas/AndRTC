@@ -76,7 +76,6 @@ dependencies {
 
     implementation libs.material
 
-    implementation libs.gson
     api libs.coroutines.core
     api libs.multiplatform.settings
     api libs.ktor.client.core
@@ -85,22 +84,14 @@ dependencies {
     api libs.kotlinx.serialization.json
 
     implementation libs.androidx.appcompat
-    implementation libs.retrofit
-    implementation libs.retrofit.converter.gson
-    implementation libs.okhttp
-    implementation libs.okhttp.logging.interceptor
 
-    debugApi libs.chucker
-    releaseApi libs.chucker.no.op
 
     implementation libs.androidx.core.ktx
 
     testImplementation project(':test-utils')
     testImplementation libs.junit
-    testImplementation libs.okhttp.mockwebserver
     testImplementation libs.assertj.core
     testImplementation libs.turbine
     testImplementation libs.assertk
     testImplementation libs.coroutines.test
-    testImplementation libs.ktor.client.okhttp
 }

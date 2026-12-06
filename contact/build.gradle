@@ -77,7 +77,6 @@ dependencies {
     testImplementation project(':user')
     testImplementation libs.junit
     testImplementation libs.turbine
-    testImplementation libs.ktor.client.okhttp
 
     debugImplementation libs.androidx.fragment.testing
 }

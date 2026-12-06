@@ -15,9 +15,8 @@ import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
 import dagger.Module
 import dagger.Provides
+import io.socket.client.IO
 import kotlinx.serialization.json.Json
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import org.webrtc.DefaultVideoDecoderFactory
 import org.webrtc.DefaultVideoEncoderFactory
@@ -26,6 +25,7 @@ import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
+import java.util.concurrent.TimeUnit
 
 @Module
 class ConferenceModule {
@@ -53,21 +53,27 @@ class ConferenceModule {
 
     @Provides
     @Feature
-    fun provideWebSocketEmitterProvider(
-        activity: ConferenceActivity,
-        okHttpClient: OkHttpClient,
-        webSocketUrl: HttpUrl,
-    ): SocketIOEmitterProvider {
-        return LifecycleAwareSocketIOProvider(
-            activity,
-            okHttpClient,
-            webSocketUrl,
-        )
+    fun provideSocketOptions(okHttpClient: OkHttpClient): IO.Options {
+        // Keeps the app's interceptors and dispatcher; engine.io long-polling needs a 1-minute read timeout.
+        val socketClient = okHttpClient.newBuilder().readTimeout(1, TimeUnit.MINUTES).build()
+        return IO.Options().apply {
+            callFactory = socketClient
+            webSocketFactory = socketClient
+        }
     }
 
     @Provides
     @Feature
-    fun provideWebSocketURL(): HttpUrl = ConferenceSettings.WEBSOCKET_URL.toHttpUrl()
+    fun provideWebSocketEmitterProvider(
+        activity: ConferenceActivity,
+        options: IO.Options,
+    ): SocketIOEmitterProvider {
+        return LifecycleAwareSocketIOProvider(
+            activity,
+            ConferenceSettings.WEBSOCKET_URL,
+            options,
+        )
+    }
 
     @Provides
     @Feature

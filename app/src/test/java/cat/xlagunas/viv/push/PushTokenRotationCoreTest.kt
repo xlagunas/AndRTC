@@ -79,7 +79,6 @@ class PushTokenRotationCoreTest {
     @Test
     fun givenServerError_whenNewToken_thenNotRegisteredAndTokenKept() = assertRotationFailureKeepsToken(httpError(500))
 
-    // No request count assertion: OkHttp may retry a dropped connection.
     @Test
     fun givenDisconnect_whenNewToken_thenNotRegisteredAndTokenKept() = assertRotationFailureKeepsToken(disconnect())
 
@@ -87,7 +86,7 @@ class PushTokenRotationCoreTest {
     fun givenLoggedOut_whenNewToken_thenNothingSent() {
         harness.pushTokenPresenter.onNewToken(NEW_TOKEN)
 
-        // Requests go out on an OkHttp thread: wait for the guard to run before asserting absence.
+        // Requests go out on an engine thread: wait for the guard to run before asserting absence.
         // The log wait proves the logged-out branch was taken; a guard that logs but does not return would still race the async request.
         logs.awaitMessage(LOGGED_OUT_LOG)
         assertThat(backend.requests).isEmpty()

@@ -148,9 +148,6 @@ dependencies {
 
     ksp libs.dagger.compiler
     implementation libs.dagger
-    implementation libs.retrofit
-    implementation libs.retrofit.converter.gson
-    implementation libs.gson
 
     implementation libs.material
 
@@ -167,6 +164,8 @@ dependencies {
     implementation libs.okhttp
     implementation libs.okhttp.logging.interceptor
     implementation libs.ktor.client.okhttp
+    debugImplementation libs.chucker
+    releaseImplementation libs.chucker.no.op
     implementation libs.kermit
 
     testImplementation project(':test-utils')

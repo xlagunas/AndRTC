@@ -17,7 +17,6 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
-import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +35,7 @@ class PushTokenRepositoryCoreTest {
     private val repository by lazy {
         PushTokenRepositoryImpl(
             provider,
-            PushTokenApi(HttpClientFactory.ktorClient(OkHttp.create(), backend.url)),
+            PushTokenApi(HttpClientFactory.ktorClient(backend.engine, backend.url)),
             rule.dispatchers,
         )
     }
@@ -183,7 +182,6 @@ class PushTokenRepositoryCoreTest {
             assertThat(provider.invalidations).isEqualTo(1)
         }
 
-    // Does not assert the request count: OkHttp may retry after a disconnect.
     private fun assertRegistrationFails(
         response: FakeResponse,
         expectRequest: Boolean = false,
@@ -197,7 +195,6 @@ class PushTokenRepositoryCoreTest {
         assertThat(provider.isTokenRegistered()).isFalse()
     }
 
-    // Does not assert the request count: OkHttp may retry after a disconnect.
     private fun assertRotatedRegistrationFails(
         response: FakeResponse,
         expectRequest: Boolean = false,

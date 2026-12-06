@@ -1,58 +1,100 @@
 package cat.xlagunas.test.utils.http
 
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
+import assertk.assertFailure
+import assertk.assertThat
+import assertk.assertions.any
+import assertk.assertions.contains
+import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import assertk.assertions.messageContains
+import assertk.assertions.startsWith
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
-import assertk.assertFailure as assertKFailure
-import assertk.assertThat as assertKThat
-import assertk.assertions.isEqualTo as assertKIsEqualTo
-import assertk.assertions.isInstanceOf as assertKIsInstanceOf
-import assertk.assertions.isNotNull as assertKIsNotNull
-import assertk.assertions.messageContains as assertKMessageContains
+import kotlin.time.Duration.Companion.seconds
 
 class FakeBackendTest {
     @get:Rule
     val backend = FakeBackend()
 
-    private val client = OkHttpClient()
+    private val clients = CopyOnWriteArrayList<HttpClient>()
+
+    @After
+    fun tearDown() {
+        clients.forEach { it.close() }
+    }
+
+    private fun client(target: FakeBackend = backend): HttpClient =
+        HttpClient(
+            target.engine,
+        ) { expectSuccess = false }.also { clients.add(it) }
+
+    private fun get(
+        target: FakeBackend,
+        path: String,
+    ): HttpResponse = runBlocking { client(target).get(target.url + path) }
+
+    private fun HttpResponse.text(): String = runBlocking { bodyAsText() }
 
     @Test
     fun givenStubbedRoute_whenRequested_thenReturnsFixture() {
         backend.respondTo("GET", "/selftest/", ok("selftest/hello.json"))
 
-        get(backend, "/selftest/").use {
-            assertThat(it.code).isEqualTo(200)
-            assertThat(it.body!!.string().trim()).isEqualTo("""{"value":"hello"}""")
-        }
+        val response = get(backend, "/selftest/")
+
+        assertThat(response.status.value).isEqualTo(200)
+        assertThat(response.text().trim()).isEqualTo("""{"value":"hello"}""")
+        assertThat(response.headers[HttpHeaders.ContentType]).isNotNull().startsWith("application/json")
     }
 
     @Test
-    fun givenRegexRoute_whenRequestedWithId_thenMatches() {
-        backend.respondTo("POST", "/contact/\\d+/accept", ok())
+    fun givenRegexRoute_whenRequestedWithId_thenMatches() =
+        runBlocking {
+            backend.respondTo("POST", "/contact/\\d+/accept", ok())
 
-        val request =
-            Request.Builder().url(backend.url + "/contact/42/accept").post("".toRequestBody()).build()
+            val response = client().post(backend.url + "/contact/42/accept")
 
-        client.newCall(request).execute().use { assertThat(it.code).isEqualTo(200) }
-    }
+            assertThat(response.status.value).isEqualTo(200)
+        }
 
     @Test
     fun givenQueryString_whenRequested_thenMatchesPathOnly() {
         backend.respondTo("GET", "/contact/search/anna", ok())
 
-        get(backend, "/contact/search/anna?x=1").use { assertThat(it.code).isEqualTo(200) }
+        assertThat(get(backend, "/contact/search/anna?x=1").status.value).isEqualTo(200)
     }
 
     @Test
@@ -60,46 +102,42 @@ class FakeBackendTest {
         backend.respondTo("GET", "/user/", httpError(500))
         backend.respondTo("GET", "/user/", ok())
 
-        get(backend, "/user/").use { assertThat(it.code).isEqualTo(200) }
+        val response = get(backend, "/user/")
+
+        assertThat(response.status.value).isEqualTo(200)
+        assertThat(response.text()).isEqualTo("")
+    }
+
+    @Test
+    fun givenHttpError_whenRequested_thenStatusAndBody() {
+        backend.respondTo("GET", "/user/", httpError(503, "down"))
+
+        val response = get(backend, "/user/")
+
+        assertThat(response.status.value).isEqualTo(503)
+        assertThat(response.text()).isEqualTo("down")
+        assertThat(response.headers[HttpHeaders.ContentType]).isNull()
     }
 
     @Test
     fun givenUnstubbedRequest_whenRequested_thenNotFoundAndRuleFails() {
         val other = FakeBackend()
+        var code = 0
         var body = ""
         val statement =
             object : Statement() {
                 override fun evaluate() {
-                    get(other, "/nope/").use {
-                        assertThat(it.code).isEqualTo(404)
-                        body = it.body!!.string()
-                    }
+                    val response = get(other, "/nope/")
+                    code = response.status.value
+                    body = response.text()
                 }
             }
 
-        assertThatThrownBy { other.apply(statement, Description.EMPTY).evaluate() }
-            .isInstanceOf(AssertionError::class.java)
-            .hasMessageContaining("GET /nope/")
-        assertThat(body).contains("GET /nope/")
-    }
-
-    @Test
-    fun givenUrlReadBeforeRuleRuns_whenTestRuns_thenServerAnswers() {
-        val other = FakeBackend()
-        val urlBeforeStart = other.url
-        var code = 0
-        val statement =
-            object : Statement() {
-                override fun evaluate() {
-                    other.respondTo("GET", "/user/", ok())
-                    get(other, "/user/").use { code = it.code }
-                }
-            }
-
-        other.apply(statement, Description.EMPTY).evaluate()
-
-        assertThat(code).isEqualTo(200)
-        assertThat(urlBeforeStart).isEqualTo(other.url)
+        assertFailure { other.apply(statement, Description.EMPTY).evaluate() }
+            .isInstanceOf<AssertionError>()
+            .messageContains("GET /nope/")
+        assertThat(code).isEqualTo(404)
+        assertThat(body).isEqualTo("No fake response for GET /nope/")
     }
 
     @Test
@@ -108,22 +146,58 @@ class FakeBackendTest {
         val statement =
             object : Statement() {
                 override fun evaluate() {
-                    get(other, "/nope/").close()
+                    get(other, "/nope/")
                     throw IllegalStateException("body failed")
                 }
             }
 
         val thrown = runCatching { other.apply(statement, Description.EMPTY).evaluate() }.exceptionOrNull()
 
-        assertThat(thrown).isInstanceOf(IllegalStateException::class.java).hasMessage("body failed")
-        assertThat(thrown!!.suppressed.map { it.message }).anyMatch { it!!.contains("GET /nope/") }
+        assertThat(thrown).isNotNull().isInstanceOf<IllegalStateException>().messageContains("body failed")
+        assertThat(thrown!!.suppressed.map { it.message.orEmpty() }).any { it.contains("GET /nope/") }
     }
+
+    @Test
+    fun givenEngineReadBeforeRuleRuns_whenTestRuns_thenBackendAnswers() {
+        val holder =
+            object {
+                val other = FakeBackend()
+                val engine = other.engine
+            }
+        var code = 0
+        val statement =
+            object : Statement() {
+                override fun evaluate() {
+                    holder.other.respondTo("GET", "/user/", ok())
+                    val client = HttpClient(holder.engine) { expectSuccess = false }
+                    code = runBlocking { client.get(holder.other.url + "/user/").status.value }
+                    client.close()
+                }
+            }
+
+        holder.other.apply(statement, Description.EMPTY).evaluate()
+
+        assertThat(code).isEqualTo(200)
+    }
+
+    @Test
+    fun givenTwoClientsOnBackend_whenFirstClosed_thenSecondStillServed() =
+        runBlocking {
+            backend.respondTo("GET", "/user/", ok())
+            val first = client()
+            val second = client()
+            assertThat(first.get(backend.url + "/user/").status.value).isEqualTo(200)
+
+            first.close()
+
+            assertThat(second.get(backend.url + "/user/").status.value).isEqualTo(200)
+        }
 
     @Test
     fun givenRequestMade_whenAwaitRequest_thenReturnsIt() {
         backend.respondTo("GET", "/user/", ok())
 
-        get(backend, "/user/").close()
+        get(backend, "/user/")
 
         val recorded: ReceivedRequest = backend.awaitRequest()
         assertThat(recorded.method).isEqualTo("GET")
@@ -132,35 +206,21 @@ class FakeBackendTest {
     }
 
     @Test
-    fun givenPostWithHeadersAndQuery_whenReceived_thenExposedWithoutOkHttpTypes() {
-        backend.respondTo("POST", "/auth/", ok())
-
-        val request =
-            Request.Builder()
-                .url(backend.url + "/auth/?source=test")
-                .header("Authorization", "token-1")
-                .post("""{"user":"anna"}""".toRequestBody())
-                .build()
-        client.newCall(request).execute().close()
-
-        val recorded = backend.awaitRequest()
-        assertThat(recorded.path).isEqualTo("/auth/")
-        assertThat(recorded.query).isEqualTo("source=test")
-        assertThat(recorded.header("authorization")).isEqualTo("token-1")
-        assertThat(recorded.body).isEqualTo("""{"user":"anna"}""")
-    }
-
-    @Test
     fun givenTwoRequests_whenAwaitingTwice_thenReturnedInOrderAndRequestsKeepsBoth() {
         backend.respondTo("GET", "/user/", ok())
         backend.respondTo("GET", "/contact/list", ok())
 
-        get(backend, "/user/").close()
-        get(backend, "/contact/list").close()
+        get(backend, "/user/")
+        get(backend, "/contact/list")
 
         assertThat(backend.awaitRequest().path).isEqualTo("/user/")
         assertThat(backend.awaitRequest().path).isEqualTo("/contact/list")
         assertThat(backend.requests.map { it.path }).containsExactly("/user/", "/contact/list")
+    }
+
+    @Test
+    fun givenNoRequest_whenAwaitRequest_thenFailsAfterTimeout() {
+        assertFailure { backend.awaitRequest(100.milliseconds) }.isInstanceOf<AssertionError>()
     }
 
     @Test
@@ -172,30 +232,61 @@ class FakeBackendTest {
     }
 
     @Test
-    fun givenNoRequest_whenAwaitRequest_thenFailsAfterTimeout() {
-        assertThatThrownBy { backend.awaitRequest(100.milliseconds) }
-            .isInstanceOf(AssertionError::class.java)
+    fun givenMissingFixture_whenLoading_thenFailsWithPath() {
+        assertFailure { fixture("missing/file.json") }
+            .isInstanceOf<IllegalArgumentException>()
+            .messageContains("Fixture not found: missing/file.json")
     }
 
     @Test
-    fun givenDisconnect_whenRequested_thenIOException() {
+    fun givenPostWithHeadersAndQuery_whenReceived_thenExposedWithoutEngineTypes() =
+        runBlocking {
+            backend.respondTo("POST", "/contact/search/.*", ok())
+
+            client().post("${backend.url}/contact/search/jo%20rdi%2Fx?page=2") {
+                header("Authorization", "token-1")
+                contentType(ContentType.Application.Json)
+                setBody("""{"a":1}""")
+            }
+
+            val recorded = backend.awaitRequest()
+            assertThat(recorded.method).isEqualTo("POST")
+            assertThat(recorded.path).isEqualTo("/contact/search/jo%20rdi%2Fx")
+            assertThat(recorded.query).isEqualTo("page=2")
+            assertThat(recorded.header("authorization")).isEqualTo("token-1")
+            assertThat(recorded.header("Content-Type")).isNotNull().startsWith("application/json")
+            assertThat(recorded.body).isEqualTo("""{"a":1}""")
+        }
+
+    @Test
+    fun givenGetWithoutQuery_whenReceived_thenQueryIsNull() {
+        backend.respondTo("GET", "/user/", ok())
+
+        get(backend, "/user/")
+
+        val recorded = backend.awaitRequest()
+        assertThat(recorded.query).isNull()
+        assertThat(recorded.body).isEqualTo("")
+    }
+
+    @Test
+    fun givenDisconnect_whenRequested_thenIOExceptionAndOneRequest() {
         backend.respondTo("GET", "/user/", disconnect())
 
-        assertThatThrownBy { get(backend, "/user/") }.isInstanceOf(IOException::class.java)
+        assertFailure { runBlocking { client().get(backend.url + "/user/") } }.isInstanceOf<IOException>()
+        assertThat(backend.requests).hasSize(1)
     }
 
     @Test
     fun givenMalformedJson_whenRequested_thenBodyIsNotValidJson() {
         backend.respondTo("GET", "/user/", malformedJson())
 
-        get(backend, "/user/").use { assertThat(it.body!!.string()).isEqualTo("{\"broken\"") }
-    }
+        val response = get(backend, "/user/")
+        val body = response.text()
 
-    @Test
-    fun givenMissingFixture_whenLoading_thenFailsWithPath() {
-        assertThatThrownBy { fixture("missing/file.json") }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessage("Fixture not found: missing/file.json")
+        assertThat(response.status.value).isEqualTo(200)
+        assertThat(response.headers[HttpHeaders.ContentType]).isNotNull().startsWith("application/json")
+        assertFailure { Json.parseToJsonElement(body) }.isInstanceOf<IllegalArgumentException>()
     }
 
     @Test
@@ -205,15 +296,18 @@ class FakeBackendTest {
 
         val call =
             CompletableFuture.supplyAsync {
-                get(backend, "/selftest/").use { it.code to it.body!!.string().trim() }
+                runBlocking {
+                    val response = client().get(backend.url + "/selftest/")
+                    response.status.value to response.bodyAsText().trim()
+                }
             }
         val recorded = backend.awaitRequest()
 
-        assertKThat(recorded.path).assertKIsEqualTo("/selftest/")
+        assertThat(recorded.path).isEqualTo("/selftest/")
         // Bounded wait: a held response must not reach the client before release.
-        assertKFailure { call.get(300, TimeUnit.MILLISECONDS) }.assertKIsInstanceOf<TimeoutException>()
+        assertFailure { call.get(300, TimeUnit.MILLISECONDS) }.isInstanceOf<TimeoutException>()
         gate.release()
-        assertKThat(call.get(5, TimeUnit.SECONDS)).assertKIsEqualTo(200 to """{"value":"hello"}""")
+        assertThat(call.get(5, TimeUnit.SECONDS)).isEqualTo(200 to """{"value":"hello"}""")
     }
 
     @Test
@@ -224,19 +318,71 @@ class FakeBackendTest {
             object : Statement() {
                 override fun evaluate() {
                     other.respondTo("GET", "/selftest/", ok().heldBy(ResponseGate()))
-                    get(other, "/selftest/").use { code = it.code }
+                    code = get(other, "/selftest/").status.value
                 }
             }
 
         val thrown = runCatching { other.apply(statement, Description.EMPTY).evaluate() }.exceptionOrNull()
 
-        assertKThat(code).assertKIsEqualTo(500)
-        assertKThat(thrown).assertKIsNotNull().assertKIsInstanceOf<AssertionError>()
-        assertKThat(thrown!!).assertKMessageContains("GET /selftest/ (gate never released)")
+        assertThat(code).isEqualTo(500)
+        assertThat(thrown).isNotNull().isInstanceOf<AssertionError>()
+        assertThat(thrown!!).messageContains("GET /selftest/ (gate never released)")
     }
 
-    private fun get(
-        target: FakeBackend,
-        path: String,
-    ): Response = client.newCall(Request.Builder().url(target.url + path).build()).execute()
+    @Test
+    fun givenHeldResponseInRunTest_whenVirtualTimeAdvances_thenGateStillHeld() =
+        runTest {
+            val gate = ResponseGate()
+            backend.respondTo("GET", "/selftest/", ok("selftest/hello.json").heldBy(gate))
+            val call = async(Dispatchers.Default) { client().get("${backend.url}/selftest/") }
+            backend.awaitRequest()
+
+            delay(10.seconds) // virtual, skipped instantly; must not fire the 5 s gate timeout
+
+            gate.release()
+            assertThat(call.await().status.value).isEqualTo(200)
+        }
+
+    @Test
+    fun givenReleasedGate_whenAwaitIdle_thenClientWorkAfterResponseIsDone() {
+        val gate = ResponseGate()
+        backend.respondTo("GET", "/selftest/", ok("selftest/hello.json").heldBy(gate))
+        val afterResponse = AtomicBoolean(false)
+        val client = client()
+
+        CoroutineScope(Dispatchers.Unconfined).launch {
+            client.get("${backend.url}/selftest/")
+            afterResponse.set(true)
+        }
+        backend.awaitRequest()
+        assertThat(afterResponse.get()).isFalse()
+        gate.release()
+        backend.awaitIdle()
+
+        assertThat(afterResponse.get()).isTrue()
+    }
+
+    @Test
+    fun givenHeldRequest_whenAwaitIdle_thenFailsAfterTimeout() {
+        val gate = ResponseGate()
+        backend.respondTo("GET", "/selftest/", ok().heldBy(gate))
+        val call = CompletableFuture.supplyAsync { runBlocking { client().get("${backend.url}/selftest/").status.value } }
+        backend.awaitRequest()
+
+        assertFailure { backend.awaitIdle(200.milliseconds) }
+            .isInstanceOf<AssertionError>()
+            .messageContains("FakeBackend still busy")
+
+        gate.release()
+        assertThat(call.get(5, TimeUnit.SECONDS)).isEqualTo(200)
+    }
+
+    @Test
+    fun givenNoRequests_whenAwaitIdle_thenReturnsImmediately() {
+        val started = System.nanoTime()
+
+        backend.awaitIdle()
+
+        assertThat((System.nanoTime() - started) < 1.seconds.inWholeNanoseconds).isTrue()
+    }
 }

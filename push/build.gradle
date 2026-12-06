@@ -55,5 +55,4 @@ dependencies {
 
     testImplementation project(':test-utils')
     testImplementation libs.junit
-    testImplementation libs.ktor.client.okhttp
 }

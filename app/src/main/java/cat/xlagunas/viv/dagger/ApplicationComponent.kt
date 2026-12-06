@@ -27,7 +27,6 @@ import dagger.Component
 import io.ktor.client.HttpClient
 import okhttp3.OkHttpClient
 import org.jetbrains.annotations.NotNull
-import retrofit2.Retrofit
 import javax.inject.Singleton
 
 @Component(
@@ -61,8 +60,6 @@ interface ApplicationComponent {
     fun sqlDriver(): SqlDriver
 
     fun settings(): Settings
-
-    fun retrofit(): Retrofit
 
     fun friendConverter(): FriendConverter
 

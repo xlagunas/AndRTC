@@ -2,14 +2,19 @@ package cat.xlagunas.e2e.backend
 
 import cat.xlagunas.test.utils.http.ReceivedRequest
 import cat.xlagunas.test.utils.http.RouteTable
-import cat.xlagunas.test.utils.http.toMockResponse
-import cat.xlagunas.test.utils.http.toReceivedRequest
-import com.google.gson.GsonBuilder
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
-import java.net.InetAddress
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.response.respondText
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -18,56 +23,85 @@ import java.util.concurrent.CopyOnWriteArrayList
  * non-control requests received since then and `GET /__health` answers `ok`.
  */
 class E2eBackend(private val scenarios: Map<String, (RouteTable) -> Unit> = Scenarios.all) {
-    private val server = MockWebServer()
+    private var server: EmbeddedServer<*, *>? = null
+    private var port: Int = 0
     private val routes = RouteTable()
     private val log = CopyOnWriteArrayList<ReceivedRequest>()
-    private val gson = GsonBuilder().serializeNulls().create()
 
-    init {
-        server.dispatcher = ControlDispatcher()
+    /** Base URL without a trailing slash; valid after [start]. */
+    val url: String
+        get() = "http://127.0.0.1:$port"
+
+    /** Starts listening on [port] (0 picks a free one); throws when the port is taken. */
+    fun start(port: Int) {
+        val started =
+            embeddedServer(CIO, port = port, host = "127.0.0.1") {
+                intercept(ApplicationCallPipeline.Call) { dispatch(call) }
+            }
+        started.start(wait = false)
+        try {
+            this.port = runBlocking { started.engine.resolvedConnectors().first().port }
+        } catch (e: Throwable) {
+            started.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
+            throw e
+        }
+        server = started
     }
 
-    /** Base URL without a trailing slash. */
-    val url: String
-        get() = server.url("/").toString().removeSuffix("/")
+    fun shutdown() {
+        server?.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
+        server = null
+    }
 
-    fun start(port: Int) = server.start(InetAddress.getByName("127.0.0.1"), port)
-
-    fun shutdown() = server.shutdown()
-
-    private fun select(name: String): MockResponse {
-        val scenario =
-            scenarios[name]
-                ?: return MockResponse().setResponseCode(404)
-                    .setBody("Unknown scenario '$name'. Known: ${scenarios.keys.sorted().joinToString()}")
+    private suspend fun select(
+        call: ApplicationCall,
+        name: String,
+    ) {
+        val scenario = scenarios[name]
+        if (scenario == null) {
+            call.respondText(
+                "Unknown scenario '$name'. Known: ${scenarios.keys.sorted().joinToString()}",
+                status = HttpStatusCode.NotFound,
+            )
+            return
+        }
         synchronized(this) {
             routes.clear()
             log.clear()
             scenario(routes)
         }
-        return MockResponse().setResponseCode(200).setBody("ok")
+        call.respondText("ok")
     }
 
-    private fun requestLog(): MockResponse {
-        val entries =
-            log.map { mapOf("method" to it.method, "path" to it.path, "query" to it.query, "body" to it.body) }
-        return MockResponse().setResponseCode(200)
-            .setHeader("Content-Type", "application/json")
-            .setBody(gson.toJson(entries))
+    private suspend fun respondRequestLog(call: ApplicationCall) {
+        val body =
+            buildJsonArray {
+                log.forEach {
+                    addJsonObject {
+                        put("method", it.method)
+                        put("path", it.path)
+                        put("query", it.query)
+                        put("body", it.body)
+                    }
+                }
+            }.toString()
+        call.respondText(body, ContentType.Application.Json)
     }
 
-    private inner class ControlDispatcher : Dispatcher() {
-        override fun dispatch(request: RecordedRequest): MockResponse {
-            val received = request.toReceivedRequest()
-            val path = received.path
-            return when {
-                path == "/__health" -> MockResponse().setResponseCode(200).setBody("ok")
-                path == "/__requests" -> requestLog()
-                path.startsWith("/__scenario/") && received.method == "POST" -> select(path.removePrefix("/__scenario/"))
-                else -> {
-                    log.add(received)
-                    routes.match(received.method, path)?.toMockResponse()
-                        ?: MockResponse().setResponseCode(404).setBody("No route for ${received.method} $path")
+    private suspend fun dispatch(call: ApplicationCall) {
+        val received = call.toReceivedRequest()
+        val path = received.path
+        when {
+            path == "/__health" -> call.respondText("ok")
+            path == "/__requests" -> respondRequestLog(call)
+            path.startsWith("/__scenario/") && received.method == "POST" -> select(call, path.removePrefix("/__scenario/"))
+            else -> {
+                log.add(received)
+                val response = routes.match(received.method, path)
+                if (response != null) {
+                    call.respondFake(response)
+                } else {
+                    call.respondText("No route for ${received.method} $path", status = HttpStatusCode.NotFound)
                 }
             }
         }
