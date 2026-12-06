@@ -1,6 +1,5 @@
 package cat.xlagunas.core.network
 
-import com.google.gson.Gson
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
@@ -8,31 +7,11 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 
 /**
  * Builds the HTTP stack used by the app, so production and tests share one configuration.
  */
 object HttpClientFactory {
-    fun okHttpClient(interceptors: List<Interceptor>): OkHttpClient =
-        OkHttpClient.Builder()
-            .apply { interceptors.forEach { addInterceptor(it) } }
-            .build()
-
-    fun retrofit(
-        baseUrl: String,
-        client: OkHttpClient,
-        gson: Gson,
-    ): Retrofit =
-        Retrofit.Builder()
-            .addConverterFactory(GsonConverterFactory.create(gson))
-            .client(client)
-            .baseUrl(baseUrl)
-            .build()
-
     /**
      * The shared JSON configuration of every Ktor client.
      *

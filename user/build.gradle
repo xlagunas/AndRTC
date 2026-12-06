@@ -67,12 +67,10 @@ dependencies {
 
 
     implementation libs.glide
-    implementation libs.glide.okhttp3.integration
     ksp libs.glide.ksp
 
     implementation libs.androidx.constraintlayout
 
-    implementation libs.okhttp
 
     implementation libs.androidx.core.ktx
 
