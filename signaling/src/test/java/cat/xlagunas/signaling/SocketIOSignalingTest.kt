@@ -6,14 +6,12 @@ import cat.xlagunas.signaling.TestUtils.fakeLocalSession
 import cat.xlagunas.signaling.TestUtils.fakeOfferSessionMessage
 import cat.xlagunas.signaling.controller.SocketIOController
 import cat.xlagunas.signaling.controller.SocketIOControllerTest
-import cat.xlagunas.signaling.data.SessionAdapter
 import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Session
-import com.google.gson.GsonBuilder
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -22,16 +20,14 @@ import org.assertj.core.api.Assertions
 import org.junit.Test
 
 class SocketIOSignalingTest {
-    private val gson =
-        GsonBuilder().registerTypeAdapter(Session::class.java, SessionAdapter()).create()
     private val messageMapper =
-        MessageMapper(gson)
+        MessageMapper(TestUtils.json)
     private val fakeEmitter =
         SocketIOControllerTest.FakeSocketIOEmitter()
     private val webSocketController =
         SocketIOController(
             messageMapper,
-            SessionMapper(gson),
+            SessionMapper(TestUtils.json),
             fakeEmitter,
         )
     private val signalingProtocol =

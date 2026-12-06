@@ -1,16 +1,15 @@
 package cat.xlagunas.signaling.controller
 
+import cat.xlagunas.signaling.TestUtils
 import cat.xlagunas.signaling.TestUtils.fakeAnswerSessionMessage
 import cat.xlagunas.signaling.TestUtils.fakeIceCandidateMessage
 import cat.xlagunas.signaling.TestUtils.fakeLocalSession
 import cat.xlagunas.signaling.TestUtils.fakeOfferSessionMessage
-import cat.xlagunas.signaling.data.SessionAdapter
 import cat.xlagunas.signaling.data.SocketIOEmitterProvider
 import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
 import cat.xlagunas.signaling.domain.Message
 import cat.xlagunas.signaling.domain.Session
-import com.google.gson.GsonBuilder
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -23,14 +22,12 @@ import org.junit.Test
 class SocketIOControllerTest {
     private val emitter =
         FakeSocketIOEmitter()
-    private val gson =
-        GsonBuilder().registerTypeAdapter(Session::class.java, SessionAdapter()).create()
     private val messageMapper =
-        MessageMapper(gson)
+        MessageMapper(TestUtils.json)
     private val webSocketController =
         SocketIOController(
             messageMapper,
-            SessionMapper(gson),
+            SessionMapper(TestUtils.json),
             emitter,
         )
 

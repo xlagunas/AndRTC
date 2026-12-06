@@ -5,19 +5,17 @@ import cat.xlagunas.conference.ConferenceSettings
 import cat.xlagunas.conference.data.PeerConnectionDataSource
 import cat.xlagunas.conference.ui.ConferenceActivity
 import cat.xlagunas.core.di.Feature
+import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.signaling.Signaling
 import cat.xlagunas.signaling.SocketIOSignaling
 import cat.xlagunas.signaling.controller.SocketIOController
 import cat.xlagunas.signaling.data.LifecycleAwareSocketIOProvider
-import cat.xlagunas.signaling.data.SessionAdapter
 import cat.xlagunas.signaling.data.SocketIOEmitterProvider
 import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
-import cat.xlagunas.signaling.domain.Session
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import dagger.Module
 import dagger.Provides
+import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -73,14 +71,14 @@ class ConferenceModule {
 
     @Provides
     @Feature
-    fun provideMessageMapper(gson: Gson): MessageMapper {
-        return MessageMapper(gson)
+    fun provideMessageMapper(json: Json): MessageMapper {
+        return MessageMapper(json)
     }
 
     @Provides
     @Feature
-    fun provideSessionMapper(gson: Gson): SessionMapper {
-        return SessionMapper(gson)
+    fun provideSessionMapper(json: Json): SessionMapper {
+        return SessionMapper(json)
     }
 
     @Provides
@@ -173,12 +171,7 @@ class ConferenceModule {
     // TODO PROBABLY THIS NEEDS TO GO UP IN THE APP GRAPH
     @Provides
     @Feature
-    fun provideGson(): Gson {
-        return GsonBuilder().registerTypeAdapter(
-            Session::class.java,
-            SessionAdapter(),
-        ).create()
-    }
+    fun provideJson(): Json = HttpClientFactory.json
 
     @Provides
     @Feature

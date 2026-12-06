@@ -1,4 +1,5 @@
 apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
     namespace = 'cat.xlagunas.signaling'
@@ -49,7 +50,7 @@ dependencies {
     }
     implementation libs.kermit
     implementation libs.dagger
-    implementation libs.gson
+    implementation libs.kotlinx.serialization.json
 
     testImplementation libs.coroutines.test
     testImplementation libs.assertj.core

@@ -90,15 +90,6 @@
     public static ** valueOf(java.lang.String);
 }
 
-# Signaling SDP/ICE models are serialized with Gson and sent to peers: keep their JSON field names
-# (and the SdpType constant names) so release builds stay wire compatible with older versions.
--keepclassmembers class cat.xlagunas.signaling.domain.Sdp, cat.xlagunas.signaling.domain.IceCandidate {
-    <fields>;
-}
--keepclassmembers enum cat.xlagunas.signaling.domain.SdpType {
-    <fields>;
-}
-
 #Glide Http3 integration
 -keep class com.bumptech.glide.integration.okhttp3.OkHttpGlideModule
 
