@@ -6,9 +6,9 @@ import assertk.assertions.contains
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import cat.xlagunas.signaling.TestUtils
 import cat.xlagunas.signaling.controller.SocketIOController
 import cat.xlagunas.signaling.data.MessageDto
-import cat.xlagunas.signaling.data.SessionAdapter
 import cat.xlagunas.signaling.data.SocketIOEmitterProvider
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.AnswerMessage
@@ -19,14 +19,13 @@ import cat.xlagunas.signaling.domain.MessageType
 import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
-import cat.xlagunas.signaling.domain.Session
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import io.socket.emitter.Emitter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import org.junit.Test
 
 /**
@@ -35,10 +34,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageWireFormatTest {
-    private val gson: Gson =
-        GsonBuilder().registerTypeAdapter(Session::class.java, SessionAdapter()).create()
     private val emitter = RecordingEmitterProvider()
-    private val controller = SocketIOController(MessageMapper(gson), SessionMapper(gson), emitter)
+    private val controller = SocketIOController(MessageMapper(TestUtils.json), SessionMapper(TestUtils.json), emitter)
 
     @Test
     fun givenAnOffer_whenSent_thenTheDataJsonIsUnchanged() {
@@ -180,17 +177,17 @@ class MessageWireFormatTest {
 
     @Test
     fun givenMalformedOuterJson_whenReceived_thenTheFlowFails() {
-        assertFailure { MessageMapper(gson).convertMessageDto("{") }
+        assertFailure { MessageMapper(TestUtils.json).convertMessageDto("{") }
     }
 
     @Test
     fun givenASession_whenSerialized_thenItIsAnObjectWithAnId() {
-        assertThat(SessionMapper(gson).serializeSession(UserSession("abc"))).isEqualTo("{\"id\":\"abc\"}")
+        assertThat(SessionMapper(TestUtils.json).serializeSession(UserSession("abc"))).isEqualTo("{\"id\":\"abc\"}")
     }
 
     @Test
     fun givenARawSessionId_whenConverted_thenItIsTheSessionId() {
-        assertThat(SessionMapper(gson).convertSession("abc").getId()).isEqualTo("abc")
+        assertThat(SessionMapper(TestUtils.json).convertSession("abc").getId()).isEqualTo("abc")
     }
 
     private fun quote(s: String): String = '"' + s.replace("\\", "\\\\").replace("\"", "\\\"") + '"'
@@ -204,10 +201,10 @@ class MessageWireFormatTest {
     private fun outer(
         type: MessageType,
         data: String,
-    ): String = gson.toJson(MessageDto("remote", "local", type, data))
+    ): String = TestUtils.json.encodeToString(MessageDto("remote", "local", type, data))
 
     private fun sentData(expectedType: MessageType): String {
-        val dto = gson.fromJson(emitter.sent.single(), MessageDto::class.java)
+        val dto = TestUtils.json.decodeFromString<MessageDto>(emitter.sent.single())
         assertThat(dto.type).isEqualTo(expectedType)
         return dto.data
     }
@@ -240,10 +237,10 @@ class MessageWireFormatTest {
         const val CANDIDATE = "candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host"
         const val OFFER_DATA =
             "{\"receiver\":{\"id\":\"local\"},\"offer\":{\"type\":\"OFFER\",\"description\":\"" +
-                "v\\u003d0\\r\\no\\u003d- 1 2 IN IP4 127.0.0.1\\r\\na\\u003dgroup:BUNDLE 0\\r\\n\"}}"
+                "v=0\\r\\no=- 1 2 IN IP4 127.0.0.1\\r\\na=group:BUNDLE 0\\r\\n\"}}"
         const val ANSWER_DATA =
             "{\"receiver\":{\"id\":\"local\"},\"answer\":{\"type\":\"ANSWER\",\"description\":\"" +
-                "v\\u003d0\\r\\no\\u003d- 1 2 IN IP4 127.0.0.1\\r\\na\\u003dgroup:BUNDLE 0\\r\\n\"}}"
+                "v=0\\r\\no=- 1 2 IN IP4 127.0.0.1\\r\\na=group:BUNDLE 0\\r\\n\"}}"
         const val ICE_DATA =
             "{\"receiver\":{\"id\":\"local\"},\"iceCandidate\":{\"sdpMid\":\"0\",\"sdpMLineIndex\":0," +
                 "\"sdp\":\"candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host\"}}"
