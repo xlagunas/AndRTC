@@ -12,7 +12,6 @@ dependencies {
     api libs.ktor.client.mock
     implementation libs.coroutines.core
 
-    testImplementation libs.assertj.core
     testImplementation libs.coroutines.test
     testImplementation libs.kotlinx.serialization.json
 }

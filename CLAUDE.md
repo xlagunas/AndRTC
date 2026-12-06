@@ -2,7 +2,7 @@
 
 Viv is an Android WebRTC video-calling app: users register, manage a contact list and
 call each other. It is a multi-module Kotlin project using Dagger 2, coroutines and Flow, SQLDelight,
-Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
+Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, Performance).
 
 ## Modules
 
@@ -17,8 +17,8 @@ Retrofit and Firebase (Cloud Messaging, Crashlytics, Performance).
 | `push` | Firebase push token registration. |
 | `signaling` | Socket.IO signaling client used by the conference. |
 | `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on). Re-exports `test-utils-jvm`. |
-| `test-utils-jvm` | Pure-JVM shared test code (`StateRecorder`, `FakeBackend`, `RouteTable`, fixtures), re-exported by `test-utils`. |
-| `e2e-backend` | JVM fake backend (built on `test-utils-jvm` routing (`RouteTable`) and fixtures) that the Maestro E2E flows talk to. |
+| `test-utils-jvm` | Pure-JVM shared test code (`StateRecorder`, `FakeBackend` on Ktor `MockEngine`, `RouteTable`, fixtures), re-exported by `test-utils`. |
+| `e2e-backend` | JVM fake backend, a Ktor server (CIO) (built on `test-utils-jvm` routing (`RouteTable`) and fixtures) that the Maestro E2E flows talk to. |
 
 Feature modules follow `ui/` → `domain/` → `data/` packages (`domain` holds interfaces and
 models, `data` holds DTOs, converters, APIs and repository implementations). Older modules
@@ -133,22 +133,22 @@ Every PR that adds or changes behaviour follows these rules:
 
 - **Layer 1 — core integration tests (JVM, the default).** Drive a ViewModel (or a push
   `MessageProcessor`) with the *real* core underneath: repositories, data sources,
-  converters, `AuthHeaderInterceptor`, the SQLDelight database in memory (`jdbcInMemoryDriver()` from `test-utils`, plain JVM; the push harness keeps `androidSqlDriver(context, null)` under Robolectric), and Retrofit built
-  with `HttpClientFactory`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
+  converters, `AuthHeaderPlugin`, the SQLDelight database in memory (`jdbcInMemoryDriver()` from `test-utils`, plain JVM; the push harness keeps `androidSqlDriver(context, null)` under Robolectric), and the Ktor client built
+  with `HttpClientFactory.ktorClient(backend.engine, backend.url)`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
   `RecordingNavigator`, and Firebase, time and notifications with hand-written fakes.
   Build the graph by hand in a small harness, not with Dagger.
 - **Assert only observable behaviour:** the sequence of states (Turbine `test { }`), the
   recorded navigation, the HTTP requests the backend received, and persisted data when
   that is the behaviour. Cover success, 401/403, other 4xx, 5xx, disconnect and malformed
   body for each action that hits the network. Use only `FakeResponse` / `ReceivedRequest`
-  from `FakeBackend`; never import MockWebServer types in tests.
+  from `FakeBackend`; never import HTTP engine types (MockEngine, OkHttp) in tests.
 - **Write tests that can move to `commonTest`:** AssertK for assertions in new tests (not
   AssertJ), Turbine inside `runTest` for `Flow`/`StateFlow` (ViewModel state included); `recordStates`
   remains only for `Flow`.
 - **Never mock** repositories, data sources or converters in new tests. Prefer fakes in
   `test-utils`. Mockito only for an Android platform edge that stays in `androidMain`; if a
   mock is unavoidable in code that moves to the shared core, use Mokkery.
-- **No new test code tied to Retrofit or Dagger** beyond the adapters in
+- **No new test code tied to an HTTP engine or Dagger** beyond the adapters in
   `test-utils` (`CoreTestRule`, `recordStates`), so tests move to `commonTest` mechanically.
 - **Layer 2 — pure unit tests** only for logic with no collaborators (converters,
   mappers, decisions such as `PermissionsOutcome`).
@@ -176,7 +176,8 @@ Every PR that adds or changes behaviour follows these rules:
   `StateRecorder` is `AutoCloseable`: `close()` detaches it from its source, so close the
   recorders you create (the core harnesses do it in their own `close()`).
 - Never assert "nothing happened" right after an action: wait for the work to finish first
-  (e.g. `awaitHttpIdle()` in `UserCoreHarness` before asserting no navigation).
+  (`FakeBackend.awaitIdle()` or the harness helpers such as `awaitHttpIdle()` in
+  `UserCoreHarness`, before asserting no navigation).
 - Test names follow `givenX_whenY_thenZ`.
 - Kotlin classes are final. Annotate a class with `@OpenForTesting` (from `core`) to make
   it mockable in debug builds through the `kotlin-allopen` plugin, instead of adding `open`.
@@ -215,6 +216,8 @@ Every PR that adds or changes behaviour follows these rules:
 
 ## Gotchas
 
+- OkHttp is a direct dependency only of `app` (Ktor engine, logging, Chucker) and `conference`
+  (Socket.IO `IO.Options`); shared modules must not add it.
 - `android.nonTransitiveRClass=false`: modules rely on transitive `R` classes. Do not
   flip it without refactoring the `R` imports.
 - `app/build.gradle` excludes `com.google.protobuf:protobuf-lite` everywhere to avoid a
