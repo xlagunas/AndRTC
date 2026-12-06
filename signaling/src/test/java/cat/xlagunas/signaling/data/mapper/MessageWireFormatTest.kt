@@ -1,7 +1,9 @@
 package cat.xlagunas.signaling.data.mapper
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import cat.xlagunas.signaling.controller.SocketIOController
@@ -105,6 +107,93 @@ class MessageWireFormatTest {
             assertThat(received.size).isEqualTo(1)
             assertIceCore((received[0] as IceCandidateMessage).iceCandidate)
         }
+
+    @Test
+    fun givenAnIceCandidate_whenSent_thenTheOuterMessageHasFromToTypeDataInOrder() {
+        controller.sendMessage(IceCandidateMessage(UserSession("remote"), IceCandidate("0", 0, CANDIDATE)))
+
+        assertThat(emitter.sent.single()).isEqualTo(
+            "{\"from\":\"local\",\"to\":\"remote\",\"type\":\"ICE_CANDIDATE\",\"data\":" +
+                quote(ICE_DATA) + "}",
+        )
+    }
+
+    @Test
+    fun givenAnIceCandidateWithoutSdpMid_whenSent_thenSdpMidIsOmitted() {
+        controller.sendMessage(IceCandidateMessage(UserSession("remote"), IceCandidate(null, 2, CANDIDATE)))
+
+        val data = sentData(MessageType.ICE_CANDIDATE)
+        assertThat(data).isEqualTo(
+            "{\"receiver\":{\"id\":\"local\"},\"iceCandidate\":{\"sdpMLineIndex\":2,\"sdp\":\"$CANDIDATE\"}}",
+        )
+        assertThat(data).doesNotContain("sdpMid")
+    }
+
+    @Test
+    fun givenPranswerSdp_whenSent_thenTheTypeNameIsOnTheWire() {
+        controller.sendMessage(OfferMessage(UserSession("remote"), Sdp(SdpType.PRANSWER, "x")))
+
+        assertThat(sentData(MessageType.OFFER)).contains("\"type\":\"PRANSWER\"")
+    }
+
+    @Test
+    fun givenRollbackSdp_whenSent_thenTheTypeNameIsOnTheWire() {
+        controller.sendMessage(OfferMessage(UserSession("remote"), Sdp(SdpType.ROLLBACK, "x")))
+
+        assertThat(sentData(MessageType.OFFER)).contains("\"type\":\"ROLLBACK\"")
+    }
+
+    @Test
+    fun givenAnOuterMessageLiteralWithAnExtraField_whenReceived_thenItParses() =
+        runTest(UnconfinedTestDispatcher()) {
+            val received = mutableListOf<Message>()
+            val job = launch { controller.observeDirectMessages().collect { received.add(it) } }
+
+            emitter.receive(
+                "{\"from\":\"remote\",\"to\":\"local\",\"type\":\"ICE_CANDIDATE\",\"extra\":1,\"data\":" +
+                    quote(ICE_DATA) + "}",
+            )
+            job.cancel()
+
+            assertThat(received.size).isEqualTo(1)
+            assertThat(received[0]).isInstanceOf(IceCandidateMessage::class)
+            assertIceCore((received[0] as IceCandidateMessage).iceCandidate)
+        }
+
+    @Test
+    fun givenAPranswerOffer_whenReceived_thenTheSdpTypeParses() =
+        runTest(UnconfinedTestDispatcher()) {
+            val received = mutableListOf<Message>()
+            val job = launch { controller.observeDirectMessages().collect { received.add(it) } }
+
+            emitter.receive(
+                outer(
+                    MessageType.OFFER,
+                    "{\"receiver\":{\"id\":\"local\"},\"offer\":{\"type\":\"PRANSWER\",\"description\":\"x\"}}",
+                ),
+            )
+            job.cancel()
+
+            assertThat(received.size).isEqualTo(1)
+            assertThat((received[0] as OfferMessage).offer.type).isEqualTo(SdpType.PRANSWER)
+        }
+
+    @Test
+    fun givenMalformedOuterJson_whenReceived_thenTheFlowFails() {
+        assertFailure { MessageMapper(gson).convertMessageDto("{") }
+    }
+
+    @Test
+    fun givenASession_whenSerialized_thenItIsAnObjectWithAnId() {
+        assertThat(SessionMapper(gson).serializeSession(UserSession("abc"))).isEqualTo("{\"id\":\"abc\"}")
+    }
+
+    @Test
+    fun givenARawSessionId_whenConverted_thenItIsTheSessionId() {
+        assertThat(SessionMapper(gson).convertSession("abc").getId()).isEqualTo("abc")
+    }
+
+    private fun quote(s: String): String = '"' + s.replace("\\", "\\\\").replace("\"", "\\\"") + '"'
 
     private fun assertIceCore(candidate: IceCandidate) {
         assertThat(candidate.sdpMid).isEqualTo("0")
