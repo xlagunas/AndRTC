@@ -50,7 +50,6 @@ dependencies {
     }
     implementation libs.kermit
     implementation libs.dagger
-    implementation libs.gson
     implementation libs.kotlinx.serialization.json
 
     testImplementation libs.coroutines.test

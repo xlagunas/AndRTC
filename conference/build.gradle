@@ -70,8 +70,6 @@ dependencies {
     implementation libs.coroutines.android
     implementation libs.coroutines.core
 
-    //Need the dependency to compile the bundle in prod with proguard
-    compileOnly libs.retrofit.converter.gson
 
     //TODO once this is propagated implement right version
     implementation(libs.socketio.client) {
@@ -80,6 +78,8 @@ dependencies {
     }
     implementation libs.webrtc
     implementation libs.okhttp
+    // ApplicationComponent exposes retrofit(); KSP needs the type to resolve when processing ConferenceComponent
+    compileOnly libs.retrofit
     implementation libs.kermit
     implementation libs.material
 

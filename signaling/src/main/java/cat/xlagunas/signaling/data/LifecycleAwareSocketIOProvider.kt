@@ -12,6 +12,11 @@ import javax.inject.Inject
 
 private val log = Logger.withTag("LifecycleAwareSocketIOProvider")
 
+/**
+ * Keeps the app [OkHttpClient] on purpose: the Socket.IO Java client (and the WebRTC stack) can only
+ * use OkHttp, through `IO.setDefaultOkHttpWebSocketFactory` / `IO.setDefaultOkHttpCallFactory`.
+ * It is Android-only and is not replaced by Ktor.
+ */
 class LifecycleAwareSocketIOProvider
     @Inject
     constructor(
