@@ -12,10 +12,9 @@ application {
 
 dependencies {
     implementation project(':test-utils-jvm')
-    implementation libs.okhttp.mockwebserver
-    implementation libs.gson
-
-    testImplementation libs.okhttp
+    implementation libs.ktor.server.core
+    implementation libs.ktor.server.cio
+    implementation libs.kotlinx.serialization.json
 }
 
 // CI runs testDevelopmentDebugUnitTest; this JVM module has no variants, so alias it.

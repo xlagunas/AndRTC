@@ -11,7 +11,8 @@ fun main() {
     val backend = E2eBackend()
     try {
         backend.start(port)
-    } catch (e: BindException) {
+    } catch (e: Throwable) {
+        if (generateSequence(e) { it.cause }.none { it is BindException }) throw e
         System.err.println("Port $port is in use")
         exitProcess(1)
     }
