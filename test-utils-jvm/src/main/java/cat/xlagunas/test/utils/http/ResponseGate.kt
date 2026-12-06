@@ -1,7 +1,9 @@
 package cat.xlagunas.test.utils.http
 
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 
 /**
@@ -10,10 +12,18 @@ import kotlin.time.Duration
  * in-flight state before releasing the answer.
  */
 class ResponseGate {
-    private val latch = CountDownLatch(1)
+    private val released = CompletableDeferred<Unit>()
 
     /** Lets the held response go out. Safe to call more than once. */
-    fun release() = latch.countDown()
+    fun release() {
+        released.complete(Unit)
+    }
 
-    internal fun await(timeout: Duration): Boolean = latch.await(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+    /**
+     * Waits for [release], returning false after [timeout]. The timeout runs on
+     * [Dispatchers.Default] so it is wall-clock time even inside `runTest`, whose virtual
+     * time would otherwise fire it immediately.
+     */
+    internal suspend fun await(timeout: Duration): Boolean =
+        withContext(Dispatchers.Default) { withTimeoutOrNull(timeout) { released.await() } != null }
 }

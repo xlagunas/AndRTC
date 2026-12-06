@@ -12,7 +12,6 @@ import cat.xlagunas.test.utils.http.httpError
 import com.google.gson.Gson
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.request.get
@@ -52,8 +51,7 @@ class HttpClientFactoryTest {
         server.shutdown()
     }
 
-    private fun ktor(baseUrl: String = backend.url): HttpClient =
-        HttpClientFactory.ktorClient(OkHttp.create(), baseUrl).also { client = it }
+    private fun ktor(baseUrl: String = backend.url): HttpClient = HttpClientFactory.ktorClient(backend.engine, baseUrl).also { client = it }
 
     private fun json(body: String) = FakeResponse(body = body, json = true)
 

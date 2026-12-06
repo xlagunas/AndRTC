@@ -87,7 +87,6 @@ class ContactsPushCoreTest {
 
     @Test
     fun givenDisconnect_whenFriendshipPush_thenErrorLoggedAndContactsKept() {
-        // No request count assertion: OkHttp may retry a dropped connection.
         assertRefreshFailureKeepsContacts(disconnect())
     }
 

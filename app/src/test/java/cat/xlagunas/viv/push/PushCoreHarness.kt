@@ -36,7 +36,6 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import com.russhwolf.settings.MapSettings
-import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -68,7 +67,7 @@ class PushCoreHarness(
     val friendDao: FriendDao = FriendDao(database, rule.dispatchers)
 
     private val ktorClient =
-        HttpClientFactory.ktorClient(OkHttp.create(), backend.url) {
+        HttpClientFactory.ktorClient(backend.engine, backend.url) {
             install(AuthHeaderPlugin(dataStore))
         }
 

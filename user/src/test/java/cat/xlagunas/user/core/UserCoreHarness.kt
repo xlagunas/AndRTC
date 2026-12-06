@@ -29,30 +29,24 @@ import cat.xlagunas.user.register.RegisterViewModel
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 import kotlin.time.Duration
 
 /**
  * The user feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
  * navigation and Firebase are fakes.
  *
- * One Ktor client (with the auth header plugin) serves the user and push token APIs. It runs on
- * this OkHttpClient (its dispatcher and idle callback) and resumes on `dispatchers.io`, which is the
- * unconfined test dispatcher, so its work runs inline on the OkHttp thread and [awaitHttpIdle]
- * covers every request. With CoreTestRule's unconfined test
- * dispatchers (including Dispatchers.Main), the ViewModel and repository work after each call
- * runs inline on that OkHttp thread, so OkHttp's idle callback fires only after it has finished;
- * a confined dispatcher (e.g. StandardTestDispatcher) would break this. Use [awaitHttpIdle]
- * before asserting that something did not happen. [close] clears the ViewModels (cancelling
- * their coroutines) and closes the database.
+ * One Ktor client (with the auth header plugin) serves the user and push token APIs over
+ * [FakeBackend.engine]. With CoreTestRule's unconfined test dispatchers (including
+ * Dispatchers.Main), the ViewModel and repository work after each call resumes inline on the
+ * backend's engine thread, which the backend counts as busy until that work has finished, so
+ * [awaitHttpIdle] covers it; a confined dispatcher (e.g. StandardTestDispatcher) would break
+ * this. Use [awaitHttpIdle] before asserting that something did not happen. [close] clears the
+ * ViewModels (cancelling their coroutines) and closes the database.
  */
 class UserCoreHarness(
-    backend: FakeBackend,
+    private val backend: FakeBackend,
     rule: CoreTestRule,
 ) {
     private val dispatchers = rule.dispatchers
@@ -70,23 +64,8 @@ class UserCoreHarness(
     val userDao: UserDao = UserDao(database, dispatchers)
     val friendDao: FriendDao = FriendDao(database, dispatchers)
 
-    private val httpClient: OkHttpClient = HttpClientFactory.okHttpClient(emptyList())
-    private val httpIdleLock = ReentrantLock()
-    private val httpIdle = httpIdleLock.newCondition()
-
-    init {
-        // The harness owns this client, so this is its only idle callback.
-        httpClient.dispatcher.idleCallback = Runnable { httpIdleLock.withLock { httpIdle.signalAll() } }
-    }
-
     private val ktorClient: HttpClient =
-        HttpClientFactory.ktorClient(
-            OkHttp.create {
-                preconfigured = httpClient
-                dispatcher = dispatchers.io
-            },
-            backend.url,
-        ) { install(AuthHeaderPlugin(dataStore)) }
+        HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val viewModelStore = ViewModelStore()
     private val viewModelCount = AtomicInteger(0)
@@ -115,21 +94,10 @@ class UserCoreHarness(
     fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
 
     /**
-     * Returns once the HTTP client has no running or queued calls, i.e. every response
-     * callback (and the coroutine work it resumes) has finished. Fails after [timeout].
+     * Returns once the backend has no request in flight and the client work each response
+     * resumed (repository, ViewModel) has finished. Fails after [timeout].
      */
-    fun awaitHttpIdle(timeout: Duration = StateRecorder.DEFAULT_TIMEOUT) {
-        val dispatcher = httpClient.dispatcher
-        httpIdleLock.withLock {
-            var remaining = timeout.inWholeNanoseconds
-            var busy = dispatcher.runningCallsCount() + dispatcher.queuedCallsCount()
-            while (busy > 0 && remaining > 0) {
-                remaining = httpIdle.awaitNanos(remaining)
-                busy = dispatcher.runningCallsCount() + dispatcher.queuedCallsCount()
-            }
-            if (busy > 0) throw AssertionError("HTTP client still had $busy calls after $timeout")
-        }
-    }
+    fun awaitHttpIdle(timeout: Duration = StateRecorder.DEFAULT_TIMEOUT) = backend.awaitIdle(timeout)
 
     fun givenLoggedInUser(id: Long = 3) {
         runBlocking { userDao.insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null)) }
