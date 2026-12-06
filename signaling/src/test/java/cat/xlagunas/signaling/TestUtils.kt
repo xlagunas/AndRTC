@@ -8,8 +8,16 @@ import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.signaling.domain.Session
+import kotlinx.serialization.json.Json
 
 object TestUtils {
+    val json: Json =
+        Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+            encodeDefaults = true
+        }
+
     fun fakeLocalSession(): Session = UserSession("1234")
 
     fun fakeOfferSessionDescription() =
