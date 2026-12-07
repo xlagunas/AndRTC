@@ -42,7 +42,7 @@ curl localhost:8484/__health
 
 Scenarios: `logged_in_contacts` (auth, contact list, search, accept/reject/request, call creation),
 `contacts_empty` (logged in, no contacts), `register` (`PUT /user/` succeeds), `login_rejected`
-(`POST /auth/` returns 401), `empty` (no routes).
+(`POST /auth` returns 401), `empty` (no routes).
 
 ## Assert a request reached the backend
 
@@ -55,7 +55,7 @@ method and path (and, optionally, a body containing the `BODY_CONTAINS` substrin
     env:
       BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
       METHOD: POST
-      PATH: /auth/
+      PATH: /auth
       BODY_CONTAINS: anna
 ```
 

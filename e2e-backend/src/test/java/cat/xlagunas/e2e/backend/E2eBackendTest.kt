@@ -154,7 +154,7 @@ class E2eBackendTest {
     fun givenLoginRejected_whenAuth_then401() {
         call("POST", "/__scenario/login_rejected")
 
-        assertThat(call("POST", "/auth/", "{}").statusCode()).isEqualTo(401)
+        assertThat(call("POST", "/auth", "{}").statusCode()).isEqualTo(401)
     }
 
     @Test
@@ -165,7 +165,7 @@ class E2eBackendTest {
 
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body()).isEqualTo(fixture("contact/contact_list_empty.json"))
-        assertThat(call("POST", "/auth/", "{}").statusCode()).isEqualTo(200)
+        assertThat(call("POST", "/auth", "{}").statusCode()).isEqualTo(200)
     }
 
     @Test

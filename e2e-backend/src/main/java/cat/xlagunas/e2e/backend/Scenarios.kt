@@ -21,14 +21,14 @@ object Scenarios {
                 routes.contactList("contact/contact_list_empty.json")
             },
             "login_rejected" to { routes ->
-                routes.respondTo("POST", "/auth/", httpError(401))
+                routes.respondTo("POST", "/auth", httpError(401))
                 routes.contactList("contact/contact_list_empty.json")
             },
             "empty" to { },
         )
 
     private fun RouteTable.authenticatedUser() {
-        respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        respondTo("POST", "/auth", ok("user/auth_token.json"))
         respondTo("GET", "/user/", ok("user/user_anna.json"))
         respondTo("PUT", "/token/", ok())
     }

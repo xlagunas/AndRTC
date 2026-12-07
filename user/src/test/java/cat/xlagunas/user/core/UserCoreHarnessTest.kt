@@ -53,14 +53,14 @@ class UserCoreHarnessTest {
         harness.loginViewModel().login("anna", "secret")
         harness.awaitHttpIdle()
 
-        assertThat(backend.requests.map { it.path }).containsExactly("/auth/", "/user/", "/token/")
+        assertThat(backend.requests.map { it.path }).containsExactly("/auth", "/user/", "/token/")
     }
 
     @Test
     fun givenRequestHeld_whenHarnessClosedThenReleased_thenStatesStopAtLoadingAndNoNavigation() {
         val gate = ResponseGate()
         givenBackendAcceptsLogin()
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json").heldBy(gate))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json").heldBy(gate))
         val viewModel = harness.loginViewModel()
         val states = recordStates(viewModel.loginState, rule.testScope)
         viewModel.login("anna", "secret")
@@ -73,7 +73,7 @@ class UserCoreHarnessTest {
         assertThat(states.values).containsExactly(LoginState.Idle, LoginState.Loading)
         states.close()
         assertThat(harness.navigator.calls.values).isEmpty()
-        assertThat(backend.requests.map { it.path }).containsExactly("/auth/")
+        assertThat(backend.requests.map { it.path }).containsExactly("/auth")
     }
 
     @Test
@@ -93,7 +93,7 @@ class UserCoreHarnessTest {
     }
 
     private fun givenBackendAcceptsLogin() {
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", ok("user/user_anna.json"))
         backend.respondTo("PUT", "/token/", ok())
     }

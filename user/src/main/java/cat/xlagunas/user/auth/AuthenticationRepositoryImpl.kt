@@ -58,7 +58,7 @@ class AuthenticationRepositoryImpl
                 }
                 log.i("Successfully logged in user")
             } catch (e: Throwable) {
-                // A failure (or cancellation) after /auth/ must not leave a half-logged-in token
+                // A failure (or cancellation) after /auth must not leave a half-logged-in token
                 // behind: the interceptor would attach it to every later request. Runs outside
                 // withContext, which would refuse to start in a cancelled coroutine. Once the
                 // login is fully persisted (row and current user id) the token is kept, so a
