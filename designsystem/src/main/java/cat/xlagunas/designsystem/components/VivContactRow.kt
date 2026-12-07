@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,7 +39,7 @@ fun VivContactRow(
         headline = name,
         supporting = if (pending) pendingText else "@$username",
         modifier = (if (pending) modifier.alpha(0.5f) else modifier).semantics(mergeDescendants = true) {},
-        leading = { Box(Modifier.clearAndSetSemantics {}) { VivAvatar(name, username) } },
+        leading = { VivAvatar(name, username) },
         trailing =
             if (pending) {
                 null

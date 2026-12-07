@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -48,7 +49,7 @@ fun avatarColor(key: String): Color {
  * Up to two upper-cased initials: the first code point of each of the first two words of [name], or
  * the first code point of [fallbackKey] when [name] is blank. Empty when both are blank.
  */
-fun initials(
+internal fun initials(
     name: String,
     fallbackKey: String,
 ): String {
@@ -67,7 +68,7 @@ private fun firstCodePoint(word: String): String =
         word.substring(0, 1)
     }
 
-/** Circle with the initials of [name] on a colour derived from [key]. Decorative: callers merge semantics. */
+/** Circle with the initials of [name] on a colour derived from [key]. Decorative: it has no semantics of its own. */
 @Composable
 fun VivAvatar(
     name: String,
@@ -76,7 +77,7 @@ fun VivAvatar(
     size: Dp = 36.dp,
 ) {
     Box(
-        modifier = modifier.size(size).clip(CircleShape).background(avatarColor(key)),
+        modifier = modifier.clearAndSetSemantics {}.size(size).clip(CircleShape).background(avatarColor(key)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
