@@ -26,9 +26,4 @@
         <item name="windowNoTitle">true</item>
     </style>
 
-    <!-- Temporary: replaced by the AndroidX SplashScreen theme in the next commit. -->
-    <style name="AppTheme.SplashTheme" parent="AppTheme.NoActionBar">
-        <item name="android:windowBackground">@drawable/background_splash</item>
-    </style>
-
 </resources>
