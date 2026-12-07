@@ -21,10 +21,10 @@ class AuthenticationApi(private val client: HttpClient) {
     suspend fun getUser(): UserDto = client.get("/user/").body()
 
     suspend fun loginUser(authCredentials: AuthDto): AuthTokenDto =
-        client.post("/auth/") {
+        client.post("/auth") {
             contentType(ContentType.Application.Json)
             setBody(authCredentials)
         }.body()
 
-    suspend fun refreshUserToken(): AuthTokenDto = client.get("/refresh/").body()
+    suspend fun refreshUserToken(): AuthTokenDto = client.get("/refresh").body()
 }

@@ -69,7 +69,7 @@ class LoginCoreTest {
 
             val auth = backend.awaitRequest()
             assertThat(auth.method).isEqualTo("POST")
-            assertThat(auth.path).isEqualTo("/auth/")
+            assertThat(auth.path).isEqualTo("/auth")
             assertThat(auth.body).isEqualTo("""{"username":"anna","password":"secret"}""")
             val user = backend.awaitRequest()
             assertThat(user.method).isEqualTo("GET")
@@ -100,20 +100,20 @@ class LoginCoreTest {
 
     @Test
     fun givenUnauthorized_whenLogin_thenAuthenticationErrorAndNoSession() {
-        backend.respondTo("POST", "/auth/", httpError(401))
+        backend.respondTo("POST", "/auth", httpError(401))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(InvalidLoginState("Authentication error"))
             assertNoNavigation()
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
-            assertThat(backend.requests.map { it.path }).containsExactly("/auth/")
+            assertThat(backend.requests.map { it.path }).containsExactly("/auth")
         }
     }
 
     @Test
     fun givenConflict_whenLogin_thenAlreadyRegisteredError() {
-        backend.respondTo("POST", "/auth/", httpError(409))
+        backend.respondTo("POST", "/auth", httpError(409))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -124,7 +124,7 @@ class LoginCoreTest {
 
     @Test
     fun givenServerError_whenLogin_thenRawErrorMessageAndNoNavigation() {
-        backend.respondTo("POST", "/auth/", httpError(500))
+        backend.respondTo("POST", "/auth", httpError(500))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -135,7 +135,7 @@ class LoginCoreTest {
 
     @Test
     fun givenDisconnect_whenLogin_thenRawErrorMessageAndNoNavigation() {
-        backend.respondTo("POST", "/auth/", disconnect())
+        backend.respondTo("POST", "/auth", disconnect())
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -146,7 +146,7 @@ class LoginCoreTest {
 
     @Test
     fun givenMalformedAuthResponse_whenLogin_thenErrorAndNoNavigation() {
-        backend.respondTo("POST", "/auth/", malformedJson())
+        backend.respondTo("POST", "/auth", malformedJson())
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -157,7 +157,7 @@ class LoginCoreTest {
 
     @Test
     fun givenUserFetchFails_whenLogin_thenErrorAndNoUserPersisted() {
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", httpError(500))
 
         runLogin {
@@ -172,7 +172,7 @@ class LoginCoreTest {
 
     @Test
     fun givenForbidden_whenLogin_thenErrorAndNoNavigation() {
-        backend.respondTo("POST", "/auth/", httpError(403))
+        backend.respondTo("POST", "/auth", httpError(403))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -206,7 +206,7 @@ class LoginCoreTest {
 
     @Test
     fun givenNotFound_whenLogin_thenRawErrorMessageAndNoSession() {
-        backend.respondTo("POST", "/auth/", httpError(404))
+        backend.respondTo("POST", "/auth", httpError(404))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -239,7 +239,7 @@ class LoginCoreTest {
 
     @Test
     fun givenUserResponseWithoutEmail_whenLogin_thenErrorAndNoSession() {
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", ok("user/user_anna_without_email.json"))
 
         runLogin {
@@ -295,13 +295,13 @@ class LoginCoreTest {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(SuccessLoginState)
             assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToProfile)
-            assertThat(backend.requests.map { it.path }).containsExactly("/auth/", "/user/")
+            assertThat(backend.requests.map { it.path }).containsExactly("/auth", "/user/")
         }
     }
 
     @Test
     fun givenUserResponseWithoutId_whenLogin_thenGenericErrorAndNoSession() {
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo(
             "GET",
             "/user/",
@@ -325,7 +325,7 @@ class LoginCoreTest {
     @Test
     fun givenInvalidCredentials_whenLoginTwice_thenErrorEmittedTwice() =
         runTest {
-            backend.respondTo("POST", "/auth/", httpError(401))
+            backend.respondTo("POST", "/auth", httpError(401))
             val viewModel = harness.loginViewModel()
             viewModel.loginState.test {
                 val error = InvalidLoginState("Authentication error")
@@ -342,7 +342,7 @@ class LoginCoreTest {
     @Test
     fun givenLoginResult_whenResultHandled_thenStateIsIdle() =
         runTest {
-            backend.respondTo("POST", "/auth/", httpError(401))
+            backend.respondTo("POST", "/auth", httpError(401))
             val viewModel = harness.loginViewModel()
             viewModel.loginState.test {
                 assertThat(awaitItem()).isEqualTo(LoginState.Idle)
@@ -362,7 +362,7 @@ class LoginCoreTest {
     }
 
     private fun givenBackendAcceptsLogin() {
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", ok("user/user_anna.json"))
         backend.respondTo("PUT", "/token/", ok())
     }
@@ -378,7 +378,7 @@ class LoginCoreTest {
         }
 
     private fun givenUserFetchFailsWith(response: FakeResponse) {
-        backend.respondTo("POST", "/auth/", ok("user/auth_token.json"))
+        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", response)
     }
 
