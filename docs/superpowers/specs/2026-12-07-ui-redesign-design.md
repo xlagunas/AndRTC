@@ -1,6 +1,6 @@
 # Viv UI redesign and brand identity — design
 
-Date: 2026-12-07. Status: draft for approval.
+Date: 2026-12-07. Status: approved.
 Mockups of the selected options (HTML and PNG): [`docs/design/ui-redesign/`](../../design/ui-redesign/README.md).
 They are illustrations: copy in them is Catalan, sizes are approximate. This document wins where they differ.
 
