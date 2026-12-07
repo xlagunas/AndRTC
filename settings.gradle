@@ -1,6 +1,6 @@
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
-include ':signaling'
+include ':signaling', ':designsystem'
 include ':app', ':conference', ':core', ':push', ':call', ':contact', ':user',':test-utils', ':test-utils-jvm', ':e2e-backend'
 
