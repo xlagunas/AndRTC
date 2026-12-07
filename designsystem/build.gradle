@@ -1,0 +1,79 @@
+plugins {
+    alias(libs.plugins.roborazzi)
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace = 'cat.xlagunas.designsystem'
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 24
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    flavorDimensions "version"
+
+    productFlavors {
+        production {}
+
+        development {}
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        targetSdk = 35
+    }
+    testOptions {
+        targetSdk = 35
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+}
+
+// Plain test runs compare against the committed baselines (verify) and fail on a difference or a
+// missing baseline. Record them with ./gradlew :designsystem:recordRoborazziDevelopmentDebug.
+roborazzi {
+    outputDir = file("src/test/screenshots")
+}
+
+dependencies {
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.runtime
+    implementation libs.compose.foundation
+    implementation libs.compose.ui
+    implementation libs.compose.material3
+    implementation libs.compose.material.icons.core
+
+    testImplementation libs.junit
+    testImplementation libs.assertk
+    testImplementation libs.robolectric
+    testImplementation libs.compose.ui.test.junit4
+    testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.compose
+    testImplementation libs.roborazzi.junit.rule
+    testImplementation libs.compose.ui.test.manifest
+}
+
+// Verify by default, scoped to this module. The record and compare tasks of the Roborazzi plugin
+// set their own properties afterwards, so they are not overridden by this default.
+tasks.withType(Test).configureEach {
+    if (!project.hasProperty('roborazzi.test.record') && !gradle.startParameter.taskNames.any { it.contains('Roborazzi') }) {
+        systemProperty 'roborazzi.test.verify', 'true'
+    }
+}
+
+// The committed baselines are inputs of the tests, so changing a PNG reruns them.
+tasks.withType(Test).configureEach {
+    inputs.dir('src/test/screenshots').withPropertyName('screenshotBaselines').optional()
+}

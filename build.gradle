@@ -10,6 +10,7 @@ buildscript {
         classpath libs.kotlin.gradle.plugin
         classpath libs.kotlin.allopen.plugin
         classpath libs.kotlin.serialization.plugin
+        classpath libs.kotlin.compose.plugin
         classpath libs.google.services.plugin
         classpath libs.firebase.perf.plugin
         classpath libs.firebase.crashlytics.plugin
@@ -71,7 +72,7 @@ def coverageExcludes = {
 }
 
 // New modules that should be covered must be added to this list.
-def coverageModules = [':app', ':core', ':user', ':contact', ':call', ':conference', ':push', ':signaling']
+def coverageModules = [':app', ':core', ':user', ':contact', ':call', ':conference', ':push', ':signaling', ':designsystem']
 
 subprojects {
     if (coverageModules.contains(path)) {

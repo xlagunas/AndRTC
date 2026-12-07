@@ -93,7 +93,7 @@ jobs:
       - name: Generate coverage report
         run: >-
           ./gradlew :koverHtmlReportCoverage :koverXmlReportCoverage
-          :app:koverXmlReportCoverage :core:koverXmlReportCoverage :user:koverXmlReportCoverage :contact:koverXmlReportCoverage :call:koverXmlReportCoverage :conference:koverXmlReportCoverage :push:koverXmlReportCoverage :signaling:koverXmlReportCoverage
+          :app:koverXmlReportCoverage :core:koverXmlReportCoverage :user:koverXmlReportCoverage :contact:koverXmlReportCoverage :call:koverXmlReportCoverage :conference:koverXmlReportCoverage :push:koverXmlReportCoverage :signaling:koverXmlReportCoverage :designsystem:koverXmlReportCoverage
 
       - name: Write coverage summary
         env:
@@ -109,7 +109,8 @@ jobs:
             --module call=call/build/reports/kover/reportCoverage.xml \
             --module conference=conference/build/reports/kover/reportCoverage.xml \
             --module push=push/build/reports/kover/reportCoverage.xml \
-            --module signaling=signaling/build/reports/kover/reportCoverage.xml > coverage-summary.md
+            --module signaling=signaling/build/reports/kover/reportCoverage.xml \
+            --module designsystem=designsystem/build/reports/kover/reportCoverage.xml > coverage-summary.md
           cat coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage report
@@ -131,6 +132,7 @@ jobs:
           path: |
             **/build/reports/tests/
             **/build/test-results/
+            **/build/outputs/roborazzi/
           retention-days: 7
 
   e2e:
