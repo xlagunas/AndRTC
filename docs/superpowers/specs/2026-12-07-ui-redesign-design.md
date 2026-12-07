@@ -1,8 +1,8 @@
 # Viv UI redesign and brand identity — design
 
 Date: 2026-12-07. Status: draft for approval.
-Mockups (HTML, open in a browser): `.superpowers/brainstorm/mockups/01-…06-*.html`. They are
-illustrations: copy in them is Catalan, sizes are approximate. This document wins where they differ.
+Mockups of the selected options (HTML and PNG): [`docs/design/ui-redesign/`](../../design/ui-redesign/README.md).
+They are illustrations: copy in them is Catalan, sizes are approximate. This document wins where they differ.
 
 ## Intent
 
@@ -125,7 +125,7 @@ font family on each). Hierarchy: large bold screen titles (≈26–32sp), 15–1
 
 ## Screens
 
-Reference mockups in brackets.
+Reference mockups in brackets: `[01]`…`[06]` are the files in `docs/design/ui-redesign/`; a letter or number after the dash is the option or screen on that page.
 
 1. **Splash** [03]: the mark only, centred, on the theme background.
 2. **Log in** [03]: mark, large title ("Welcome back"), subtitle, wide username and password

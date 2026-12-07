@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Viv — icona i entrada</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Google Sans", "Inter", system-ui, sans-serif; background:#f4f4f6; color:#1b1b1f; padding:32px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  .sub, p.d { color:#555; line-height:1.5; max-width:900px; }
+  .sub { margin:0 0 26px; } p.d { font-size:13.5px; margin:0 0 16px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; background:#1b1b1f; color:#fff; border-radius:99px; padding:2px 8px; margin-left:6px; vertical-align:2px; }
+  .icons { display:flex; gap:28px; align-items:flex-end; margin-bottom:10px; flex-wrap:wrap; }
+  .ic { text-align:center; font-size:12px; color:#555; }
+  .ic .box { width:96px; height:96px; display:grid; place-items:center; margin-bottom:8px; }
+  .round { border-radius:50%; } .squircle { border-radius:24px; }
+  hr { border:none; border-top:1px solid #ddd; margin:32px 0; }
+  .phones { display:flex; gap:26px; flex-wrap:wrap; }
+  .cap { font-size:12.5px; color:#444; margin-top:10px; width:290px; }
+  .phone { width:290px; height:600px; border-radius:38px; position:relative; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.2), 0 0 0 8px #111; }
+  .dark { --bg:#0E0E10; --s:#1E1E23; --line:#33333B; --t:#F2F2F3; --m:#A1A1AA; --pri-bg:#F2F2F3; --pri-t:#0E0E10; }
+  .light { --bg:#FAFAFA; --s:#EFEFF2; --line:#DADAE0; --t:#141416; --m:#62626B; --pri-bg:#141416; --pri-t:#FAFAFA; }
+  .phone { background:var(--bg); color:var(--t); }
+  .splash { display:grid; place-items:center; height:100%; }
+  .login { padding:96px 26px 0; }
+  .login .brand { display:flex; flex-direction:column; align-items:flex-start; gap:14px; margin-bottom:34px; }
+  .login h3 { font-size:28px; margin:0; letter-spacing:-.5px; line-height:1.15; }
+  .login .m { color:var(--m); font-size:14.5px; margin-top:6px; }
+  .field { border:1.5px solid var(--line); border-radius:14px; padding:9px 14px; margin-bottom:12px; }
+  .field .l { font-size:11.5px; color:var(--m); } .field .v { font-size:15px; margin-top:2px; }
+  .field.focus { border-color:var(--t); }
+  .b1 { background:var(--pri-bg); color:var(--pri-t); text-align:center; padding:15px; border-radius:99px; font-weight:600; margin-top:20px; }
+  .b2 { text-align:center; padding:14px; font-weight:600; font-size:14.5px; margin-top:6px; }
+  .b2 span { color:var(--m); font-weight:400; }
+  .phones.dark, hr:nth-of-type(2), h2:nth-of-type(2), p:nth-of-type(3), .sub { display:none }
+  .selected-banner{background:#141A2E;color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 20px;font-size:14px;display:inline-block}
+  .tag{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 40 40">
+    <path d="M9 6H4v28h5M31 6h5v28h-5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M13.5 13l6.5 15 6.5-15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="10.5" r="2.6" fill="#E5253A"/>
+  </symbol>
+  <symbol id="markmono" viewBox="0 0 40 40">
+    <path d="M9 6H4v28h5M31 6h5v28h-5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M13.5 13l6.5 15 6.5-15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="10.5" r="2.6" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<div class="selected-banner">Selected design · Viv UI redesign (docs/superpowers/specs/2026-12-07-ui-redesign-design.md)<br><span style="opacity:.8">Icon background and app colours are superseded by 04 (Tinta). Theme follows the system (light shown; dark as in 04).</span></div>
+<h1>Pas 3 · Icona, splash i entrada</h1>
+<p class="sub">La icona és la teva: el visor, la V i el punt rec, només redibuixada amb traços iguals i sobre un fons de marca. Respon al xat: t'agrada la icona així? I l'app ha de ser <b>només fosca</b> o ha de <b>seguir el mode del sistema</b> (fosc i clar)?</p>
+
+<h2>La icona on surt</h2>
+<p class="d">D'esquerra a dreta: la d'ara (fons turquesa per defecte), la nova en rodó (Android), en squircle (iOS), la monocroma (icones temàtiques d'Android / tintada d'iOS) i la versió sobre fons clar.</p>
+<div class="icons">
+  <div class="ic"><div class="box round" style="background:#26A69A;color:#fff"><svg width="58" height="58"><use href="#mark"/></svg></div>Ara</div>
+  <div class="ic"><div class="box round" style="background:#0E0E10;color:#fff"><svg width="58" height="58"><use href="#mark"/></svg></div>Android</div>
+  <div class="ic"><div class="box squircle" style="background:linear-gradient(160deg,#26262c,#0E0E10);color:#fff"><svg width="58" height="58"><use href="#mark"/></svg></div>iOS</div>
+  <div class="ic"><div class="box round" style="background:#DCE3F5;color:#2B3A67"><svg width="58" height="58"><use href="#markmono"/></svg></div>Temàtica / tintada</div>
+  <div class="ic"><div class="box squircle" style="background:#fff;color:#0E0E10;box-shadow:0 0 0 1px #ddd"><svg width="58" height="58"><use href="#mark"/></svg></div>Sobre clar</div>
+</div>
+
+<hr>
+
+<h2>A · Només fosca</h2>
+<p class="d">Com moltes apps de càmera i de vídeo. Té més caràcter i és coherent amb la pantalla de trucada, que sempre és fosca. Però no respecta qui fa servir el mode clar.</p>
+<div class="phones dark">
+  <div><div class="phone dark"><div class="splash"><svg width="110" height="110" style="color:#fff"><use href="#mark"/></svg></div></div><p class="cap">Splash: només la marca, sense text.</p></div>
+  <div><div class="phone dark"><div class="login">
+    <div class="brand"><svg width="48" height="48" style="color:var(--t)"><use href="#mark"/></svg><div><h3>Hola de nou</h3><div class="m">Entra per trucar als teus contactes</div></div></div>
+    <div class="field focus"><div class="l">Usuari</div><div class="v">xlagunas</div></div>
+    <div class="field"><div class="l">Contrasenya</div><div class="v">••••••••</div></div>
+    <div class="b1">Entra</div>
+    <div class="b2"><span>No tens compte?</span> Crea'n un</div>
+  </div></div><p class="cap">Login: títol gran, camps amples i una sola acció principal.</p></div>
+</div>
+
+<hr>
+
+<h2>B · Segueix el sistema (fosc i clar) <span class="tag">la meva tria</span></h2>
+<p class="d">És el que s'espera tant a Android com a iOS. La trucada continua sent fosca sempre. El vermell rec funciona igual en tots dos modes. Cal mantenir dues paletes, però amb Material 3 són dos esquemes del mateix tema.</p>
+<div class="phones">
+  <div><div class="phone light"><div class="splash"><svg width="110" height="110" style="color:#0E0E10"><use href="#mark"/></svg></div></div><p class="cap">Splash clar.</p></div>
+  <div><div class="phone light"><div class="login">
+    <div class="brand"><svg width="48" height="48" style="color:var(--t)"><use href="#mark"/></svg><div><h3>Hola de nou</h3><div class="m">Entra per trucar als teus contactes</div></div></div>
+    <div class="field focus"><div class="l">Usuari</div><div class="v">xlagunas</div></div>
+    <div class="field"><div class="l">Contrasenya</div><div class="v">••••••••</div></div>
+    <div class="b1">Entra</div>
+    <div class="b2"><span>No tens compte?</span> Crea'n un</div>
+  </div></div><p class="cap">Login clar. En mode fosc es veu com el de l'opció A.</p></div>
+</div>
+</body>
+</html>
