@@ -170,7 +170,7 @@ Every PR that adds or changes behaviour follows these rules:
 ## Testing conventions
 
 - JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric
-  only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call` and `conference`; `core`, `contact` and `user` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`).
+  only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`, `conference` and `designsystem`; `core`, `contact` and `user` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`).
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine

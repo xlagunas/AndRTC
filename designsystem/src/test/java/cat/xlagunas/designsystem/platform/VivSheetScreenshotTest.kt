@@ -1,7 +1,9 @@
 package cat.xlagunas.designsystem.platform
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.designsystem.vivRoborazziOptions
@@ -24,7 +26,7 @@ class VivSheetScreenshotTest {
     fun givenLightSystemTheme_whenVivSheet_thenMatchesBaseline() {
         composeRule.setContent {
             VivTheme {
-                Surface {
+                Surface(Modifier.fillMaxSize()) {
                     SheetContent()
                 }
             }
@@ -38,7 +40,7 @@ class VivSheetScreenshotTest {
     fun givenDarkSystemTheme_whenVivSheet_thenMatchesBaseline() {
         composeRule.setContent {
             VivTheme {
-                Surface {
+                Surface(Modifier.fillMaxSize()) {
                     SheetContent()
                 }
             }

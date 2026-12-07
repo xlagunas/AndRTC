@@ -132,6 +132,7 @@ jobs:
           path: |
             **/build/reports/tests/
             **/build/test-results/
+            **/build/outputs/roborazzi/
           retention-days: 7
 
   e2e:

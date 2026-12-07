@@ -62,7 +62,7 @@ dependencies {
     testImplementation libs.roborazzi
     testImplementation libs.roborazzi.compose
     testImplementation libs.roborazzi.junit.rule
-    debugImplementation libs.compose.ui.test.manifest
+    testImplementation libs.compose.ui.test.manifest
 }
 
 // Verify by default, scoped to this module. The record and compare tasks of the Roborazzi plugin
@@ -71,4 +71,9 @@ tasks.withType(Test).configureEach {
     if (!project.hasProperty('roborazzi.test.record') && !gradle.startParameter.taskNames.any { it.contains('Roborazzi') }) {
         systemProperty 'roborazzi.test.verify', 'true'
     }
+}
+
+// The committed baselines are inputs of the tests, so changing a PNG reruns them.
+tasks.withType(Test).configureEach {
+    inputs.dir('src/test/screenshots').withPropertyName('screenshotBaselines').optional()
 }
