@@ -1,11 +1,24 @@
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.MaterialComponents.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+    <!-- Base application theme: Viv palette, follows the system light/dark mode. No dynamic colour. -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight">
+        <item name="colorPrimary">@color/viv_primary</item>
+        <item name="colorOnPrimary">@color/viv_on_primary</item>
+        <item name="colorSecondary">@color/viv_secondary</item>
+        <item name="colorOnSecondary">@color/viv_on_secondary</item>
+        <item name="android:colorBackground">@color/viv_background</item>
+        <item name="colorOnBackground">@color/viv_on_background</item>
+        <item name="colorSurface">@color/viv_background</item>
+        <item name="colorOnSurface">@color/viv_on_background</item>
+        <item name="colorSurfaceContainer">@color/viv_surface_container</item>
+        <item name="colorSurfaceContainerLow">@color/viv_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/viv_surface_container</item>
+        <item name="colorSurfaceVariant">@color/viv_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/viv_on_surface_variant</item>
+        <item name="colorSecondaryContainer">@color/viv_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/viv_on_surface_variant</item>
+        <item name="colorOutline">@color/viv_outline</item>
+        <item name="colorOutlineVariant">@color/viv_outline</item>
     </style>
 
     <style name="AppTheme.NoActionBar" parent="AppTheme">
@@ -13,15 +26,9 @@
         <item name="windowNoTitle">true</item>
     </style>
 
-    <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
-
-    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light" />
-
+    <!-- Temporary: replaced by the AndroidX SplashScreen theme in the next commit. -->
     <style name="AppTheme.SplashTheme" parent="AppTheme.NoActionBar">
         <item name="android:windowBackground">@drawable/background_splash</item>
-        <item name="colorPrimaryDark">@color/colorPrimary</item>
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
     </style>
 
 </resources>

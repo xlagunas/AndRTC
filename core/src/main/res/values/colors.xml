@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
-    <color name="ic_launcher_background">#4935A6</color>
+    <!-- Brand constants (same in light and dark). -->
+    <color name="viv_tinta">#141A2E</color>
+    <color name="viv_rec">#E5253A</color>
+    <color name="ic_launcher_background">#141A2E</color>
+
+    <!-- Theme palette, light. Dark values live in values-night/colors.xml. -->
+    <color name="viv_primary">#141A2E</color>
+    <color name="viv_on_primary">#FFFFFF</color>
+    <color name="viv_secondary">#E5253A</color>
+    <color name="viv_on_secondary">#FFFFFF</color>
+    <color name="viv_background">#F6F7FB</color>
+    <color name="viv_on_background">#141A2E</color>
+    <color name="viv_surface_container">#FFFFFF</color>
+    <color name="viv_surface_variant">#E6EAF4</color>
+    <color name="viv_on_surface_variant">#5B6480</color>
+    <color name="viv_outline">#D5DAE8</color>
 </resources>

@@ -1,10 +1,8 @@
 <resources>
 
+    <!-- Temporary: replaced by the AndroidX SplashScreen theme in the next commit. -->
     <style name="AppTheme.SplashTheme" parent="AppTheme.NoActionBar">
         <item name="android:windowSplashscreenContent">@drawable/background_splash</item>
-        <item name="colorPrimaryDark">@color/colorPrimary</item>
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
     </style>
 
 </resources>

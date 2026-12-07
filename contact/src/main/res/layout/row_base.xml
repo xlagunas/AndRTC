@@ -10,7 +10,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="72dp"
             android:layout_marginTop="20dp"
-            android:textColor="@android:color/black"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="16sp"
             tools:text="Xavier Lagunas Calpe" />
 
@@ -20,7 +20,7 @@
             android:layout_height="36dp"
             android:layout_alignTop="@id/contact_fullname"
             android:layout_marginStart="@dimen/activity_horizontal_margin"
-            android:src="@android:color/darker_gray" />
+            android:src="?attr/colorSurfaceVariant" />
 
     <TextView
             android:id="@+id/contact_username"
