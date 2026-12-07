@@ -11,4 +11,7 @@
     <color name="viv_surface_variant">#27304F</color>
     <color name="viv_on_surface_variant">#9AA3BD</color>
     <color name="viv_outline">#313B5C</color>
+    <color name="viv_inverse_surface">#EEF1F8</color>
+    <color name="viv_on_inverse_surface">#141A2E</color>
+    <bool name="viv_light_system_bars">false</bool>
 </resources>
