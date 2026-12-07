@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -53,11 +54,25 @@ fun VivListRow(
     onClick: (() -> Unit)? = null,
 ) {
     ListItem(
-        headlineContent = { Text(text = headline, style = MaterialTheme.typography.bodyLarge) },
+        headlineContent = {
+            Text(
+                text = headline,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
         supportingContent =
             supporting?.let { text ->
-                { Text(text = text, style = MaterialTheme.typography.bodySmall) }
+                {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             },
         leadingContent = leading,
         trailingContent = trailing,
