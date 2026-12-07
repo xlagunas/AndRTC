@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Viv mark: viewfinder brackets, the V and the rec dot. Master: docs/brand/viv-mark.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <group
+        android:scaleX="1"
+        android:scaleY="1"
+        android:translateX="0"
+        android:translateY="0">
+        <path
+            android:pathData="M9,6H4v28h5M31,6h5v28h-5"
+            android:strokeWidth="2.4"
+            android:strokeColor="?attr/colorOnSurface"
+            android:strokeLineCap="square" />
+        <path
+            android:pathData="M13.5,13l6.5,15l6.5,-15"
+            android:strokeWidth="3.4"
+            android:strokeColor="?attr/colorOnSurface"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="@color/viv_rec"
+            android:pathData="M9.5,7.9a2.6,2.6 0,1 1,0 5.2a2.6,2.6 0,1 1,0 -5.2z" />
+    </group>
+</vector>

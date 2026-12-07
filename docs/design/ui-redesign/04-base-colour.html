@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Viv — color de base</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Google Sans", "Inter", system-ui, sans-serif; background:#f4f4f6; color:#1b1b1f; padding:32px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:#555; line-height:1.5; max-width:940px; margin:0 0 26px; }
+  .grid { display:grid; grid-template-columns: repeat(4, 250px); gap:26px; }
+  .opt h2 { font-size:16px; margin:0 0 2px; }
+  .opt .hex { font-size:12px; color:#777; font-family: ui-monospace, monospace; margin-bottom:6px; }
+  .opt p { font-size:12.5px; color:#555; line-height:1.45; margin:0 0 12px; min-height:72px; }
+  .tag { display:inline-block; font-size:10.5px; font-weight:600; background:#1b1b1f; color:#fff; border-radius:99px; padding:2px 7px; margin-left:4px; vertical-align:2px; }
+  .icons { display:flex; gap:14px; margin-bottom:14px; }
+  .ico { width:72px; height:72px; display:grid; place-items:center; color:#fff; }
+  .r { border-radius:50%; } .sq { border-radius:18px; }
+  .phone { width:250px; height:400px; border-radius:30px; overflow:hidden; position:relative; box-shadow:0 14px 36px rgba(0,0,0,.2), 0 0 0 6px #111; color:var(--t); background:var(--bg); }
+  .bar { display:flex; align-items:center; gap:8px; padding:40px 16px 10px; font-size:19px; font-weight:700; }
+  .bar .av { margin-left:auto; width:28px; height:28px; border-radius:50%; background:var(--acc); font-size:11px; display:grid; place-items:center; color:#fff; font-weight:600; }
+  .search { margin:4px 12px 10px; background:var(--s2); border-radius:99px; padding:9px 14px; color:var(--m); font-size:12.5px; }
+  .it { display:flex; align-items:center; gap:11px; padding:8px 14px; }
+  .it .a { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:600; color:#fff; }
+  .it .n { font-size:13.5px; font-weight:500; } .it .u { font-size:11.5px; color:var(--m); }
+  .it .c { margin-left:auto; width:32px; height:32px; border-radius:50%; background:var(--s2); display:grid; place-items:center; }
+  .req { margin:2px 10px 6px; background:var(--s1); border-radius:16px; padding:9px 11px; display:flex; align-items:center; gap:9px; font-size:12.5px; }
+  .req .acc { margin-left:auto; background:var(--t); color:var(--bg); border-radius:99px; padding:6px 11px; font-weight:600; font-size:11.5px; }
+  .badge { background:#E5253A; color:#fff; font-size:10px; font-weight:700; border-radius:99px; padding:1px 6px; }
+  .fab { position:absolute; right:14px; bottom:16px; background:#E5253A; color:#fff; border-radius:14px; padding:12px 14px; font-weight:600; font-size:12.5px; }
+  .lightbar { display:flex; gap:6px; margin-top:10px; align-items:center; font-size:11.5px; color:#666; }
+  .sw { width:22px; height:22px; border-radius:6px; box-shadow:0 0 0 1px rgba(0,0,0,.1); }
+  .grid > .opt:nth-child(n+2), .sub { display:none }
+  .selected-banner{background:#141A2E;color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 20px;font-size:14px;display:inline-block}
+  .tag{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 40 40">
+    <path d="M9 6H4v28h5M31 6h5v28h-5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M13.5 13l6.5 15 6.5-15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="10.5" r="2.6" fill="#E5253A"/>
+  </symbol>
+  <symbol id="video" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h9A1.5 1.5 0 0 1 16 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 16.5zM16 10.5l4-2.5v8l-4-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="selected-banner">Selected design · Viv UI redesign (docs/superpowers/specs/2026-12-07-ui-redesign-design.md)<br><span style="opacity:.8">Final palette: Tinta #141A2E base, rec red #E5253A only for live things.</span></div>
+<h1>Pas 3b · Un color de base que no sigui negre</h1>
+<p class="sub">Cada columna mostra la icona i la pantalla d'inici en mode fosc amb aquell color com a base. El vermell rec no canvia. A sota hi ha els tons que tindria el mode clar. Respon al xat: quina t'agrada? També pots barrejar-les, per exemple "el color de la 2 però més clar".</p>
+
+<div class="grid">
+
+  <div class="opt" style="--bg:#141A2E;--s1:#1D2540;--s2:#27304F;--t:#EEF1F8;--m:#9AA3BD;--acc:#3B5BDB">
+    <h2>1 · Tinta <span class="tag">la meva tria</span></h2><div class="hex">#141A2E</div>
+    <p>Un blau marí molt fosc. Transmet confiança i comunicació, i el vermell hi destaca sense estridència. Dona un aire sobri i professional, de producte seriós.</p>
+    <div class="icons"><div class="ico r" style="background:#1B2440"><svg width="44" height="44"><use href="#mark"/></svg></div><div class="ico sq" style="background:linear-gradient(160deg,#26335A,#141A2E)"><svg width="44" height="44"><use href="#mark"/></svg></div></div>
+    <div class="phone">
+      <div class="bar"><svg width="22" height="22"><use href="#mark"/></svg>Viv<div class="av">XL</div></div>
+      <div class="search">Cerca contactes</div>
+      <div class="req"><div class="it" style="padding:0"><div class="a" style="background:#C2410C">LC</div></div>Laia Costa<span class="acc">Accepta</span></div>
+      <div class="it"><div class="a" style="background:#0E7490">MP</div><div><div class="n">Marta Puig</div><div class="u">@martapuig</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#4D7C0F">JS</div><div><div class="n">Jordi Serra</div><div class="u">@jserra</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#7C3AED">AV</div><div><div class="n">Anna Vidal</div><div class="u">@annav</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="fab">+ Afegeix</div>
+    </div>
+    <div class="lightbar">Mode clar: <span class="sw" style="background:#F6F7FB"></span><span class="sw" style="background:#E6EAF4"></span><span class="sw" style="background:#141A2E"></span></div>
+  </div>
+
+  <div class="opt" style="--bg:#1E1838;--s1:#2A2250;--s2:#352C61;--t:#F1EEFA;--m:#A9A1C6;--acc:#7C5CE0">
+    <h2>2 · Pruna</h2><div class="hex">#1E1838</div>
+    <p>Un violeta profund, hereu del lila de l'splash d'ara (#4935A6). És el més càlid i el que té més personalitat. Al costat del vermell queda més "creatiu" i menys corporatiu.</p>
+    <div class="icons"><div class="ico r" style="background:#2A2150"><svg width="44" height="44"><use href="#mark"/></svg></div><div class="ico sq" style="background:linear-gradient(160deg,#3A2E6E,#1E1838)"><svg width="44" height="44"><use href="#mark"/></svg></div></div>
+    <div class="phone">
+      <div class="bar"><svg width="22" height="22"><use href="#mark"/></svg>Viv<div class="av">XL</div></div>
+      <div class="search">Cerca contactes</div>
+      <div class="req"><div class="it" style="padding:0"><div class="a" style="background:#C2410C">LC</div></div>Laia Costa<span class="acc">Accepta</span></div>
+      <div class="it"><div class="a" style="background:#0E7490">MP</div><div><div class="n">Marta Puig</div><div class="u">@martapuig</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#4D7C0F">JS</div><div><div class="n">Jordi Serra</div><div class="u">@jserra</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#B45309">AV</div><div><div class="n">Anna Vidal</div><div class="u">@annav</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="fab">+ Afegeix</div>
+    </div>
+    <div class="lightbar">Mode clar: <span class="sw" style="background:#F8F6FC"></span><span class="sw" style="background:#ECE7F7"></span><span class="sw" style="background:#1E1838"></span></div>
+  </div>
+
+  <div class="opt" style="--bg:#0F2A2E;--s1:#16383D;--s2:#1E454B;--t:#ECF5F4;--m:#94B3B0;--acc:#0E9F8E">
+    <h2>3 · Petroli</h2><div class="hex">#0F2A2E</div>
+    <p>Un verd blavós fosc, una versió adulta del turquesa d'ara. És el contrari del vermell al cercle cromàtic, i per això el punt rec hi brilla més que enlloc. L'aire és fresc i tranquil.</p>
+    <div class="icons"><div class="ico r" style="background:#14363B"><svg width="44" height="44"><use href="#mark"/></svg></div><div class="ico sq" style="background:linear-gradient(160deg,#1D4A50,#0F2A2E)"><svg width="44" height="44"><use href="#mark"/></svg></div></div>
+    <div class="phone">
+      <div class="bar"><svg width="22" height="22"><use href="#mark"/></svg>Viv<div class="av">XL</div></div>
+      <div class="search">Cerca contactes</div>
+      <div class="req"><div class="it" style="padding:0"><div class="a" style="background:#C2410C">LC</div></div>Laia Costa<span class="acc">Accepta</span></div>
+      <div class="it"><div class="a" style="background:#3B5BDB">MP</div><div><div class="n">Marta Puig</div><div class="u">@martapuig</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#4D7C0F">JS</div><div><div class="n">Jordi Serra</div><div class="u">@jserra</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#7C3AED">AV</div><div><div class="n">Anna Vidal</div><div class="u">@annav</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="fab">+ Afegeix</div>
+    </div>
+    <div class="lightbar">Mode clar: <span class="sw" style="background:#F5FAF9"></span><span class="sw" style="background:#E2EFED"></span><span class="sw" style="background:#0F2A2E"></span></div>
+  </div>
+
+  <div class="opt" style="--bg:#26282C;--s1:#303338;--s2:#3A3D43;--t:#F3F3F2;--m:#A6A8AD;--acc:#5C6370">
+    <h2>4 · Grafit</h2><div class="hex">#26282C</div>
+    <p>Un gris fosc neutre, com el cos d'una càmera. És més suau que el negre però igual de discret, i deixa tot el color al vídeo i al vermell. L'aire és d'eina professional.</p>
+    <div class="icons"><div class="ico r" style="background:#2E3035"><svg width="44" height="44"><use href="#mark"/></svg></div><div class="ico sq" style="background:linear-gradient(160deg,#3B3E44,#26282C)"><svg width="44" height="44"><use href="#mark"/></svg></div></div>
+    <div class="phone">
+      <div class="bar"><svg width="22" height="22"><use href="#mark"/></svg>Viv<div class="av">XL</div></div>
+      <div class="search">Cerca contactes</div>
+      <div class="req"><div class="it" style="padding:0"><div class="a" style="background:#C2410C">LC</div></div>Laia Costa<span class="acc">Accepta</span></div>
+      <div class="it"><div class="a" style="background:#0E7490">MP</div><div><div class="n">Marta Puig</div><div class="u">@martapuig</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#4D7C0F">JS</div><div><div class="n">Jordi Serra</div><div class="u">@jserra</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="it"><div class="a" style="background:#7C3AED">AV</div><div><div class="n">Anna Vidal</div><div class="u">@annav</div></div><div class="c"><svg width="16" height="16"><use href="#video"/></svg></div></div>
+      <div class="fab">+ Afegeix</div>
+    </div>
+    <div class="lightbar">Mode clar: <span class="sw" style="background:#F7F7F6"></span><span class="sw" style="background:#EAEAE8"></span><span class="sw" style="background:#26282C"></span></div>
+  </div>
+
+</div>
+</body>
+</html>

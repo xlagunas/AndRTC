@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Viv — iOS vs Android</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, system-ui, sans-serif; background:#f4f4f6; color:#1b1b1f; padding:32px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:#555; line-height:1.5; max-width:980px; margin:0 0 24px; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  .d { font-size:13px; color:#555; margin:0 0 14px; max-width:880px; line-height:1.45; }
+  .pair { display:flex; gap:30px; margin-bottom:12px; }
+  .lab { font-size:12px; font-weight:600; color:#666; margin-bottom:8px; text-transform:uppercase; letter-spacing:.6px; }
+  hr { border:none; border-top:1px solid #ddd; margin:30px 0; }
+  .dark { --bg:#141A2E; --s1:#1D2540; --s2:#27304F; --line:#2C365A; --t:#EEF1F8; --m:#9AA3BD; --pri:#EEF1F8; --pri-t:#141A2E; }
+  .light { --bg:#F2F3F8; --s1:#FFFFFF; --s2:#E6EAF4; --line:#DADDE8; --t:#141A2E; --m:#6B7290; --pri:#141A2E; --pri-t:#fff; }
+  .phone { width:290px; height:600px; overflow:hidden; position:relative; background:var(--bg); color:var(--t); box-shadow:0 14px 36px rgba(0,0,0,.2), 0 0 0 7px #111; }
+  .ios { border-radius:46px; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; }
+  .and { border-radius:30px; font-family: Roboto, "Google Sans", "Helvetica Neue", sans-serif; }
+  .island { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:92px; height:26px; background:#000; border-radius:20px; z-index:5; }
+  .st { height:46px; display:flex; justify-content:space-between; align-items:flex-end; padding:0 26px 4px; font-size:13px; font-weight:600; }
+  .and .st { height:30px; font-weight:400; color:var(--m); font-size:12px; align-items:center; padding:6px 20px 0; }
+  /* iOS nav */
+  .inav { display:flex; justify-content:flex-end; align-items:center; gap:16px; padding:6px 18px 0; height:40px; color:#3B6EF5; font-size:22px; }
+  .dark .inav { color:#8DA9FF; }
+  .ititle { font-size:32px; font-weight:700; letter-spacing:.2px; padding:2px 18px 8px; display:flex; align-items:center; gap:8px; }
+  .isearch { margin:0 16px 10px; background:var(--s2); border-radius:11px; padding:8px 10px; font-size:15px; color:var(--m); }
+  .isec { font-size:12.5px; color:var(--m); text-transform:uppercase; padding:14px 34px 6px; letter-spacing:.3px; }
+  .igroup { background:var(--s1); margin:0 16px; border-radius:12px; overflow:hidden; }
+  .irow { display:flex; align-items:center; gap:12px; padding:9px 14px; position:relative; }
+  .irow + .irow::before { content:""; position:absolute; top:0; left:62px; right:0; border-top:.5px solid var(--line); }
+  .irow.plain + .irow.plain::before { left:16px; }
+  /* Android */
+  .abar { display:flex; align-items:center; gap:10px; padding:10px 16px 8px 18px; font-size:22px; font-weight:500; }
+  .asearch { margin:4px 14px 10px; background:var(--s2); border-radius:99px; padding:12px 16px; font-size:14px; color:var(--m); }
+  .asec { font-size:12px; font-weight:500; color:var(--m); padding:12px 20px 6px; }
+  .arow { display:flex; align-items:center; gap:14px; padding:10px 18px; }
+  /* shared */
+  .a { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:600; color:#fff; flex:none; }
+  .n { font-size:15.5px; } .u { font-size:12.5px; color:var(--m); margin-top:1px; }
+  .grow { flex:1; min-width:0; }
+  .vbtn { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--s2); }
+  .ios .vbtn { background:none; color:#3B6EF5; } .dark.ios .vbtn, .dark .ios .vbtn { color:#8DA9FF; }
+  .avs { width:32px; height:32px; border-radius:50%; background:#3B5BDB; color:#fff; font-size:12px; font-weight:600; display:grid; place-items:center; }
+  .fab { position:absolute; right:16px; bottom:28px; background:#E5253A; color:#fff; border-radius:16px; padding:15px 18px; font-weight:500; font-size:14px; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  .badge { background:#E5253A; color:#fff; font-size:11px; font-weight:700; border-radius:99px; padding:1px 7px; }
+  .acc { background:var(--pri); color:var(--pri-t); border-radius:99px; padding:6px 12px; font-size:13px; font-weight:600; }
+  .homebar { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:120px; height:5px; border-radius:5px; background:var(--t); opacity:.6; }
+  .and .homebar { width:100px; height:4px; opacity:.4; }
+  /* sheets */
+  .behind { position:absolute; inset:0; background:#000; }
+  .behind .card { position:absolute; top:44px; left:10px; right:10px; bottom:0; background:var(--bg); border-radius:14px 14px 0 0; opacity:.55; transform:scale(.96); transform-origin: top; }
+  .isheet { position:absolute; top:58px; left:0; right:0; bottom:0; background:var(--bg); border-radius:14px 14px 0 0; }
+  .ihead { display:flex; justify-content:space-between; align-items:center; padding:14px 16px 10px; font-size:15px; white-space:nowrap; }
+  .ihead .c { color:#3B6EF5; } .ihead .t { font-weight:600; }
+  .asheet { position:absolute; top:130px; left:0; right:0; bottom:0; background:var(--s1); border-radius:28px 28px 0 0; padding-top:10px; }
+  .scrim { position:absolute; inset:0; background:rgba(0,0,0,.4); }
+  .grab { width:32px; height:4px; border-radius:4px; background:var(--m); opacity:.5; margin:0 auto 14px; }
+  .abtn { font-size:13px; font-weight:500; padding:8px 14px; border-radius:99px; background:var(--pri); color:var(--pri-t); }
+  .ibtn { font-size:14px; font-weight:600; padding:5px 13px; border-radius:99px; background:#E6ECFE; color:#3B6EF5; }
+  .muted { color:var(--m); font-size:13.5px; }
+  .back-i { color:#3B6EF5; font-size:17px; padding:10px 12px 0; height:44px; display:flex; align-items:center; gap:4px; }
+  .hero { text-align:center; padding:8px 0 18px; }
+  .hero .big { width:84px; height:84px; border-radius:50%; background:#3B5BDB; color:#fff; font-size:30px; font-weight:600; display:grid; place-items:center; margin:0 auto 10px; }
+  .kv { display:flex; justify-content:space-between; width:100%; font-size:15px; }
+  .kv .k { color:var(--t); } .kv .v { color:var(--m); }
+  .alist { margin:0 0; }
+  .aitem { padding:14px 22px; border-bottom:1px solid var(--line); }
+  .aitem .k { font-size:12px; color:var(--m); } .aitem .v { font-size:15px; margin-top:2px; }
+  .chev { color:var(--m); }
+  .note { font-size:12.5px; color:#444; line-height:1.5; max-width:880px; }
+  .note b { color:#1b1b1f; }
+  .sub { display:none }
+  .selected-banner{background:#141A2E;color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 20px;font-size:14px;display:inline-block}
+  .tag{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 40 40">
+    <path d="M9 6H4v28h5M31 6h5v28h-5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M13.5 13l6.5 15 6.5-15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="10.5" r="2.6" fill="#E5253A"/>
+  </symbol>
+  <symbol id="video" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h9A1.5 1.5 0 0 1 16 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 16.5zM16 10.5l4-2.5v8l-4-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="selected-banner">Selected design · Viv UI redesign (docs/superpowers/specs/2026-12-07-ui-redesign-design.md)<br><span style="opacity:.8">Final. iOS variants are designed now and built when the iOS app exists.</span></div>
+<h1>Pas 5 · Com es veu a l'iPhone</h1>
+<p class="sub">El mateix disseny (Tinta, vermell rec i marca) en totes dues plataformes, amb les convencions de cada una. A l'esquerra iPhone amb SF Pro, a la dreta Android amb Roboto. Fixa't en les diferències: la barra de dalt, on és el "+", els fulls i les llistes agrupades. Respon al xat: l'iPhone et sembla prou natiu?</p>
+
+<h2>Inici <span style="font-weight:400;color:#777">(fosc)</span></h2>
+<p class="d">A iOS: títol gran que s'encongeix en fer scroll, el <code>+</code> i l'avatar a la barra, i el cercador natiu. A Android: barra superior de Material, cercador en forma de píndola i botó flotant.</p>
+<div class="pair">
+  <div><div class="lab">iPhone</div>
+    <div class="phone ios dark">
+      <div class="island"></div>
+      <div class="st"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="inav"><span style="font-size:26px;font-weight:300">+</span><span class="avs">XL</span></div>
+      <div class="ititle"><svg width="30" height="30"><use href="#mark"/></svg>Viv</div>
+      <div class="isearch">⌕ Cerca</div>
+      <div class="isec">Sol·licituds</div>
+      <div class="igroup"><div class="irow"><div class="a" style="background:#C2410C">LC</div><div class="grow"><div class="n">Laia Costa</div><div class="u">vol afegir-te</div></div><span class="acc">Accepta</span></div></div>
+      <div class="isec">Contactes</div>
+      <div class="igroup">
+        <div class="irow"><div class="a" style="background:#0E7490">MP</div><div class="grow"><div class="n">Marta Puig</div><div class="u">@martapuig</div></div><div class="vbtn"><svg width="22" height="22"><use href="#video"/></svg></div></div>
+        <div class="irow"><div class="a" style="background:#4D7C0F">JS</div><div class="grow"><div class="n">Jordi Serra</div><div class="u">@jserra</div></div><div class="vbtn"><svg width="22" height="22"><use href="#video"/></svg></div></div>
+        <div class="irow"><div class="a" style="background:#7C3AED">AV</div><div class="grow"><div class="n">Anna Vidal</div><div class="u">@annav</div></div><div class="vbtn"><svg width="22" height="22"><use href="#video"/></svg></div></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  <div><div class="lab">Android</div>
+    <div class="phone and dark">
+      <div class="st"><span>9:41</span><span>5G ▮</span></div>
+      <div class="abar"><svg width="26" height="26"><use href="#mark"/></svg>Viv<span style="margin-left:auto" class="avs">XL</span></div>
+      <div class="asearch">Cerca contactes</div>
+      <div class="asec">Sol·licituds <span class="badge">1</span></div>
+      <div class="arow" style="background:var(--s1);margin:0 12px;border-radius:20px"><div class="a" style="background:#C2410C">LC</div><div class="grow"><div class="n">Laia Costa</div><div class="u">vol afegir-te</div></div><span class="acc">Accepta</span></div>
+      <div class="asec">Contactes</div>
+      <div class="arow"><div class="a" style="background:#0E7490">MP</div><div class="grow"><div class="n">Marta Puig</div><div class="u">@martapuig</div></div><div class="vbtn"><svg width="20" height="20"><use href="#video"/></svg></div></div>
+      <div class="arow"><div class="a" style="background:#4D7C0F">JS</div><div class="grow"><div class="n">Jordi Serra</div><div class="u">@jserra</div></div><div class="vbtn"><svg width="20" height="20"><use href="#video"/></svg></div></div>
+      <div class="arow"><div class="a" style="background:#7C3AED">AV</div><div class="grow"><div class="n">Anna Vidal</div><div class="u">@annav</div></div><div class="vbtn"><svg width="20" height="20"><use href="#video"/></svg></div></div>
+      <div class="fab">+ Afegeix</div>
+      <div class="homebar"></div>
+    </div></div>
+</div>
+
+<hr>
+
+<h2>Afegir contacte <span style="font-weight:400;color:#777">(clar)</span></h2>
+<p class="d">A iOS: un full que fa enrere la pantalla de sota, amb "Cancel·la" a l'esquerra i el títol al mig. A Android: un full inferior amb nansa i la pantalla de sota enfosquida.</p>
+<div class="pair">
+  <div><div class="lab">iPhone</div>
+    <div class="phone ios light">
+      <div class="behind"><div class="card"></div></div>
+      <div class="island"></div>
+      <div class="isheet">
+        <div class="grab" style="margin:6px auto 0"></div>
+        <div class="ihead"><span class="c">Cancel·la</span><span class="t">Nou contacte</span><span style="width:66px"></span></div>
+        <div class="isearch" style="color:var(--t)">⌕ eri</div>
+        <div class="igroup">
+          <div class="irow"><div class="a" style="background:#B45309">EM</div><div class="grow"><div class="n">Eric Mas</div><div class="u">@ericmas</div></div><span class="ibtn">Afegeix</span></div>
+          <div class="irow"><div class="a" style="background:#0E7490">ER</div><div class="grow"><div class="n">Erica Riba</div><div class="u">@eriba</div></div><span class="muted">Enviada</span></div>
+          <div class="irow"><div class="a" style="background:#4D7C0F">MP</div><div class="grow"><div class="n">Marta Puig</div><div class="u">Ja és contacte</div></div></div>
+        </div>
+      </div>
+    </div></div>
+  <div><div class="lab">Android</div>
+    <div class="phone and light">
+      <div class="st"><span>9:41</span><span>5G ▮</span></div>
+      <div class="scrim"></div>
+      <div class="asheet">
+        <div class="grab"></div>
+        <div style="font-size:20px;padding:0 22px 12px">Afegeix un contacte</div>
+        <div class="asearch" style="color:var(--t);background:var(--s2)">eri</div>
+        <div class="arow"><div class="a" style="background:#B45309">EM</div><div class="grow"><div class="n">Eric Mas</div><div class="u">@ericmas</div></div><span class="abtn">Afegeix</span></div>
+        <div class="arow"><div class="a" style="background:#0E7490">ER</div><div class="grow"><div class="n">Erica Riba</div><div class="u">@eriba</div></div><span class="abtn" style="background:var(--s2);color:var(--m)">Enviada</span></div>
+        <div class="arow"><div class="a" style="background:#4D7C0F">MP</div><div class="grow"><div class="n">Marta Puig</div><div class="u">Ja és contacte</div></div></div>
+      </div>
+    </div></div>
+</div>
+
+<hr>
+
+<h2>Tu <span style="font-weight:400;color:#777">(clar)</span></h2>
+<p class="d">A iOS: una llista agrupada com la de Configuració, amb "‹ Viv" per tornar enrere (o el gest des de la vora). A Android: una llista plana de Material, amb la fletxa enrere.</p>
+<div class="pair">
+  <div><div class="lab">iPhone</div>
+    <div class="phone ios light">
+      <div class="island"></div>
+      <div class="st"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="back-i">‹ Viv</div>
+      <div class="hero"><div class="big">XL</div><div style="font-size:21px;font-weight:600">Xavier Lagunas</div><div class="muted">@xlagunas</div></div>
+      <div class="igroup">
+        <div class="irow plain" style="padding:12px 16px"><div class="kv"><span class="k">Nom</span><span class="v">Xavier</span></div></div>
+        <div class="irow plain" style="padding:12px 16px"><div class="kv"><span class="k">Cognoms</span><span class="v">Lagunas</span></div></div>
+        <div class="irow plain" style="padding:12px 16px"><div class="kv"><span class="k">Correu</span><span class="v">xavi@…</span></div></div>
+      </div>
+      <div class="igroup" style="margin-top:24px"><div class="irow plain" style="padding:12px 16px;color:#E5253A;justify-content:center;font-size:15px">Tanca la sessió</div></div>
+      <div class="homebar"></div>
+    </div></div>
+  <div><div class="lab">Android</div>
+    <div class="phone and light">
+      <div class="st"><span>9:41</span><span>5G ▮</span></div>
+      <div class="abar" style="font-size:20px">← <span style="font-size:20px">Tu</span></div>
+      <div class="hero"><div class="big">XL</div><div style="font-size:21px;font-weight:500">Xavier Lagunas</div><div class="muted">@xlagunas</div></div>
+      <div class="alist">
+        <div class="aitem"><div class="k">Nom</div><div class="v">Xavier</div></div>
+        <div class="aitem"><div class="k">Cognoms</div><div class="v">Lagunas</div></div>
+        <div class="aitem"><div class="k">Correu</div><div class="v">xavi@…</div></div>
+        <div class="aitem" style="color:#E5253A;font-weight:500;border:none">Tanca la sessió</div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+</div>
+
+<p class="note"><b>Què cal per fer-ho:</b> el tema i els components són compartits, i cada component té una variant iOS i una Android als punts on difereixen: barra superior, fulls, llistes agrupades, el botó d'afegir i la font. Això són uns 5 components amb dues variants, no dues apps. La pantalla de trucada és idèntica a totes dues plataformes.</p>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Viv — la resta de pantalles</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Google Sans", "Inter", system-ui, sans-serif; background:#f4f4f6; color:#1b1b1f; padding:32px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:#555; line-height:1.5; max-width:980px; margin:0 0 26px; }
+  .grid { display:flex; flex-wrap:wrap; gap:26px; }
+  .cell { width:270px; }
+  .cell h2 { font-size:15px; margin:0 0 3px; }
+  .cell p { font-size:12.5px; color:#555; line-height:1.45; margin:0 0 12px; min-height:56px; }
+  .dark { --bg:#141A2E; --s1:#1D2540; --s2:#27304F; --line:#313B5C; --t:#EEF1F8; --m:#9AA3BD; --pri:#EEF1F8; --pri-t:#141A2E; }
+  .light { --bg:#F6F7FB; --s1:#FFFFFF; --s2:#E6EAF4; --line:#D5DAE8; --t:#141A2E; --m:#5B6480; --pri:#141A2E; --pri-t:#F6F7FB; }
+  .phone { width:270px; height:560px; border-radius:34px; overflow:hidden; position:relative; box-shadow:0 14px 36px rgba(0,0,0,.2), 0 0 0 7px #111; background:var(--bg); color:var(--t); }
+  .rec { color:#E5253A; }
+  .bar { display:flex; align-items:center; gap:10px; padding:42px 16px 8px; font-size:15px; }
+  .bar .back { font-size:20px; }
+  .big { font-size:26px; font-weight:700; letter-spacing:-.4px; padding:6px 20px 14px; }
+  .field { border:1.5px solid var(--line); border-radius:13px; padding:8px 13px; margin:0 18px 10px; }
+  .field .l { font-size:11px; color:var(--m); } .field .v { font-size:14px; margin-top:2px; }
+  .field.err { border-color:#E5253A; } .errt { color:#E5253A; font-size:11.5px; margin:-6px 20px 10px; }
+  .b1 { background:var(--pri); color:var(--pri-t); text-align:center; padding:14px; border-radius:99px; font-weight:600; font-size:14px; margin:14px 18px 0; }
+  .b1.red { background:#E5253A; color:#fff; }
+  .b2 { text-align:center; padding:12px; font-weight:600; font-size:13.5px; }
+  .hero { text-align:center; padding:8px 0 18px; }
+  .hero .av { width:88px; height:88px; border-radius:50%; background:#3B5BDB; color:#fff; font-size:30px; font-weight:600; display:grid; place-items:center; margin:0 auto 12px; }
+  .hero .n { font-size:20px; font-weight:700; } .hero .u { font-size:13px; color:var(--m); margin-top:2px; }
+  .group { background:var(--s1); margin:0 14px 12px; border-radius:18px; overflow:hidden; }
+  .row { display:flex; justify-content:space-between; padding:12px 16px; font-size:13.5px; border-top:1px solid var(--line); }
+  .row:first-child { border-top:none; } .row .k { color:var(--m); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; top:120px; background:var(--s1); border-radius:26px 26px 0 0; padding:12px 0; box-shadow:0 -8px 30px rgba(0,0,0,.25); }
+  .grab { width:34px; height:4px; border-radius:4px; background:var(--line); margin:0 auto 12px; }
+  .sheet h3 { margin:0 20px 10px; font-size:18px; }
+  .search { margin:0 16px 10px; background:var(--s2); border-radius:99px; padding:10px 14px; font-size:13.5px; }
+  .it { display:flex; align-items:center; gap:11px; padding:9px 18px; }
+  .it .a { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:600; color:#fff; flex:none; }
+  .it .n { font-size:13.5px; font-weight:500; } .it .u { font-size:11.5px; color:var(--m); }
+  .chip { margin-left:auto; font-size:12px; font-weight:600; padding:7px 12px; border-radius:99px; background:var(--pri); color:var(--pri-t); }
+  .chip.done { background:var(--s2); color:var(--m); }
+  .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); }
+  .lock { position:absolute; inset:0; background: linear-gradient(170deg,#2a3354,#0b0f1c); color:#fff; }
+  .clock { text-align:center; font-size:58px; font-weight:300; margin-top:70px; letter-spacing:-1px; } .date { text-align:center; font-size:13px; opacity:.8; }
+  .notif { margin:34px 10px 0; background:rgba(246,247,251,.94); color:#141A2E; border-radius:22px; padding:12px 14px; }
+  .notif .h { display:flex; gap:8px; align-items:center; font-size:11.5px; color:#5B6480; }
+  .notif .h .ic { width:20px; height:20px; border-radius:6px; background:#141A2E; display:grid; place-items:center; }
+  .notif .t { font-size:14px; font-weight:600; margin-top:8px; } .notif .s { font-size:12.5px; color:#5B6480; margin-top:1px; }
+  .nbtns { display:flex; gap:8px; margin-top:12px; }
+  .nbtns div { flex:1; text-align:center; padding:10px; border-radius:99px; font-size:13px; font-weight:600; }
+  .perm { padding:70px 24px 0; text-align:center; }
+  .perm .icn { width:84px; height:84px; border-radius:26px; background:var(--s2); display:grid; place-items:center; margin:0 auto 22px; }
+  .perm h3 { font-size:21px; margin:0 0 8px; } .perm .m { color:var(--m); font-size:13.5px; line-height:1.5; }
+  .empty { text-align:center; padding:60px 30px 0; }
+  .empty .m { color:var(--m); font-size:13.5px; line-height:1.5; margin-top:8px; }
+  .snack { position:absolute; left:12px; right:12px; bottom:18px; background:#EEF1F8; color:#141A2E; border-radius:12px; padding:12px 14px; font-size:12.5px; display:flex; justify-content:space-between; }
+  .snack b { color:#3B5BDB; }
+  .sub { display:none }
+  .selected-banner{background:#141A2E;color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 20px;font-size:14px;display:inline-block}
+  .tag{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 40 40">
+    <path d="M9 6H4v28h5M31 6h5v28h-5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M13.5 13l6.5 15 6.5-15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="10.5" r="2.6" fill="#E5253A"/>
+  </symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h9a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 14 18H5a1.5 1.5 0 0 1-1.5-1.5zM15.5 10.5l5-3v9l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 19c.8-3.3 3.2-5 6-5s5.2 1.7 6 5M15.5 5.5a3.5 3.5 0 0 1 0 6.5M17.5 14.3c1.8.6 3 2.2 3.5 4.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="selected-banner">Selected design · Viv UI redesign (docs/superpowers/specs/2026-12-07-ui-redesign-design.md)<br><span style="opacity:.8">Final. Copy is Catalan for illustration; the app ships in English, Catalan and Spanish.</span></div>
+<h1>Pas 4 · La resta de pantalles</h1>
+<p class="sub">Aquestes pantalles fan servir tot el que hem acordat: base Tinta, vermell rec, títols grans i una sola acció principal per pantalla. N'hi ha de fosques i de clares perquè vegis tots dos modes. Respon al xat amb el que vulguis canviar (per exemple "a 3, ..."). Si no hi ha res, ho dono per tancat.</p>
+
+<div class="grid">
+
+  <div class="cell"><h2>1 · Registre <span style="font-weight:400;color:#777">(clar)</span></h2><p>Una sola pàgina amb els camps d'avui (usuari, nom, cognom, correu i contrasenya). Els errors surten a sota de cada camp, no en un missatge flotant.</p>
+    <div class="phone light">
+      <div class="bar"><span class="back">←</span></div>
+      <div class="big">Crea el teu compte</div>
+      <div class="field"><div class="l">Usuari</div><div class="v">xlagunas</div></div>
+      <div class="field"><div class="l">Nom</div><div class="v">Xavier</div></div>
+      <div class="field"><div class="l">Cognoms</div><div class="v">Lagunas</div></div>
+      <div class="field err"><div class="l">Correu</div><div class="v">xavi@</div></div>
+      <div class="errt">Escriu un correu vàlid</div>
+      <div class="field"><div class="l">Contrasenya</div><div class="v">••••••••</div></div>
+      <div class="b1">Crea el compte</div>
+    </div></div>
+
+  <div class="cell"><h2>2 · Tu <span style="font-weight:400;color:#777">(fosc)</span></h2><p>S'obre des de l'avatar. Hi ha les teves dades en grups, com a la configuració del sistema, i tancar sessió a baix de tot, en vermell. Avui no es pot editar res i ho deixem així.</p>
+    <div class="phone dark">
+      <div class="bar"><span class="back">←</span></div>
+      <div class="hero"><div class="av">XL</div><div class="n">Xavier Lagunas</div><div class="u">@xlagunas</div></div>
+      <div class="group"><div class="row"><span class="k">Nom</span><span>Xavier</span></div><div class="row"><span class="k">Cognoms</span><span>Lagunas</span></div><div class="row"><span class="k">Correu</span><span>xavi@…</span></div></div>
+      <div class="group"><div class="row"><span class="rec" style="font-weight:600">Tanca la sessió</span><span></span></div></div>
+    </div></div>
+
+  <div class="cell"><h2>3 · Afegir contacte <span style="font-weight:400;color:#777">(fosc)</span></h2><p>S'obre des del botó flotant (Android) o des del <code>+</code> (iOS) com un full que puja de baix. Cerques per nom o usuari i envies la sol·licitud des d'allà mateix.</p>
+    <div class="phone dark">
+      <div class="dim"></div>
+      <div class="sheet"><div class="grab"></div><h3>Afegeix un contacte</h3>
+        <div class="search">eri</div>
+        <div class="it"><div class="a" style="background:#B45309">EM</div><div><div class="n">Eric Mas</div><div class="u">@ericmas</div></div><span class="chip">Afegeix</span></div>
+        <div class="it"><div class="a" style="background:#0E7490">ER</div><div><div class="n">Erica Riba</div><div class="u">@eriba</div></div><span class="chip done">Enviada</span></div>
+        <div class="it"><div class="a" style="background:#4D7C0F">MP</div><div><div class="n">Marta Puig</div><div class="u">Ja és contacte</div></div></div>
+      </div>
+    </div></div>
+
+  <div class="cell"><h2>4 · Trucada entrant</h2><p>Avui és una notificació, i ho continua sent. Té la marca, el nom de qui truca i dos botons: "Rebutja" i "Respon" en vermell. La pantalla completa amb el mòbil bloquejat queda per a més endavant.</p>
+    <div class="phone">
+      <div class="lock">
+        <div class="clock">9:41</div><div class="date">dilluns, 7 de desembre</div>
+        <div class="notif">
+          <div class="h"><span class="ic"><svg width="14" height="14" style="color:#fff"><use href="#mark"/></svg></span>Viv · ara</div>
+          <div class="t">Marta Puig</div><div class="s">Videotrucada entrant</div>
+          <div class="nbtns"><div style="background:#E6EAF4">Rebutja</div><div style="background:#E5253A;color:#fff">Respon</div></div>
+        </div>
+      </div>
+    </div></div>
+
+  <div class="cell"><h2>5 · Permisos <span style="font-weight:400;color:#777">(fosc)</span></h2><p>Ara són dos missatges de text. Passa a ser una pantalla que explica per què cal la càmera i el micròfon, amb un sol botó. Si els permisos s'han denegat per sempre, el botó obre la configuració del sistema.</p>
+    <div class="phone dark">
+      <div class="perm">
+        <div class="icn"><svg width="38" height="38"><use href="#cam"/></svg></div>
+        <h3>Viv necessita la càmera i el micròfon</h3>
+        <div class="m">Només es fan servir durant les trucades. Ho pots canviar quan vulguis a la configuració.</div>
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:28px"><div class="b1 red">Permet l'accés</div><div class="b2" style="color:var(--m)">Ara no</div></div>
+    </div></div>
+
+  <div class="cell"><h2>6 · Sense contactes, i un error <span style="font-weight:400;color:#777">(clar)</span></h2><p>Quan la llista és buida, expliquem què fer en lloc d'ensenyar una pantalla en blanc. Els errors de xarxa surten en una barra a baix amb "Torna-ho a provar", com fem ara.</p>
+    <div class="phone light">
+      <div class="bar" style="font-size:19px;font-weight:700"><svg width="22" height="22"><use href="#mark"/></svg>Viv<span style="margin-left:auto;width:28px;height:28px;border-radius:50%;background:#3B5BDB;color:#fff;font-size:11px;display:grid;place-items:center;font-weight:600">XL</span></div>
+      <div class="empty">
+        <svg width="56" height="56" style="color:var(--m)"><use href="#people"/></svg>
+        <div style="font-size:17px;font-weight:600;margin-top:10px">Encara no tens contactes</div>
+        <div class="m">Busca algú pel seu usuari per afegir-lo i fer-li la primera trucada.</div>
+        <div class="b1" style="margin:18px 30px 0;background:#E5253A;color:#fff">+ Afegeix un contacte</div>
+      </div>
+      <div class="snack">No s'ha pogut actualitzar la llista <b>Torna-ho a provar</b></div>
+    </div></div>
+
+</div>
+</body>
+</html>
