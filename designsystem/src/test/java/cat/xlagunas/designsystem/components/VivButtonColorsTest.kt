@@ -1,18 +1,17 @@
 package cat.xlagunas.designsystem.components
 
 import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isNotEqualTo
+import cat.xlagunas.designsystem.contrast
 import cat.xlagunas.designsystem.theme.VivDarkColors
 import cat.xlagunas.designsystem.theme.VivDarkExtendedColors
 import cat.xlagunas.designsystem.theme.VivLightColors
 import cat.xlagunas.designsystem.theme.VivLightExtendedColors
 import org.junit.Test
-import kotlin.math.pow
 
 class VivButtonColorsTest {
     private val themes =
@@ -73,19 +72,5 @@ class VivButtonColorsTest {
             assertThat(container.toArgb(), name).isNotEqualTo(extended.rec.toArgb())
             assertThat(container.toArgb(), name).isNotEqualTo(scheme.secondary.toArgb())
         }
-    }
-
-    private fun luminance(c: Color): Double {
-        fun lin(v: Float): Double = v.toDouble().let { if (it <= 0.03928) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
-        return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
-    }
-
-    private fun contrast(
-        a: Color,
-        b: Color,
-    ): Double {
-        val la = luminance(a)
-        val lb = luminance(b)
-        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
     }
 }

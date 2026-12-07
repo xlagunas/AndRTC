@@ -1,7 +1,10 @@
 package cat.xlagunas.designsystem.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import cat.xlagunas.designsystem.captureVivScreenshot
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +32,16 @@ class VivRequestCardScreenshotTest {
 
     @Composable
     private fun Content() {
-        VivRequestCard("Alan Turing", "alan", "Accept", {}, {}, "Reject request")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            VivRequestCard("Alan Turing", "alan", "Accept", {}, {}, "Reject request")
+            VivRequestCard(
+                "Alexander Maximilian von Hohenzollern-Sigmaringen the Third",
+                "averyveryverylongusername",
+                "Accept",
+                {},
+                {},
+                "Reject request",
+            )
+        }
     }
 }

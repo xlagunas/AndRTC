@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThanOrEqualTo
+import cat.xlagunas.designsystem.contrast
 import org.junit.Test
-import kotlin.math.pow
 
 class AvatarColorTest {
     @Test
@@ -35,13 +35,7 @@ class AvatarColorTest {
     @Test
     fun givenPalette_whenComparingWhiteText_thenEveryEntryAtLeast4_5() {
         VivAvatarPalette.forEach { color ->
-            assertThat(contrastWithWhite(color), color.toString()).isGreaterThanOrEqualTo(4.5)
+            assertThat(contrast(color, Color.White), color.toString()).isGreaterThanOrEqualTo(4.5)
         }
-    }
-
-    private fun contrastWithWhite(c: Color): Double {
-        fun lin(v: Float): Double = v.toDouble().let { if (it <= 0.03928) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
-        val l = 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
-        return 1.05 / (l + 0.05)
     }
 }

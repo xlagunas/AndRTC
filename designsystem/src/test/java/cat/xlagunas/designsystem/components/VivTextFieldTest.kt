@@ -36,6 +36,12 @@ class VivTextFieldTest {
         }
         composeRule.onNodeWithText("Username is taken").assertIsDisplayed()
         composeRule.onAllNodes(hasErrorSemantics).assertCountEquals(1)
+        val announced =
+            composeRule
+                .onNode(hasErrorSemantics)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Error]
+        assertThat(announced).isEqualTo("Username is taken")
     }
 
     @Test

@@ -1,7 +1,9 @@
 package cat.xlagunas.designsystem.components
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,5 +41,12 @@ class VivHomeTopBarTest {
         show()
         composeRule.onNodeWithContentDescription("Open profile").performClick()
         assertThat(clicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenHomeTopBar_whenShown_thenAvatarButtonHasOnlyItsContentDescription() {
+        show()
+        composeRule.onAllNodesWithText("XL").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Open profile").assertIsDisplayed()
     }
 }

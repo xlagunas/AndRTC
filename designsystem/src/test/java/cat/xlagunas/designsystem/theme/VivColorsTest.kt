@@ -5,11 +5,11 @@ import androidx.compose.ui.graphics.Color
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThanOrEqualTo
+import cat.xlagunas.designsystem.contrast
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.math.pow
 
 class VivColorsTest {
     private fun parse(path: String): Map<String, Color> {
@@ -111,19 +111,5 @@ class VivColorsTest {
                 assertThat(contrast(bg(scheme), fg(scheme)), "$name $role").isGreaterThanOrEqualTo(4.5)
             }
         }
-    }
-
-    private fun luminance(c: Color): Double {
-        fun lin(v: Float): Double = v.toDouble().let { if (it <= 0.03928) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
-        return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
-    }
-
-    private fun contrast(
-        a: Color,
-        b: Color,
-    ): Double {
-        val la = luminance(a)
-        val lb = luminance(b)
-        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
     }
 }

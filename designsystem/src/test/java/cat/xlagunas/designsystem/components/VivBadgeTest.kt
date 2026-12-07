@@ -31,6 +31,13 @@ class VivBadgeTest {
     }
 
     @Test
+    fun givenNegativeCount_whenBadge_thenRendersNothing() {
+        composeRule.setContent { VivTheme { VivBadge(count = -1) } }
+        composeRule.onAllNodes(hasText("-1")).assertCountEquals(0)
+        composeRule.onAllNodesWithText("", substring = true).assertCountEquals(0)
+    }
+
+    @Test
     fun givenCount150_whenBadge_thenShows99Plus() {
         composeRule.setContent { VivTheme { VivBadge(count = 150) } }
         composeRule.onNodeWithText("99+").assertIsDisplayed()
