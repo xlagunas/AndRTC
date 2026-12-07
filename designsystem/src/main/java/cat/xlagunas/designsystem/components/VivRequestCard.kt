@@ -66,10 +66,12 @@ fun VivRequestCard(
                     )
                 }
             }
-            IconButton(onClick = onReject) {
-                Icon(imageVector = VivIcons.Close, contentDescription = rejectContentDescription)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                IconButton(onClick = onReject) {
+                    Icon(imageVector = VivIcons.Close, contentDescription = rejectContentDescription)
+                }
+                VivPrimaryButton(text = acceptText, onClick = onAccept, modifier = Modifier.heightIn(max = 36.dp))
             }
-            VivPrimaryButton(text = acceptText, onClick = onAccept, modifier = Modifier.heightIn(max = 36.dp))
         }
     }
 }
