@@ -1,3 +1,7 @@
+plugins {
+    alias(libs.plugins.roborazzi)
+}
+
 apply plugin: 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
@@ -31,7 +35,16 @@ android {
     }
     testOptions {
         targetSdk = 35
+        unitTests {
+            includeAndroidResources = true
+        }
     }
+}
+
+// Plain test runs compare against the committed baselines (verify) and fail on a difference or a
+// missing baseline. Record them with ./gradlew :designsystem:recordRoborazziDevelopmentDebug.
+roborazzi {
+    outputDir = file("src/test/screenshots")
 }
 
 dependencies {
@@ -44,4 +57,18 @@ dependencies {
 
     testImplementation libs.junit
     testImplementation libs.assertk
+    testImplementation libs.robolectric
+    testImplementation libs.compose.ui.test.junit4
+    testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.compose
+    testImplementation libs.roborazzi.junit.rule
+    debugImplementation libs.compose.ui.test.manifest
+}
+
+// Verify by default, scoped to this module. The record and compare tasks of the Roborazzi plugin
+// set their own properties afterwards, so they are not overridden by this default.
+tasks.withType(Test).configureEach {
+    if (!project.hasProperty('roborazzi.test.record') && !gradle.startParameter.taskNames.any { it.contains('Roborazzi') }) {
+        systemProperty 'roborazzi.test.verify', 'true'
+    }
 }

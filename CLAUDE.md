@@ -14,6 +14,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `contact` | Contact list and friend requests (remote + local data sources, cache). |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Only its permission logic has unit tests. |
+| `designsystem` | Viv Compose design system (`cat.xlagunas.designsystem`): theme, brand and platform pieces. Roborazzi screenshot baselines live in `designsystem/src/test/screenshots/`. |
 | `push` | Firebase push token registration. |
 | `signaling` | Socket.IO signaling client used by the conference. |
 | `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on). Re-exports `test-utils-jvm`. |
@@ -49,6 +50,7 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py'  # tests of the C
 ./gradlew :e2e-backend:run                       # start the fake backend (127.0.0.1:8484)
 maestro test e2e/                                # run the Maestro flows (emulator + backend up)
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
+./gradlew :designsystem:recordRoborazziDevelopmentDebug  # re-record the designsystem screenshot baselines (plain tests verify them)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
 ```
 

@@ -33,6 +33,7 @@ material = "1.14.0"
 mockito = "5.25.0"
 okhttp = "5.5.1"
 robolectric = "4.18.1"
+roborazzi = "1.81.0"
 socketio = "2.1.2"
 kermit = "2.2.0"
 ktor = "3.6.2"
@@ -132,6 +133,9 @@ junit = { module = "junit:junit", version.ref = "junit" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 
 # Instrumentation tests
@@ -140,3 +144,4 @@ androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-te
 [plugins]
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
