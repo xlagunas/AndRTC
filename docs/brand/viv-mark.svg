@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <!-- Viv mark. Brackets and V use currentColor; the rec dot is always #E5253A. -->
+  <path d="M9 6H4v28h5M31 6h5v28h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/>
+  <path d="M13.5 13l6.5 15 6.5-15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="9.5" cy="10.5" r="2.6" fill="#E5253A"/>
+</svg>
