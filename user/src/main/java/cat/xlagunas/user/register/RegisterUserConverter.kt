@@ -3,13 +3,13 @@ package cat.xlagunas.user.register
 import cat.xlagunas.user.User
 
 class RegisterUserConverter {
-    fun toUser(registerUserBinder: RegisterUserBinder) =
+    fun toUser(form: RegisterForm) =
         User(
-            registerUserBinder.username,
-            registerUserBinder.firstName,
-            registerUserBinder.lastName,
-            registerUserBinder.email,
+            form.username,
+            form.firstName,
+            form.lastName,
+            form.email.trim(),
             "",
-            registerUserBinder.password,
+            form.password,
         )
 }

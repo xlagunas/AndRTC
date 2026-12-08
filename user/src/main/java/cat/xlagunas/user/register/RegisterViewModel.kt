@@ -25,6 +25,7 @@ class RegisterViewModel
         val registrationState: StateFlow<RegistrationState> = _registrationState.asStateFlow()
 
         fun register(user: User) {
+            if (_registrationState.value is RegistrationState.Loading) return
             _registrationState.value = RegistrationState.Loading
             viewModelScope.launch {
                 try {

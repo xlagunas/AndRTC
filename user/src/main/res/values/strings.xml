@@ -3,4 +3,16 @@
     <string name="login_successful">"Welcome back, %s"</string>
     <string name="logout_error">Could not log out. Check your connection and try again.</string>
     <string name="retry">Retry</string>
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Log in to call your contacts.</string>
+    <string name="login_button">Log in</string>
+    <string name="login_no_account_create">No account? Create one</string>
+    <string name="login_username_required">Enter your username</string>
+    <string name="login_password_required">Enter your password</string>
+    <string name="register_title">Create your account</string>
+    <string name="register_subtitle">Sign up to start calling your contacts.</string>
+    <string name="register_button">Register</string>
+    <string name="register_back">Back to log in</string>
+    <string name="register_field_required">This field is required</string>
+    <string name="register_email_invalid">Enter a valid email address</string>
 </resources>

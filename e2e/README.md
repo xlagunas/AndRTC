@@ -26,8 +26,8 @@ maestro test e2e/
 Each flow selects its own scenario (`scripts/select_scenario.js`) and runs `clearState`.
 Template for new flows, in this order: `clearState` (kills the previous app process), then the
 `runScript` scenario selection (scenario hardcoded in the flow's `env`), then
-`runFlow: ../subflows/launch_app.yaml`. That sub-flow launches the app and waits for the contacts
-screen, retrying the launch because the emulator can kill a process started right after
+`runFlow: ../subflows/launch_app.yaml`. That sub-flow launches the app and waits for its first screen
+(Log in when logged out, contacts when logged in), retrying the launch because the emulator can kill a process started right after
 `clearState` (see the comment in the sub-flow). Sub-flows live outside `flows/`, so they never run
 as tests on their own.
 No fixed sleeps: use `assertVisible` / `extendedWaitUntil`.
@@ -65,3 +65,7 @@ Add it to `e2e-backend/src/main/java/cat/xlagunas/e2e/backend/Scenarios.kt` (rou
 JSON fixtures), then set it in the `SCENARIO` env of your flow's `runScript`. Each flow owns its scenario. To try a
 scenario, select it with `curl -X POST localhost:8484/__scenario/<name>` or run a single flow file
 (`maestro test e2e/flows/<flow>.yaml`). `BACKEND_URL` can be overridden with `maestro test -e BACKEND_URL=...`.
+
+Compose screens (Log in, Register) expose their `testTag`s as view ids (`login_username`,
+`login_password`, `login_button`, `login_create_account`, `register_*`), so flows select them by id.
+A logged-out launch lands on Log in; a successful login lands on the profile tab (`logout_button`).

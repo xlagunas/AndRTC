@@ -49,6 +49,24 @@ class LoginCoreTest {
     }
 
     @Test
+    fun givenLoginCalledTwiceQuickly_whenLogin_thenOnlyOneAuthRequestIsSent() {
+        givenBackendAcceptsLogin()
+
+        runTest {
+            val viewModel = harness.loginViewModel()
+            viewModel.loginState.test {
+                assertThat(awaitItem()).isEqualTo(LoginState.Idle)
+                viewModel.login("anna", "secret")
+                viewModel.login("anna", "secret")
+                assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+                assertThat(awaitItem()).isEqualTo(SuccessLoginState)
+                harness.awaitHttpIdle()
+                assertThat(backend.requests.filter { it.method == "POST" && it.path == "/auth" }.size).isEqualTo(1)
+            }
+        }
+    }
+
+    @Test
     fun givenValidCredentials_whenLogin_thenSuccessAndNavigatesToProfile() {
         givenBackendAcceptsLogin()
 

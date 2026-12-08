@@ -44,6 +44,28 @@ class MainCoreTest {
     }
 
     @Test
+    fun givenNoUserRow_whenResolveStartDestination_thenNavigatesToLogin() {
+        val viewModel = harness.mainViewModel()
+        assertThat(viewModel.startResolved.value).isEqualTo(false)
+
+        viewModel.resolveStartDestination()
+
+        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+        assertThat(viewModel.startResolved.value).isEqualTo(true)
+    }
+
+    @Test
+    fun givenLoggedInUser_whenResolveStartDestination_thenNavigatesToContacts() {
+        harness.givenLoggedInUser()
+        val viewModel = harness.mainViewModel()
+
+        viewModel.resolveStartDestination()
+
+        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
+        assertThat(viewModel.startResolved.value).isEqualTo(true)
+    }
+
+    @Test
     fun givenUserLoggedIn_whenNavigateToProfile_thenProfileShown() {
         harness.givenLoggedInUser()
 

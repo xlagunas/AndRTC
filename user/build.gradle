@@ -1,7 +1,12 @@
+plugins {
+    alias(libs.plugins.roborazzi)
+}
+
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: 'kotlin-allopen'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 allOpen {
     annotation 'cat.xlagunas.core.OpenClass'
@@ -26,6 +31,7 @@ android {
     buildFeatures {
         dataBinding = false
         viewBinding = true
+        compose = true
     }
 
     flavorDimensions "version"
@@ -46,6 +52,9 @@ android {
     }
     testOptions {
         targetSdk = 35
+        unitTests {
+            includeAndroidResources = true
+        }
     }
 }
 
@@ -53,6 +62,7 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
     implementation project(path: ':push')
+    implementation project(':designsystem')
 
     implementation libs.androidx.appcompat
 
@@ -64,6 +74,15 @@ dependencies {
     implementation libs.kermit
 
     implementation libs.androidx.lifecycle.viewmodel.ktx
+    implementation libs.androidx.lifecycle.runtime.compose
+
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.runtime
+    implementation libs.compose.foundation
+    implementation libs.compose.ui
+    implementation libs.compose.ui.tooling.preview
+    implementation libs.compose.material3
+    debugImplementation libs.compose.ui.tooling
     implementation libs.androidx.fragment.ktx
 
 
@@ -79,4 +98,30 @@ dependencies {
     testImplementation project(':test-utils')
     testImplementation libs.junit
     testImplementation libs.turbine
+    testImplementation libs.assertk
+    testImplementation libs.robolectric
+    testImplementation libs.compose.ui.test.junit4
+    testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.compose
+    testImplementation libs.roborazzi.junit.rule
+    testImplementation libs.compose.ui.test.manifest
+}
+
+// Plain test runs compare against the committed baselines (verify) and fail on a difference or a
+// missing baseline. Record them with ./gradlew :user:recordRoborazziDevelopmentDebug.
+roborazzi {
+    outputDir = file("src/test/screenshots")
+}
+
+// Verify by default, scoped to this module. The record and compare tasks of the Roborazzi plugin
+// set their own properties afterwards, so they are not overridden by this default.
+tasks.withType(Test).configureEach {
+    if (!project.hasProperty('roborazzi.test.record') && !gradle.startParameter.taskNames.any { it.contains('Roborazzi') }) {
+        systemProperty 'roborazzi.test.verify', 'true'
+    }
+}
+
+// The committed baselines are inputs of the tests, so changing a PNG reruns them.
+tasks.withType(Test).configureEach {
+    inputs.files(fileTree('src/test/screenshots')).withPropertyName('screenshotBaselines')
 }

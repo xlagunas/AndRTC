@@ -4,7 +4,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.widget.doAfterTextChanged
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -13,11 +16,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModelProviderFactory
+import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.user.R
-import cat.xlagunas.user.User
-import cat.xlagunas.user.databinding.ActivityRegisterBinding
 import co.touchlab.kermit.Logger
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.launch
 
 private val log = Logger.withTag("RegisterFragment")
@@ -25,18 +26,19 @@ private val log = Logger.withTag("RegisterFragment")
 @OpenForTesting
 class RegisterFragment : Fragment() {
     private lateinit var registerViewModel: RegisterViewModel
-    private lateinit var actionButton: FloatingActionButton
-    private var _binding: ActivityRegisterBinding? = null
-    private val binding: ActivityRegisterBinding
-        get() = _binding!!
 
-    private val userBinder = RegisterUserBinder()
+    private var lastUsername: String = ""
 
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Created before the view so the first composition can read it.
         registerViewModel =
             ViewModelProvider(this, viewModelProviderFactory())
                 .get(RegisterViewModel::class.java)
+    }
+
+    override fun onActivityCreated(savedInstanceState: Bundle?) {
+        super.onActivityCreated(savedInstanceState)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 registerViewModel.registrationState.collect(::handleRegistration)
@@ -48,50 +50,31 @@ class RegisterFragment : Fragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View? {
-        _binding = ActivityRegisterBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?,
-    ) {
-        super.onViewCreated(view, savedInstanceState)
-        actionButton = binding.fab
-
-        setupBinding()
-
-        actionButton.setOnClickListener {
-            registerViewModel.register(RegisterUserConverter().toUser(userBinder))
+    ): View =
+        ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                VivTheme {
+                    val state by registerViewModel.registrationState.collectAsState()
+                    RegisterScreen(
+                        state = state,
+                        onRegister = { form ->
+                            lastUsername = form.username
+                            registerViewModel.register(RegisterUserConverter().toUser(form))
+                        },
+                        onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
+                    )
+                }
+            }
         }
-    }
-
-    private fun setupBinding() {
-        binding.content.firstNameEt.doAfterTextChanged { userBinder.firstName = it.toString() }
-        binding.content.lastName.doAfterTextChanged { userBinder.lastName = it.toString() }
-        binding.content.email.doAfterTextChanged { userBinder.email = it.toString() }
-        binding.content.username.doAfterTextChanged { userBinder.username = it.toString() }
-        binding.content.password.doAfterTextChanged { userBinder.password = it.toString() }
-    }
-
-    private fun handleUserAlreadyLoggedIn(user: User?) {
-        log.d("User logged in ${user?.username}")
-    }
 
     private fun handleRegistration(registrationState: RegistrationState) {
         when (registrationState) {
             is RegistrationError -> handleError(registrationState.message)
             is Success ->
-                displayMessage(
-                    requireContext().getString(
-                        R.string.registration_successful,
-                        userBinder.username,
-                    ),
-                )
+                displayMessage(requireContext().getString(R.string.registration_successful, lastUsername))
             is RegistrationState.Idle, is RegistrationState.Loading -> return
         }
-        actionButton.isEnabled = true
         registerViewModel.onRegistrationResultHandled()
     }
 
@@ -99,10 +82,5 @@ class RegisterFragment : Fragment() {
         val errorMsg = "Error registering user $message"
         log.e(errorMsg)
         displayMessage(errorMsg)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }

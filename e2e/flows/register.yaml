@@ -10,35 +10,97 @@ appId: cat.xlagunas.viv.e2e.dev
       SCENARIO: register
 - runFlow: ../subflows/launch_app.yaml
 - tapOn:
-    id: action_profile
-- tapOn:
-    id: register
-- tapOn:
-    id: first_name_et
-- inputText: Acme
-- hideKeyboard
-- tapOn:
-    id: last_name
-- inputText: Tester
-- hideKeyboard
-- tapOn:
-    id: email
-- inputText: acme@example.com
-- hideKeyboard
-- tapOn:
-    id: username
+    id: login_create_account
+# Fill the fields top to bottom. The form scrolls and the keyboard shifts the layout, so after each
+# tap the flow checks that the intended field has focus (a tap during the shift can hit the field
+# next to it) and retries the tap otherwise.
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: register_username
+          centerElement: true
+      - tapOn:
+          id: register_username
+      - assertVisible:
+          id: register_username
+          focused: true
 - inputText: acme
 - hideKeyboard
-- tapOn:
-    id: password
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: register_first_name
+          centerElement: true
+      - tapOn:
+          id: register_first_name
+      - assertVisible:
+          id: register_first_name
+          focused: true
+- inputText: Acme
+- hideKeyboard
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: register_last_name
+          centerElement: true
+      - tapOn:
+          id: register_last_name
+      - assertVisible:
+          id: register_last_name
+          focused: true
+- inputText: Tester
+- hideKeyboard
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: register_email
+          centerElement: true
+      - tapOn:
+          id: register_email
+      - assertVisible:
+          id: register_email
+          focused: true
+- inputText: acme@example.com
+- hideKeyboard
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: register_password
+          centerElement: true
+      - tapOn:
+          id: register_password
+      - assertVisible:
+          id: register_password
+          focused: true
 - inputText: secret
 - hideKeyboard
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: register_button
+    centerElement: true
 - tapOn:
-    id: fab
+    id: register_button
 - extendedWaitUntil:
     visible: acme successfully registered, please log in
     timeout: 10000
-- assertVisible: Login
+# Registration returns to Log in.
+- assertVisible:
+    id: login_button
 - runScript:
     file: ../scripts/assert_request.js
     env:
