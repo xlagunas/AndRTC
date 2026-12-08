@@ -27,10 +27,17 @@ appId: cat.xlagunas.viv.e2e.dev
     id: register_username
 - inputText: acme
 - hideKeyboard
+# The form scrolls: on a small screen the password field and the button are below the fold.
+- scrollUntilVisible:
+    element:
+      id: register_password
 - tapOn:
     id: register_password
 - inputText: secret
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: register_button
 - tapOn:
     id: register_button
 - extendedWaitUntil:
