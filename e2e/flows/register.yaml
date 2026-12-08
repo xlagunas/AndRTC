@@ -15,18 +15,22 @@ appId: cat.xlagunas.viv.e2e.dev
     id: register_first_name
 - inputText: Acme
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: register_last_name
 - inputText: Tester
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: register_email
 - inputText: acme@example.com
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: register_username
 - inputText: acme
 - hideKeyboard
+- waitForAnimationToEnd
 # The form scrolls: on a small screen the password field and the button are below the fold.
 - scrollUntilVisible:
     element:
@@ -35,6 +39,7 @@ appId: cat.xlagunas.viv.e2e.dev
     id: register_password
 - inputText: secret
 - hideKeyboard
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: register_button
