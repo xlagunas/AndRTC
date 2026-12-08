@@ -88,7 +88,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth().testTag("login_button"),
             )
             TextButton(onClick = onCreateAccount, modifier = Modifier.testTag("login_create_account")) {
-                Text("${stringResource(R.string.login_no_account)} ${stringResource(R.string.login_create_account)}")
+                Text(stringResource(R.string.login_no_account_create))
             }
         }
     }

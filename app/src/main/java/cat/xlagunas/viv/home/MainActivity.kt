@@ -27,6 +27,8 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        // The first fragment sets the real visibility on resume; avoids a frame with the bar before Log in.
+        if (savedInstanceState == null) binding.content.bottomBar.visibility = View.GONE
 
         supportFragmentManager.registerFragmentLifecycleCallbacks(callbacks, false)
 

@@ -18,6 +18,8 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.User
+import cat.xlagunas.user.register.RegisterForm
+import cat.xlagunas.user.register.RegisterUserConverter
 import cat.xlagunas.user.register.RegistrationError
 import cat.xlagunas.user.register.RegistrationState
 import cat.xlagunas.user.register.Success
@@ -71,6 +73,42 @@ class RegisterCoreTest {
                     """"email":"anna@example.com","profilePic":"https://example.com/anna.png","password":"secret"}""",
             )
             assertThat(request.header("Authorization")).isNull()
+        }
+    }
+
+    @Test
+    fun givenRegisterCalledTwiceQuickly_whenRegister_thenOnlyOneRequestIsSent() {
+        backend.respondTo("PUT", "/user/", ok())
+
+        runTest {
+            val viewModel = harness.registerViewModel()
+            viewModel.registrationState.test {
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
+                viewModel.register(anna())
+                viewModel.register(anna())
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+                assertThat(awaitItem()).isEqualTo(Success)
+                harness.awaitHttpIdle()
+                assertThat(backend.requests.filter { it.method == "PUT" && it.path == "/user/" }.size).isEqualTo(1)
+            }
+        }
+    }
+
+    @Test
+    fun givenFormWithPaddedEmail_whenRegister_thenSendsTrimmedEmail() {
+        backend.respondTo("PUT", "/user/", ok())
+
+        runTest {
+            val viewModel = harness.registerViewModel()
+            viewModel.registrationState.test {
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
+                viewModel.register(
+                    RegisterUserConverter().toUser(RegisterForm("anna", "Anna", "Puig", "  anna@example.com \n", "secret")),
+                )
+                assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+                assertThat(awaitItem()).isEqualTo(Success)
+                assertThat(backend.awaitRequest().body).contains("\"email\":\"anna@example.com\"")
+            }
         }
     }
 

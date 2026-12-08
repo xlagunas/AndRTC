@@ -25,9 +25,14 @@ class LoginFragment : Fragment() {
 
     private var lastUsername: String = ""
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Created before the view so the first composition can read it.
+        loginViewModel = viewModel(LoginViewModel::class.java)
+    }
+
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
-        loginViewModel = viewModel(LoginViewModel::class.java)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 loginViewModel.loginState.collect(::handleLoginResult)
@@ -62,7 +67,7 @@ class LoginFragment : Fragment() {
             is SuccessLoginState ->
                 displayMessage(requireContext().getString(R.string.login_successful, lastUsername))
             is InvalidLoginState -> displayMessage(loginState.errorMessage)
-            is LoginState.Idle, is LoginState.Loading, is ValidationError -> return
+            is LoginState.Idle, is LoginState.Loading -> return
         }
         loginViewModel.onLoginResultHandled()
     }

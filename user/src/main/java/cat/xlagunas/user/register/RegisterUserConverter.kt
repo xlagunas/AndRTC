@@ -8,7 +8,7 @@ class RegisterUserConverter {
             form.username,
             form.firstName,
             form.lastName,
-            form.email,
+            form.email.trim(),
             "",
             form.password,
         )

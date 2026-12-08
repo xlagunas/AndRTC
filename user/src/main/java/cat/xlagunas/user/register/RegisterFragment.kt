@@ -29,11 +29,16 @@ class RegisterFragment : Fragment() {
 
     private var lastUsername: String = ""
 
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Created before the view so the first composition can read it.
         registerViewModel =
             ViewModelProvider(this, viewModelProviderFactory())
                 .get(RegisterViewModel::class.java)
+    }
+
+    override fun onActivityCreated(savedInstanceState: Bundle?) {
+        super.onActivityCreated(savedInstanceState)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 registerViewModel.registrationState.collect(::handleRegistration)
