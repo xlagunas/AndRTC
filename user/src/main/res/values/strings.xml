@@ -10,4 +10,10 @@
     <string name="login_create_account">Create one</string>
     <string name="login_username_required">Enter your username</string>
     <string name="login_password_required">Enter your password</string>
+    <string name="register_title">Create your account</string>
+    <string name="register_subtitle">Sign up to start calling your contacts.</string>
+    <string name="register_button">Register</string>
+    <string name="register_back">Back to log in</string>
+    <string name="register_field_required">This field is required</string>
+    <string name="register_email_invalid">Enter a valid email address</string>
 </resources>
