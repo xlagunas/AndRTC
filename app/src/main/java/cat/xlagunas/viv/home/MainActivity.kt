@@ -33,7 +33,9 @@ class MainActivity : AppCompatActivity() {
         mainViewModel = ViewModelProvider(this, viewModelProviderFactory()).get(MainViewModel::class.java)
 
         // Keep the splash (only the mark) until the start destination has been decided.
-        splash.setKeepOnScreenCondition { !mainViewModel.startResolved.value }
+        // Restored activities (process death) never resolve a start destination, so they don't wait.
+        val awaitsStart = savedInstanceState == null
+        splash.setKeepOnScreenCondition { awaitsStart && !mainViewModel.startResolved.value }
         // Navigation needs the resumed activity (TopActivityProvider), so it starts in onResume.
         startPending = savedInstanceState == null
 
