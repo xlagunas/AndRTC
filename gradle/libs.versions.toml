@@ -7,7 +7,7 @@ firebase-perf-plugin = "2.0.2"
 firebase-crashlytics-plugin = "3.0.8"
 spotless = "8.12.0"
 kover = "0.9.11"
-compose-bom = "2026.09.00"
+compose-bom = "2026.12.00"
 
 androidx-appcompat = "1.8.0"
 androidx-constraintlayout = "2.2.2"
