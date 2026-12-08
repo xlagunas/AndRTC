@@ -1,6 +1,7 @@
 appId: cat.xlagunas.viv.e2e.dev
 ---
-# Launches the app and waits for the contacts screen.
+# Launches the app and waits for its first screen: Log in when logged out (login_username) or the
+# contacts screen when logged in (search). The id is a regex, so one wait covers both states.
 # Retried because of an emulator race: right after clearState, Android may still be removing the
 # previous task, and when that removal times out it kills the app's newly started process
 # ("Destroy timeout of remove-task" in logcat), leaving a blank window. By the retry the old task
@@ -11,5 +12,5 @@ appId: cat.xlagunas.viv.e2e.dev
       - launchApp
       - extendedWaitUntil:
           visible:
-            id: search
+            id: login_username|search
           timeout: 20000

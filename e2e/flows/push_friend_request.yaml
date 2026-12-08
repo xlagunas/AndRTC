@@ -11,19 +11,19 @@ appId: cat.xlagunas.viv.e2e.dev
 - runFlow: ../subflows/launch_app.yaml
 # Contacts are stored per user (foreign key to the user row), so the journey starts logged in.
 - tapOn:
-    id: action_profile
-- tapOn:
-    id: username_input_layout
+    id: login_username
 - inputText: anna
 # The keyboard can cover the password field on tall screens: close it before moving on.
 - hideKeyboard
 - tapOn:
-    id: password_text_input
+    id: login_password
 - inputText: secret
 - hideKeyboard
-- tapOn: Login
+- tapOn:
+    id: login_button
 - extendedWaitUntil:
-    visible: LOGOUT
+    visible:
+      id: logout_button
     timeout: 10000
 # The "Welcome back" Snackbar covers the bottom bar: wait for it to go away before tapping.
 - extendedWaitUntil:

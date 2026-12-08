@@ -10,35 +10,35 @@ appId: cat.xlagunas.viv.e2e.dev
       SCENARIO: register
 - runFlow: ../subflows/launch_app.yaml
 - tapOn:
-    id: action_profile
+    id: login_create_account
 - tapOn:
-    id: register
-- tapOn:
-    id: first_name_et
+    id: register_first_name
 - inputText: Acme
 - hideKeyboard
 - tapOn:
-    id: last_name
+    id: register_last_name
 - inputText: Tester
 - hideKeyboard
 - tapOn:
-    id: email
+    id: register_email
 - inputText: acme@example.com
 - hideKeyboard
 - tapOn:
-    id: username
+    id: register_username
 - inputText: acme
 - hideKeyboard
 - tapOn:
-    id: password
+    id: register_password
 - inputText: secret
 - hideKeyboard
 - tapOn:
-    id: fab
+    id: register_button
 - extendedWaitUntil:
     visible: acme successfully registered, please log in
     timeout: 10000
-- assertVisible: Login
+# Registration returns to Log in.
+- assertVisible:
+    id: login_button
 - runScript:
     file: ../scripts/assert_request.js
     env:
