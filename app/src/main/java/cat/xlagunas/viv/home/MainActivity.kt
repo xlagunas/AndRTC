@@ -1,27 +1,28 @@
 package cat.xlagunas.viv.home
 
 import android.os.Bundle
+import android.view.View
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.add
-import androidx.fragment.app.commit
 import androidx.lifecycle.ViewModelProvider
 import cat.xlagunas.contact.ui.ContactFragment
 import cat.xlagunas.core.common.viewModelProviderFactory
 import cat.xlagunas.user.login.LoginFragment
 import cat.xlagunas.user.profile.ProfileFragment
+import cat.xlagunas.user.register.RegisterFragment
 import cat.xlagunas.viv.R
 import cat.xlagunas.viv.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
     private lateinit var mainViewModel: MainViewModel
     private lateinit var binding: ActivityMainBinding
+    private var startPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -29,13 +30,12 @@ class MainActivity : AppCompatActivity() {
 
         supportFragmentManager.registerFragmentLifecycleCallbacks(callbacks, false)
 
-        if (supportFragmentManager.findFragmentById(R.id.my_nav_host_fragment) == null) {
-            supportFragmentManager.commit {
-                add<ContactFragment>(R.id.my_nav_host_fragment, ContactFragment::class.simpleName)
-            }
-        }
-
         mainViewModel = ViewModelProvider(this, viewModelProviderFactory()).get(MainViewModel::class.java)
+
+        // Keep the splash (only the mark) until the start destination has been decided.
+        splash.setKeepOnScreenCondition { !mainViewModel.startResolved.value }
+        // Navigation needs the resumed activity (TopActivityProvider), so it starts in onResume.
+        startPending = savedInstanceState == null
 
         binding.content.bottomBar.setOnNavigationItemSelectedListener {
             ifNotSelected(it.itemId) { itemId ->
@@ -48,12 +48,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (startPending) {
+            startPending = false
+            mainViewModel.resolveStartDestination()
+        }
+    }
+
     private val callbacks =
         object : FragmentManager.FragmentLifecycleCallbacks() {
             override fun onFragmentResumed(
                 fm: FragmentManager,
                 f: Fragment,
             ) {
+                // Log in and Register are chrome-free: no bottom bar while they are on screen.
+                binding.content.bottomBar.visibility =
+                    if (f is LoginFragment || f is RegisterFragment) View.GONE else View.VISIBLE
                 val nextItem =
                     when (f) {
                         is ContactFragment -> R.id.action_contact
