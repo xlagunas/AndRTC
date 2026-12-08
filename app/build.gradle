@@ -17,7 +17,9 @@ allOpen {
 
 android {
     namespace = 'cat.xlagunas.viv'
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "cat.xlagunas.viv"
         minSdk = 24

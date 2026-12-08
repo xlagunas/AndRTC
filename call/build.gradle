@@ -4,7 +4,9 @@ apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
     namespace = 'cat.xlagunas.call'
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 24

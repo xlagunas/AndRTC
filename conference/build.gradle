@@ -3,7 +3,9 @@ apply plugin: 'com.google.devtools.ksp'
 
 android {
     namespace = 'cat.xlagunas.conference'
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 24
