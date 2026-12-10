@@ -7,6 +7,8 @@ import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.home.ContactAction
 import cat.xlagunas.contact.ui.home.CurrentUser
 import cat.xlagunas.core.OpenForTesting
+import cat.xlagunas.core.message.AppMessage
+import cat.xlagunas.core.message.AppMessages
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.UserDao
@@ -40,12 +42,16 @@ class ContactViewModel
         private val dataStore: AuthDataStore,
         private val userDao: UserDao,
         private val navigator: Navigator,
+        private val appMessages: AppMessages,
     ) : ViewModel() {
         private val _query = MutableStateFlow("")
         val query: StateFlow<String> = _query.asStateFlow()
 
         private val _actionState = MutableStateFlow<ActionState<ContactAction>>(ActionState.Idle)
         val actionState: StateFlow<ActionState<ContactAction>> = _actionState.asStateFlow()
+
+        /** A message posted by another screen (e.g. the login welcome) to show here once. */
+        val message: StateFlow<AppMessage?> = appMessages.pending
 
         // Gives every failure its own id. Only touched from the main thread.
         private var failureCount = 0L
@@ -124,6 +130,10 @@ class ContactViewModel
 
         fun openProfile() {
             navigator.navigateToProfile()
+        }
+
+        fun onMessageShown(message: AppMessage) {
+            appMessages.consume(message)
         }
 
         /** Clears a failed action once its error was shown, running it again when [retry] is true. */

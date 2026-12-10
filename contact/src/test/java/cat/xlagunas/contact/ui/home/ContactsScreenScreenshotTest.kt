@@ -32,6 +32,7 @@ class ContactsScreenScreenshotTest {
             query = "",
             currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
             actionState = actionState,
+            message = null,
             onQueryChange = {},
             onAccept = {},
             onReject = {},
@@ -39,6 +40,7 @@ class ContactsScreenScreenshotTest {
             onAddContact = {},
             onOpenProfile = {},
             onErrorHandled = {},
+            onMessageShown = {},
         )
     }
 

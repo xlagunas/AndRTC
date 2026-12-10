@@ -8,6 +8,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import cat.xlagunas.contact.ui.ContactListState
 import cat.xlagunas.contact.ui.home.CurrentUser
+import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
@@ -40,6 +41,32 @@ class ContactHomeCoreTest {
     fun tearDown() {
         harness.close()
     }
+
+    @Test
+    fun givenWelcomeBackPosted_whenObservingMessage_thenMessageExposed() =
+        runTest {
+            harness.appMessages.post(AppMessage.WelcomeBack("anna"))
+
+            harness.contactViewModel().message.test {
+                assertThat(awaitItem()).isEqualTo(AppMessage.WelcomeBack("anna"))
+            }
+        }
+
+    @Test
+    fun givenWelcomeBackShown_whenMessageShown_thenNoMessage() =
+        runTest {
+            harness.appMessages.post(AppMessage.WelcomeBack("anna"))
+            val viewModel = harness.contactViewModel()
+
+            viewModel.message.test {
+                assertThat(awaitItem()).isEqualTo(AppMessage.WelcomeBack("anna"))
+
+                viewModel.onMessageShown(AppMessage.WelcomeBack("anna"))
+
+                assertThat(awaitItem()).isNull()
+            }
+            assertThat(harness.appMessages.pending.value).isNull()
+        }
 
     @Test
     fun givenLoggedInUser_whenObservingCurrentUser_thenNameAndUsername() =
