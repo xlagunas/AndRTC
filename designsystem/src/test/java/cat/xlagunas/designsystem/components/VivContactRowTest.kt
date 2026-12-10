@@ -1,11 +1,14 @@
 package cat.xlagunas.designsystem.components
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
@@ -56,5 +59,23 @@ class VivContactRowTest {
             VivTheme { VivContactRow("Ada", "ada", onCallClick = {}, callContentDescription = "Call Ada") }
         }
         composeRule.onNodeWithText("@ada").assertIsDisplayed()
+    }
+
+    @Test
+    fun givenCallButtonModifier_whenTaggedButtonClicked_thenOnCallClick() {
+        var calls = 0
+        composeRule.setContent {
+            VivTheme {
+                VivContactRow(
+                    "Ada",
+                    "ada",
+                    onCallClick = { calls++ },
+                    callContentDescription = "Call Ada",
+                    callButtonModifier = Modifier.testTag("call"),
+                )
+            }
+        }
+        composeRule.onNodeWithTag("call").performClick()
+        assertThat(calls).isEqualTo(1)
     }
 }
