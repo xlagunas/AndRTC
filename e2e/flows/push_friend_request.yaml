@@ -27,7 +27,8 @@ appId: cat.xlagunas.viv.e2e.dev
       id: search
     timeout: 10000
 - assertVisible:
-    id: recycler_view
+    id: contacts_empty
+- assertVisible: No contacts yet
 - assertNotVisible: Marta
 # The initial fetch must have reached the backend before the scenario changes.
 - runScript:
@@ -46,3 +47,5 @@ appId: cat.xlagunas.viv.e2e.dev
 - extendedWaitUntil:
     visible: Marta
     timeout: 15000
+- assertVisible:
+    id: requests_badge

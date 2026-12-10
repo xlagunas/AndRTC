@@ -29,9 +29,15 @@ appId: cat.xlagunas.viv.e2e.dev
 - extendedWaitUntil:
     visible: Jordi
     timeout: 10000
-# The SearchView is collapsed to its icon: open it before typing.
+# The add contact sheet opens from the contacts home FAB; its search field takes the query.
 - tapOn:
-    id: search_button
+    id: add_contact_button
+- extendedWaitUntil:
+    visible:
+      id: add_contact_search
+    timeout: 10000
+- tapOn:
+    id: add_contact_search
 - inputText: jordina
 - pressKey: Enter
 - extendedWaitUntil:
@@ -41,7 +47,8 @@ appId: cat.xlagunas.viv.e2e.dev
 - tapOn:
     id: add_friend_button
 - extendedWaitUntil:
-    visible: Pending request
+    visible:
+      id: request_sent_label
     timeout: 10000
 - runScript:
     file: ../scripts/assert_request.js
@@ -49,13 +56,21 @@ appId: cat.xlagunas.viv.e2e.dev
       BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
       METHOD: PUT
       PATH: /contact/12
-# Closing the search brings the contact list back: the first tap on the close button clears
-# the query (which shows the contacts again), the second collapses the SearchView.
-- tapOn:
-    id: search_close_btn
-- tapOn:
-    id: search_close_btn
+# Close the sheet: a Back press first dismisses the keyboard when it is open, so Back is repeated while
+# the sheet is shown. It is never pressed once the sheet is gone, because Back on the contacts home leaves the app.
+- repeat:
+    while:
+      visible:
+        id: add_contact_sheet
+    commands:
+      - pressKey: back
+- extendedWaitUntil:
+    notVisible:
+      id: add_contact_sheet
+    timeout: 5000
 - extendedWaitUntil:
     visible: Jordi
     timeout: 10000
 - assertVisible: Marta
+# Jordina's row is dimmed and waits for her reply.
+- assertVisible: Waiting for reply

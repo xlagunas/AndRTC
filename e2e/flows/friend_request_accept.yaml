@@ -31,8 +31,8 @@ appId: cat.xlagunas.viv.e2e.dev
     timeout: 10000
 - tapOn:
     id: accept_friendship_button
-# Marta's row switches to the accepted layout: she gets a call button (Jordi's is index 0, hers index 1)
-# and the pending buttons go away.
+# Marta moves from the requests section to the contacts list and gets a call button (Jordi's is index 0,
+# hers index 1); the pending buttons and the requests section go away.
 - extendedWaitUntil:
     visible:
       id: call_friend_button
@@ -42,6 +42,8 @@ appId: cat.xlagunas.viv.e2e.dev
     id: accept_friendship_button
 - assertNotVisible:
     id: reject_friendship_button
+- assertNotVisible:
+    id: requests_section
 - runScript:
     file: ../scripts/assert_request.js
     env:
