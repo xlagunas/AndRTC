@@ -45,6 +45,7 @@ class ContactFragment : Fragment() {
                     val query by contactViewModel.query.collectAsStateWithLifecycle()
                     val currentUser by contactViewModel.currentUser.collectAsStateWithLifecycle()
                     val actionState by contactViewModel.actionState.collectAsStateWithLifecycle()
+                    val message by contactViewModel.message.collectAsStateWithLifecycle()
                     var showAddContact by rememberSaveable { mutableStateOf(false) }
 
                     ContactsScreen(
@@ -52,6 +53,7 @@ class ContactFragment : Fragment() {
                         query = query,
                         currentUser = currentUser,
                         actionState = actionState,
+                        message = message,
                         onQueryChange = contactViewModel::onQueryChange,
                         onAccept = contactViewModel::acceptContactRequest,
                         onReject = contactViewModel::rejectContactRequest,
@@ -59,6 +61,7 @@ class ContactFragment : Fragment() {
                         onAddContact = { showAddContact = true },
                         onOpenProfile = contactViewModel::openProfile,
                         onErrorHandled = contactViewModel::onErrorHandled,
+                        onMessageShown = contactViewModel::onMessageShown,
                     )
 
                     if (showAddContact) {

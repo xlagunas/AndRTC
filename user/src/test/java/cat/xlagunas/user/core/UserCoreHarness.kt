@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import app.cash.sqldelight.db.SqlDriver
+import cat.xlagunas.core.message.AppMessages
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
@@ -53,6 +54,7 @@ class UserCoreHarness(
 
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
+    val appMessages = AppMessages()
 
     val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
@@ -87,7 +89,7 @@ class UserCoreHarness(
             dispatchers,
         )
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator) }
+    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, appMessages) }
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 

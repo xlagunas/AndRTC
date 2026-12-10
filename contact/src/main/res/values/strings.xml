@@ -17,6 +17,7 @@
     <string name="contacts_error_refresh">Couldn\'t load your contacts</string>
     <string name="contacts_error_accept">Couldn\'t accept the request</string>
     <string name="contacts_error_reject">Couldn\'t reject the request</string>
+    <string name="contacts_welcome_back">Welcome back, %1$s</string>
     <string name="add_contact_title">Add contact</string>
     <string name="add_contact_search_placeholder">Name or username</string>
     <string name="add_contact_add">Add</string>

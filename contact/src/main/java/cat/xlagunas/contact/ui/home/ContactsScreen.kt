@@ -14,11 +14,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -34,6 +38,7 @@ import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ActionFailedSnackbar
 import cat.xlagunas.contact.ui.ActionState
 import cat.xlagunas.contact.ui.ContactListState
+import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.designsystem.components.VivBadge
 import cat.xlagunas.designsystem.components.VivContactRow
 import cat.xlagunas.designsystem.components.VivEmptyState
@@ -50,6 +55,9 @@ import cat.xlagunas.core.R as CoreR
  * contacts list, the incoming friend requests (only when there are any) and the contacts, with the
  * Add contact entry as a FAB. A [ActionState.Failed] action shows an indefinite snackbar with
  * "Try again"; [onErrorHandled] gets `true` when the user retries and `false` when dismissed.
+ * A [message] posted by another screen (the login welcome) shows in a short snackbar, which the
+ * Scaffold places above the FAB; [onMessageShown] gets it once it timed out, was dismissed or the
+ * screen left composition while showing it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -58,6 +66,7 @@ fun ContactsScreen(
     query: String,
     currentUser: CurrentUser?,
     actionState: ActionState<ContactAction>,
+    message: AppMessage?,
     onQueryChange: (String) -> Unit,
     onAccept: (Friend) -> Unit,
     onReject: (Friend) -> Unit,
@@ -65,9 +74,11 @@ fun ContactsScreen(
     onAddContact: () -> Unit,
     onOpenProfile: () -> Unit,
     onErrorHandled: (retry: Boolean) -> Unit,
+    onMessageShown: (AppMessage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hostState = remember { SnackbarHostState() }
+    AppMessageSnackbar(hostState = hostState, message = message, onMessageShown = onMessageShown)
     ActionFailedSnackbar(
         hostState = hostState,
         failedMessage =
@@ -137,6 +148,31 @@ fun ContactsScreen(
                         ContactList(sections, query, onAccept, onReject, onCall)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Shows [message] in a short snackbar on [hostState] (queued behind any other snackbar). */
+@Composable
+private fun AppMessageSnackbar(
+    hostState: SnackbarHostState,
+    message: AppMessage?,
+    onMessageShown: (AppMessage) -> Unit,
+) {
+    val text =
+        when (message) {
+            null -> null
+            is AppMessage.WelcomeBack -> stringResource(R.string.contacts_welcome_back, message.username)
+        }
+    val currentOnMessageShown by rememberUpdatedState(onMessageShown)
+    LaunchedEffect(message) {
+        if (message != null && text != null) {
+            try {
+                hostState.showSnackbar(message = text, duration = SnackbarDuration.Short)
+            } finally {
+                // Also when the screen leaves composition mid-snackbar, so it is not shown again.
+                currentOnMessageShown(message)
             }
         }
     }
@@ -244,6 +280,7 @@ private fun ContactsScreenPreviewContent() {
         query = "",
         currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
         actionState = ActionState.Idle,
+        message = null,
         onQueryChange = {},
         onAccept = {},
         onReject = {},
@@ -251,5 +288,6 @@ private fun ContactsScreenPreviewContent() {
         onAddContact = {},
         onOpenProfile = {},
         onErrorHandled = {},
+        onMessageShown = {},
     )
 }

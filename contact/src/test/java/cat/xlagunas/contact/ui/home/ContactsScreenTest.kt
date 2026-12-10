@@ -3,6 +3,7 @@ package cat.xlagunas.contact.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,12 +19,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import cat.xlagunas.contact.core.jordi
 import cat.xlagunas.contact.core.marta
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ActionState
 import cat.xlagunas.contact.ui.ContactListState
+import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.designsystem.theme.VivTheme
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +45,7 @@ class ContactsScreenTest {
     private val rejected = mutableListOf<Friend>()
     private val called = mutableListOf<Friend>()
     private val errorsHandled = mutableListOf<Boolean>()
+    private val messagesShown = mutableListOf<AppMessage>()
     private var addContactClicks = 0
     private var openProfileClicks = 0
 
@@ -49,6 +53,7 @@ class ContactsScreenTest {
         listState: ContactListState = ContactListState.Loaded(listOf(marta, jordi, jordina)),
         query: String = "",
         actionState: ActionState<ContactAction> = ActionState.Idle,
+        message: AppMessage? = null,
     ) {
         composeRule.setContent {
             VivTheme {
@@ -64,6 +69,8 @@ class ContactsScreenTest {
                     onAddContact = { addContactClicks++ },
                     onOpenProfile = { openProfileClicks++ },
                     onErrorHandled = { errorsHandled += it },
+                    message = message,
+                    onMessageShown = { messagesShown += it },
                 )
             }
         }
@@ -244,6 +251,8 @@ class ContactsScreenTest {
                         actionState = ActionState.Idle
                         actionState = ActionState.Failed(ContactAction.Refresh, id = errorsHandled.size + 1L)
                     },
+                    message = null,
+                    onMessageShown = {},
                 )
             }
         }
@@ -255,6 +264,70 @@ class ContactsScreenTest {
         composeRule.onNodeWithText("Try again").performClick()
         composeRule.waitForIdle()
         assertThat(errorsHandled).containsExactly(true, true)
+    }
+
+    @Test
+    fun givenWelcomeBack_whenShown_thenSnackbarUntilTimeoutThenMessageShown() {
+        composeRule.mainClock.autoAdvance = false
+        show(message = AppMessage.WelcomeBack("jordi"))
+        composeRule.mainClock.advanceTimeBy(500)
+
+        composeRule.onNodeWithText("Welcome back, jordi").assertIsDisplayed()
+        assertThat(messagesShown).isEmpty()
+
+        // SnackbarDuration.Short is 4 s.
+        composeRule.mainClock.advanceTimeBy(5_000)
+
+        composeRule.onNodeWithText("Welcome back, jordi").assertDoesNotExist()
+        assertThat(messagesShown).containsExactly(AppMessage.WelcomeBack("jordi"))
+    }
+
+    @Test
+    fun givenWelcomeBackShowing_whenScreenLeavesComposition_thenMessageShown() {
+        composeRule.mainClock.autoAdvance = false
+        var visible by mutableStateOf(true)
+        composeRule.setContent {
+            VivTheme {
+                if (visible) {
+                    ContactsScreen(
+                        listState = ContactListState.Loaded(listOf(jordi)),
+                        query = "",
+                        currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
+                        actionState = ActionState.Idle,
+                        message = AppMessage.WelcomeBack("jordi"),
+                        onQueryChange = {},
+                        onAccept = {},
+                        onReject = {},
+                        onCall = {},
+                        onAddContact = {},
+                        onOpenProfile = {},
+                        onErrorHandled = {},
+                        onMessageShown = { messagesShown += it },
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.onNodeWithText("Welcome back, jordi").assertIsDisplayed()
+
+        visible = false
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeBy(500)
+
+        composeRule.onNodeWithTag("add_contact_button").assertDoesNotExist()
+        assertThat(messagesShown).containsExactly(AppMessage.WelcomeBack("jordi"))
+    }
+
+    @Test
+    fun givenWelcomeBackShowing_whenFabClicked_thenOnAddContact() {
+        composeRule.mainClock.autoAdvance = false
+        show(message = AppMessage.WelcomeBack("jordi"))
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.onNodeWithText("Welcome back, jordi").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("add_contact_button").performClick()
+
+        assertThat(addContactClicks).isEqualTo(1)
     }
 
     private companion object {
