@@ -4,127 +4,82 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
-import androidx.appcompat.widget.SearchView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.RecyclerView
-import cat.xlagunas.contact.databinding.FragmentContactBinding
-import cat.xlagunas.contact.domain.Friend
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cat.xlagunas.contact.ui.add.AddContactSheet
+import cat.xlagunas.contact.ui.add.AddContactViewModel
+import cat.xlagunas.contact.ui.home.ContactsScreen
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.viewModel
-import co.touchlab.kermit.Logger
-import kotlinx.coroutines.launch
+import cat.xlagunas.designsystem.theme.VivTheme
 
-private val log = Logger.withTag("ContactFragment")
-
+/** Hosts the contacts home and its Add contact sheet. Effects (snackbars, retries) are handled in composition. */
 @OpenForTesting
-class ContactFragment : Fragment(), ContactListener {
-    private var _binding: FragmentContactBinding? = null
-    private val binding get() = _binding!!
+class ContactFragment : Fragment() {
+    private lateinit var contactViewModel: ContactViewModel
+    private lateinit var addContactViewModel: AddContactViewModel
 
-    internal lateinit var contactViewModel: ContactViewModel
-    private val contactAdapter by lazy { ContactAdapter(this) }
-
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Created before the view so the first composition can read them.
         contactViewModel = viewModel(ContactViewModel::class.java)
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                contactViewModel.contactList.collect(::renderContactList)
-            }
-        }
+        addContactViewModel = viewModel(AddContactViewModel::class.java)
     }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View? {
-        _binding = FragmentContactBinding.inflate(layoutInflater, container, false)
-        return binding.root
-    }
+    ): View =
+        ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                VivTheme {
+                    val listState by contactViewModel.contactList.collectAsStateWithLifecycle()
+                    val query by contactViewModel.query.collectAsStateWithLifecycle()
+                    val currentUser by contactViewModel.currentUser.collectAsStateWithLifecycle()
+                    val actionState by contactViewModel.actionState.collectAsStateWithLifecycle()
+                    var showAddContact by rememberSaveable { mutableStateOf(false) }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?,
-    ) {
-        super.onViewCreated(view, savedInstanceState)
-        setUpRecyclerView()
-        setupSearchView()
-    }
+                    ContactsScreen(
+                        listState = listState,
+                        query = query,
+                        currentUser = currentUser,
+                        actionState = actionState,
+                        onQueryChange = contactViewModel::onQueryChange,
+                        onAccept = contactViewModel::acceptContactRequest,
+                        onReject = contactViewModel::rejectContactRequest,
+                        onCall = { contactViewModel.createCall(listOf(it)) },
+                        onAddContact = { showAddContact = true },
+                        onOpenProfile = contactViewModel::openProfile,
+                        onErrorHandled = contactViewModel::onErrorHandled,
+                    )
 
-    override fun onContactRequested(friend: Friend) {
-        contactViewModel.addContact(friend)
-    }
-
-    override fun onContactAccepted(friend: Friend) {
-        contactViewModel.acceptContactRequest(friend)
-    }
-
-    override fun onContactRejected(friend: Friend) {
-        contactViewModel.rejectContactRequest(friend)
-    }
-
-    override fun onContactCalled(friend: Friend) {
-        contactViewModel.createCall(listOf(friend))
-    }
-
-    private fun setupSearchView() {
-        binding.search.setOnQueryTextListener(
-            object : SearchView.OnQueryTextListener {
-                override fun onQueryTextSubmit(query: String): Boolean {
-                    contactViewModel.search(query)
-                    return true
+                    if (showAddContact) {
+                        val addQuery by addContactViewModel.query.collectAsStateWithLifecycle()
+                        val searchState by addContactViewModel.searchState.collectAsStateWithLifecycle()
+                        val addActionState by addContactViewModel.actionState.collectAsStateWithLifecycle()
+                        AddContactSheet(
+                            query = addQuery,
+                            searchState = searchState,
+                            actionState = addActionState,
+                            onQueryChange = addContactViewModel::onQueryChange,
+                            onSearch = addContactViewModel::search,
+                            onAdd = addContactViewModel::addContact,
+                            onErrorHandled = addContactViewModel::onErrorHandled,
+                            onDismiss = {
+                                addContactViewModel.onSheetDismissed()
+                                showAddContact = false
+                            },
+                        )
+                    }
                 }
-
-                override fun onQueryTextChange(newText: String): Boolean {
-                    // The close button clears the query before it collapses the search view.
-                    if (newText.isEmpty()) contactViewModel.clearSearch()
-                    return false
-                }
-            },
-        )
-        binding.search.setOnCloseListener {
-            contactViewModel.clearSearch()
-            false
+            }
         }
-    }
-
-    private fun setUpRecyclerView() {
-        binding.recyclerView.apply {
-            layoutManager =
-                androidx.recyclerview.widget.LinearLayoutManager(
-                    activity,
-                    RecyclerView.VERTICAL,
-                    false,
-                )
-            adapter = contactAdapter
-            addItemDecoration(
-                androidx.recyclerview.widget.DividerItemDecoration(
-                    this@ContactFragment.activity,
-                    LinearLayout.VERTICAL,
-                ),
-            )
-        }
-    }
-
-    private fun renderContactList(state: ContactListState) {
-        when (state) {
-            ContactListState.Loading -> Unit
-            is ContactListState.Loaded -> renderFriends(state.friends)
-            is ContactListState.Error -> log.e("", state.cause)
-        }
-    }
-
-    private fun renderFriends(friends: List<Friend>) {
-        contactAdapter.updateAdapter(friends)
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
-    }
 }

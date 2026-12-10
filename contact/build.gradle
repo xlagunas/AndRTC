@@ -23,7 +23,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         compose = true
     }
 
@@ -60,21 +59,14 @@ android {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
-    implementation libs.androidx.appcompat
 
     ksp libs.dagger.compiler
     implementation libs.dagger
 
     implementation libs.kermit
 
-    implementation libs.androidx.navigation.fragment.ktx
-    implementation libs.androidx.navigation.ui.ktx
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
-
-    implementation libs.glide
-
-    implementation libs.androidx.core.ktx
 
     implementation project(':designsystem')
     implementation libs.androidx.lifecycle.runtime.compose

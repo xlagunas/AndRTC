@@ -10,12 +10,16 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import cat.xlagunas.contact.data.ContactCacheImpl.Companion.MAX_VALID_CACHE_MILLIS
 import cat.xlagunas.contact.domain.Friend
+import cat.xlagunas.contact.ui.ActionState
 import cat.xlagunas.contact.ui.ContactListState
+import cat.xlagunas.contact.ui.home.ContactAction
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
+import cat.xlagunas.test.utils.http.ResponseGate
 import cat.xlagunas.test.utils.http.disconnect
+import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
@@ -53,10 +57,12 @@ class ContactListCoreTest {
             harness.givenLoggedInUser()
             backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json"))
 
-            harness.contactViewModel().contactList.test {
+            val viewModel = harness.contactViewModel()
+            viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi, marta)))
             }
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
             val request = backend.awaitRequest()
             assertThat(request.method).isEqualTo("GET")
             assertThat(request.path).isEqualTo("/contact/list")
@@ -73,12 +79,14 @@ class ContactListCoreTest {
             harness.givenStoredFriends(3, jordi.toEntity(3))
             harness.givenValidCache()
 
-            val contactList = harness.contactViewModel().contactList
+            val viewModel = harness.contactViewModel()
+            val contactList = viewModel.contactList
             // The DAO emits synchronously under the test dispatchers, so StateFlow conflates the initial Loading.
             assertThat(contactList.value).isEqualTo(ContactListState.Loading)
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
             }
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
             assertThat(backend.requests).isEmpty()
         }
 
@@ -135,16 +143,18 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenStoredContactsAndExpiredCache_whenRefreshDisconnects_thenStoredContactsEmitted() =
+    fun givenStoredContactsAndExpiredCache_whenRefreshDisconnects_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             harness.givenLoggedInUser()
             harness.givenStoredFriends(3, jordi.toEntity(3))
             harness.givenExpiredCache()
             backend.respondTo("GET", "/contact/list", disconnect())
 
-            harness.contactViewModel().contactList.test {
+            val viewModel = harness.contactViewModel()
+            viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
+                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
             }
             assertThat(harness.cacheTimestamp()).isNull()
         }
@@ -170,7 +180,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenUnauthorized_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenUnauthorized_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(httpError(401))
 
@@ -178,7 +188,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenForbidden_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenForbidden_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(httpError(403))
 
@@ -186,7 +196,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenNotFound_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenNotFound_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(httpError(404))
 
@@ -194,7 +204,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenServerError_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenServerError_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(httpError(500))
 
@@ -202,7 +212,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenMalformedJson_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenMalformedJson_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(malformedJson())
 
@@ -210,7 +220,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenContactWithoutUsername_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenContactWithoutUsername_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(
                 okJson("""[{"id":12,"name":"Jordina","email":"jordina@example.com","status":"NONE"}]"""),
@@ -220,7 +230,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenUnknownStatus_whenRefreshingContacts_thenStoredContactsEmitted() =
+    fun givenUnknownStatus_whenRefreshingContacts_thenStoredContactsEmittedAndRefreshFailed() =
         runTest {
             givenStoredJordiAndFailingRefresh(
                 okJson(
@@ -232,15 +242,17 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenNoStoredContacts_whenRefreshFails_thenEmptyListEmitted() =
+    fun givenNoStoredContacts_whenRefreshFails_thenEmptyListEmittedAndRefreshFailed() =
         runTest {
             harness.givenLoggedInUser()
             harness.givenExpiredCache()
             backend.respondTo("GET", "/contact/list", httpError(500))
 
-            harness.contactViewModel().contactList.test {
+            val viewModel = harness.contactViewModel()
+            viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
+                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
             }
             assertThat(harness.cacheTimestamp()).isNull()
         }
@@ -316,10 +328,73 @@ class ContactListCoreTest {
             }
         }
 
+    @Test
+    fun givenRefreshFailed_whenRetry_thenContactsFetchedStoredAndIdle() =
+        runTest {
+            harness.givenLoggedInUser()
+            harness.givenExpiredCache()
+            backend.respondTo("GET", "/contact/list", httpError(500))
+            val viewModel = harness.contactViewModel()
+
+            viewModel.contactList.test {
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
+                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+                val answer = ResponseGate()
+                backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json").heldBy(answer))
+
+                viewModel.onErrorHandled(retry = true)
+
+                assertThat(viewModel.actionState.value).isEqualTo(ActionState.InProgress(ContactAction.Refresh))
+                answer.release()
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi, marta)))
+            }
+            harness.awaitCallsFinished(count = 2)
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+            assertThat(backend.requests.map { it.path }).containsExactly("/contact/list", "/contact/list")
+            assertThat(harness.cacheTimestamp()).isNotNull()
+        }
+
+    @Test
+    fun givenRefreshFailed_whenRetryFailsAgain_thenFailedAgain() =
+        runTest {
+            givenStoredJordiAndFailingRefresh(httpError(500))
+            val viewModel = harness.contactViewModel()
+
+            viewModel.contactList.test {
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
+
+                viewModel.onErrorHandled(retry = true)
+                harness.awaitCallsFinished(count = 2)
+            }
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+            assertThat(backend.requests.map { it.path }).containsExactly("/contact/list", "/contact/list")
+        }
+
+    @Test
+    fun givenRefreshFailed_whenErrorDismissed_thenIdleWithoutRequest() =
+        runTest {
+            givenStoredJordiAndFailingRefresh(httpError(500))
+            val viewModel = harness.contactViewModel()
+
+            viewModel.contactList.test {
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
+
+                viewModel.onErrorHandled(retry = false)
+            }
+            harness.awaitCallsFinished()
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+            assertThat(backend.requests.map { it.path }).containsExactly("/contact/list")
+        }
+
     private suspend fun assertStoredJordiShownAfterFailedRefresh() {
-        harness.contactViewModel().contactList.test {
+        val viewModel = harness.contactViewModel()
+        viewModel.contactList.test {
             assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
             assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
         }
         assertThat(harness.cacheTimestamp()).isNull()
         assertThat(backend.requests.map { it.path }).containsExactly("/contact/list")

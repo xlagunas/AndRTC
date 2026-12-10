@@ -4,29 +4,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
+import cat.xlagunas.contact.ui.home.ContactAction
+import cat.xlagunas.contact.ui.home.CurrentUser
 import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.db.UserDao
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,9 +38,17 @@ class ContactViewModel
     constructor(
         private val contactRepository: ContactRepository,
         private val dataStore: AuthDataStore,
+        private val userDao: UserDao,
         private val navigator: Navigator,
     ) : ViewModel() {
-        private val contactsState: Flow<ContactListState> =
+        private val _query = MutableStateFlow("")
+        val query: StateFlow<String> = _query.asStateFlow()
+
+        private val _actionState = MutableStateFlow<ActionState<ContactAction>>(ActionState.Idle)
+        val actionState: StateFlow<ActionState<ContactAction>> = _actionState.asStateFlow()
+
+        /** Every stored friend of the current user, unfiltered: the screen filters them by [query]. */
+        val contactList: StateFlow<ContactListState> =
             dataStore.observeCurrentUserId()
                 .onStart { log.d("Subscribed to contacts") }
                 .onEach { log.d("Next user id: $it") }
@@ -53,6 +60,8 @@ class ContactViewModel
                             throw e
                         } catch (e: Throwable) {
                             log.w("Contact refresh failed, showing stored contacts", e)
+                            // Set before the stored contacts are emitted. An action in flight keeps its state, so its guard and its result still apply.
+                            _actionState.update { if (it is ActionState.InProgress) it else ActionState.Failed(ContactAction.Refresh) }
                         }
                         emitAll(contactRepository.observeContacts())
                     }
@@ -63,102 +72,41 @@ class ContactViewModel
                     emit(ContactListState.Error(it))
                 }
                 .onStart { emit(ContactListState.Loading) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactListState.Loading)
 
-        private val searchState = MutableStateFlow<SearchState>(SearchState.Inactive)
-
-        // A blank query cancels the search in flight (see clearSearch).
-        private val searchRequests = MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-
-        /**
-         * The search results while a search is active, otherwise the user's contacts. Search results
-         * take the relationship status stored for the same friend, so a request sent from the
-         * results shows up in them.
-         */
-        val contactList: StateFlow<ContactListState> =
-            combine(contactsState, searchState) { contacts, search ->
-                when (search) {
-                    SearchState.Inactive -> contacts
-                    is SearchState.Active -> search.state.withStoredStatus(contacts)
+        val currentUser: StateFlow<CurrentUser?> =
+            userDao.observeUser()
+                .map { user ->
+                    user?.let {
+                        CurrentUser(
+                            displayName = "${it.firstName} ${it.lastName}".trim().ifBlank { it.username },
+                            username = it.username,
+                        )
+                    }
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactListState.Loading)
+                .catch {
+                    log.e("Error observing the current user", it)
+                    emit(null)
+                }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         init {
             log.d("Creating ViewModel")
-            searchRequests
-                .flatMapLatest { query -> if (query.isBlank()) emptyFlow() else flow { emit(runSearch(query)) } }
-                .onEach { searchState.value = SearchState.Active(it) }
-                .launchIn(viewModelScope)
         }
 
-        fun search(query: String) {
-            if (query.isBlank()) {
-                clearSearch()
-                return
-            }
-            searchState.value = SearchState.Active(ContactListState.Loading)
-            searchRequests.tryEmit(query)
-        }
-
-        fun clearSearch() {
-            searchState.value = SearchState.Inactive
-            searchRequests.tryEmit("")
-        }
-
-        private fun ContactListState.withStoredStatus(contacts: ContactListState): ContactListState {
-            if (this !is ContactListState.Loaded || contacts !is ContactListState.Loaded) return this
-            val storedStatus = contacts.friends.associate { it.friendId to it.relationshipStatus }
-            return ContactListState.Loaded(
-                friends.map { friend -> storedStatus[friend.friendId]?.let { friend.copy(relationshipStatus = it) } ?: friend },
-            )
-        }
-
-        private suspend fun runSearch(query: String): ContactListState =
-            try {
-                ContactListState.Loaded(contactRepository.searchContact(query))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                log.e("Error searching contacts", e)
-                ContactListState.Error(e)
-            }
-
-        fun addContact(friend: Friend) {
-            log.d("Requesting addContact to ${friend.friendId}")
-            viewModelScope.launch {
-                try {
-                    contactRepository.requestFriendship(friend)
-                    log.i("FriendshipRequest successful")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    log.e("FriendshipRequest error", e)
-                }
-            }
+        fun onQueryChange(query: String) {
+            _query.value = query
         }
 
         fun acceptContactRequest(friend: Friend) {
-            viewModelScope.launch {
-                try {
-                    contactRepository.addContact(friend)
-                    log.i("Added new contact")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    log.e("AddContact error", e)
-                }
+            runAction(ContactAction.Accept(friend), success = "Added new contact", failure = "AddContact error") {
+                contactRepository.addContact(friend)
             }
         }
 
         fun rejectContactRequest(friend: Friend) {
-            viewModelScope.launch {
-                try {
-                    contactRepository.rejectContact(friend)
-                    log.i("Rejected contact")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    log.e("RejectContact error", e)
-                }
+            runAction(ContactAction.Reject(friend), success = "Rejected contact", failure = "RejectContact error") {
+                contactRepository.rejectContact(friend)
             }
         }
 
@@ -171,14 +119,63 @@ class ContactViewModel
             navigator.requestCall(friend.friendId, friend.username)
         }
 
+        fun openProfile() {
+            navigator.navigateToProfile()
+        }
+
+        /** Clears a failed action once its error was shown, running it again when [retry] is true. */
+        fun onErrorHandled(retry: Boolean) {
+            val failed = _actionState.value as? ActionState.Failed ?: return
+            _actionState.value = ActionState.Idle
+            if (!retry) return
+            when (val action = failed.action) {
+                is ContactAction.Accept -> acceptContactRequest(action.friend)
+                is ContactAction.Reject -> rejectContactRequest(action.friend)
+                ContactAction.Refresh -> retryRefresh()
+            }
+        }
+
+        private fun retryRefresh() {
+            val action = ActionState.InProgress(ContactAction.Refresh)
+            _actionState.value = action
+            viewModelScope.launch {
+                try {
+                    contactRepository.forceUpdate()
+                    _actionState.compareAndSet(action, ActionState.Idle)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    log.w("Contact refresh failed, showing stored contacts", e)
+                    _actionState.compareAndSet(action, ActionState.Failed(ContactAction.Refresh))
+                }
+            }
+        }
+
+        private fun runAction(
+            action: ContactAction,
+            success: String,
+            failure: String,
+            block: suspend () -> Unit,
+        ) {
+            if (_actionState.value == ActionState.InProgress(action)) return
+            _actionState.value = ActionState.InProgress(action)
+            viewModelScope.launch {
+                try {
+                    block()
+                    log.i(success)
+                    _actionState.compareAndSet(ActionState.InProgress(action), ActionState.Idle)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    log.e(failure, e)
+                    // Only if this action is still the current one: a newer action wins.
+                    _actionState.compareAndSet(ActionState.InProgress(action), ActionState.Failed(action))
+                }
+            }
+        }
+
         override fun onCleared() {
             log.d("Calling onCleared $this")
             super.onCleared()
-        }
-
-        private sealed interface SearchState {
-            data object Inactive : SearchState
-
-            data class Active(val state: ContactListState) : SearchState
         }
     }

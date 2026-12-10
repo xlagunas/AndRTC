@@ -61,7 +61,7 @@ class ContactCoreHarness(
     private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
-    fun contactViewModel() = ContactViewModel(repository, dataStore, navigator)
+    fun contactViewModel() = ContactViewModel(repository, dataStore, userDao, navigator)
 
     fun addContactViewModel() = AddContactViewModel(repository)
 
