@@ -72,7 +72,7 @@ class ContactsScreenScreenshotTest {
             "contacts_error",
             darkTheme = false,
             listState = ContactListState.Loaded(emptyList()),
-            actionState = ActionState.Failed(ContactAction.Refresh),
+            actionState = ActionState.Failed(ContactAction.Refresh, id = 1),
         )
 
     @Test
@@ -81,7 +81,7 @@ class ContactsScreenScreenshotTest {
             "contacts_error",
             darkTheme = true,
             listState = ContactListState.Loaded(emptyList()),
-            actionState = ActionState.Failed(ContactAction.Refresh),
+            actionState = ActionState.Failed(ContactAction.Refresh, id = 1),
         )
 
     private companion object {

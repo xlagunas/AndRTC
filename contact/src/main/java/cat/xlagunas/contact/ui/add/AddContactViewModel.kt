@@ -44,6 +44,9 @@ class AddContactViewModel
         private val _actionState = MutableStateFlow<ActionState<AddContactAction>>(ActionState.Idle)
         val actionState: StateFlow<ActionState<AddContactAction>> = _actionState.asStateFlow()
 
+        // Gives every failure its own id. Only touched from the main thread.
+        private var failureCount = 0L
+
         private val searchPhase = MutableStateFlow<SearchPhase>(SearchPhase.Idle)
 
         // A blank query cancels the search in flight.
@@ -110,7 +113,7 @@ class AddContactViewModel
                 } catch (e: Throwable) {
                     log.e("FriendshipRequest error", e)
                     // Only if this add is still the current action: a dismissed sheet or a newer action wins.
-                    _actionState.compareAndSet(ActionState.InProgress(action), ActionState.Failed(action))
+                    _actionState.compareAndSet(ActionState.InProgress(action), failed(action))
                 }
             }
         }
@@ -149,9 +152,11 @@ class AddContactViewModel
                 log.e("Error searching contacts", e)
                 // Set before the state goes back to Idle, so whoever sees Idle also sees the failure.
                 // An add in flight keeps its InProgress state, so its guard and its result still apply.
-                _actionState.update { if (it is ActionState.InProgress) it else ActionState.Failed(AddContactAction.Search(query)) }
+                _actionState.update { if (it is ActionState.InProgress) it else failed(AddContactAction.Search(query)) }
                 SearchPhase.Idle
             }
+
+        private fun <A> failed(action: A): ActionState.Failed<A> = ActionState.Failed(action, ++failureCount)
 
         private sealed interface SearchPhase {
             data object Idle : SearchPhase

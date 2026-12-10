@@ -86,27 +86,27 @@ class ContactRelationshipCoreTest {
 
     @Test
     fun givenUnauthorized_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(401), ActionState.Failed(ContactAction.Accept(marta)))
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(401), ContactAction.Accept(marta))
     }
 
     @Test
     fun givenForbidden_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(403), ActionState.Failed(ContactAction.Accept(marta)))
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(403), ContactAction.Accept(marta))
     }
 
     @Test
     fun givenNotFound_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(404), ActionState.Failed(ContactAction.Accept(marta)))
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(404), ContactAction.Accept(marta))
     }
 
     @Test
     fun givenServerError_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(500), ActionState.Failed(ContactAction.Accept(marta)))
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(500), ContactAction.Accept(marta))
     }
 
     @Test
     fun givenDisconnect_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::acceptSeeded, disconnect(), ActionState.Failed(ContactAction.Accept(marta)))
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, disconnect(), ContactAction.Accept(marta))
     }
 
     @Test
@@ -119,27 +119,27 @@ class ContactRelationshipCoreTest {
 
     @Test
     fun givenUnauthorized_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(401), ActionState.Failed(ContactAction.Reject(marta)))
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(401), ContactAction.Reject(marta))
     }
 
     @Test
     fun givenForbidden_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(403), ActionState.Failed(ContactAction.Reject(marta)))
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(403), ContactAction.Reject(marta))
     }
 
     @Test
     fun givenNotFound_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(404), ActionState.Failed(ContactAction.Reject(marta)))
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(404), ContactAction.Reject(marta))
     }
 
     @Test
     fun givenServerError_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(500), ActionState.Failed(ContactAction.Reject(marta)))
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(500), ContactAction.Reject(marta))
     }
 
     @Test
     fun givenDisconnect_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
-        assertStoredContactsUnchangedAndFailed(::rejectSeeded, disconnect(), ActionState.Failed(ContactAction.Reject(marta)))
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, disconnect(), ContactAction.Reject(marta))
     }
 
     @Test
@@ -225,7 +225,7 @@ class ContactRelationshipCoreTest {
     @Test
     fun givenAcceptFailed_whenRetry_thenAcceptSentAgainAndStored() {
         val viewModel = acceptSeeded(httpError(500))
-        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Accept(marta)))
+        assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Accept(marta))
         backend.respondTo("POST", "/contact/11/accept", ok())
 
         viewModel.onErrorHandled(retry = true)
@@ -240,7 +240,7 @@ class ContactRelationshipCoreTest {
     @Test
     fun givenRejectFailed_whenRetry_thenRejectSentAgainAndRemoved() {
         val viewModel = rejectSeeded(httpError(500))
-        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Reject(marta)))
+        assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Reject(marta))
         backend.respondTo("POST", "/contact/11/reject", ok())
 
         viewModel.onErrorHandled(retry = true)
@@ -304,11 +304,11 @@ class ContactRelationshipCoreTest {
     private fun assertStoredContactsUnchangedAndFailed(
         act: (FakeResponse) -> ContactViewModel,
         response: FakeResponse,
-        expected: ActionState<ContactAction>,
+        failedAction: ContactAction,
     ) {
         harness.assertStoredContactsUnchangedAndFailed(
             seeded = listOf(marta.toEntity(3)),
-            expected = expected,
+            failedAction = failedAction,
             actionStateOf = { viewModel: ContactViewModel -> viewModel.actionState.value },
         ) { act(response) }
     }

@@ -290,7 +290,7 @@ class AddContactSearchCoreTest {
                 viewModel.search("jordi")
                 assertThat(awaitItem()).isEqualTo(AddContactSearchState.Loading)
                 assertThat(awaitItem()).isEqualTo(AddContactSearchState.Idle)
-                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(AddContactAction.Search("jordi")))
+                assertThat(viewModel.actionState.value).isFailedWith(AddContactAction.Search("jordi"))
                 backend.respondTo("GET", "/contact/search/jordi", ok("contact/search_jordi.json"))
 
                 viewModel.onErrorHandled(retry = true)
@@ -337,7 +337,7 @@ class AddContactSearchCoreTest {
                 assertThat(awaitItem()).isEqualTo(jordinaResults)
                 viewModel.addContact(jordina)
                 harness.awaitCallsFinished(count = 2)
-                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(AddContactAction.Add(jordina)))
+                assertThat(viewModel.actionState.value).isFailedWith(AddContactAction.Add(jordina))
 
                 viewModel.onSheetDismissed()
 
@@ -417,7 +417,7 @@ class AddContactSearchCoreTest {
 
             assertThat(awaitItem()).isEqualTo(AddContactSearchState.Loading)
             assertThat(awaitItem()).isEqualTo(AddContactSearchState.Idle)
-            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(AddContactAction.Search("jordi")))
+            assertThat(viewModel.actionState.value).isFailedWith(AddContactAction.Search("jordi"))
         }
         val entry = logs.awaitError()
         assertThat(entry.message).isEqualTo("Error searching contacts")

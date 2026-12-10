@@ -6,6 +6,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import cat.xlagunas.contact.data.ContactCacheImpl.Companion.MAX_VALID_CACHE_MILLIS
@@ -154,7 +155,7 @@ class ContactListCoreTest {
             viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
-                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+                assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
             }
             assertThat(harness.cacheTimestamp()).isNull()
         }
@@ -252,7 +253,7 @@ class ContactListCoreTest {
             viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
-                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+                assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
             }
             assertThat(harness.cacheTimestamp()).isNull()
         }
@@ -339,7 +340,7 @@ class ContactListCoreTest {
             viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
-                assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+                assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
                 val answer = ResponseGate()
                 backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json").heldBy(answer))
 
@@ -356,7 +357,7 @@ class ContactListCoreTest {
         }
 
     @Test
-    fun givenRefreshFailed_whenRetryFailsAgain_thenFailedAgain() =
+    fun givenRefreshFailed_whenRetryFailsAgain_thenFailedAgainAsANewFailure() =
         runTest {
             givenStoredJordiAndFailingRefresh(httpError(500))
             val viewModel = harness.contactViewModel()
@@ -364,11 +365,13 @@ class ContactListCoreTest {
             viewModel.contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
+                val firstFailure = viewModel.actionState.value
 
                 viewModel.onErrorHandled(retry = true)
                 harness.awaitCallsFinished(count = 2)
+                assertThat(viewModel.actionState.value).isNotEqualTo(firstFailure)
             }
-            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+            assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
             assertThat(backend.requests.map { it.path }).containsExactly("/contact/list", "/contact/list")
         }
 
@@ -394,7 +397,7 @@ class ContactListCoreTest {
         viewModel.contactList.test {
             assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
             assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
-            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(ContactAction.Refresh))
+            assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
         }
         assertThat(harness.cacheTimestamp()).isNull()
         assertThat(backend.requests.map { it.path }).containsExactly("/contact/list")

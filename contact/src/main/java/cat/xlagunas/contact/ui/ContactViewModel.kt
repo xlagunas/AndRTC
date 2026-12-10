@@ -47,6 +47,9 @@ class ContactViewModel
         private val _actionState = MutableStateFlow<ActionState<ContactAction>>(ActionState.Idle)
         val actionState: StateFlow<ActionState<ContactAction>> = _actionState.asStateFlow()
 
+        // Gives every failure its own id. Only touched from the main thread.
+        private var failureCount = 0L
+
         /** Every stored friend of the current user, unfiltered: the screen filters them by [query]. */
         val contactList: StateFlow<ContactListState> =
             dataStore.observeCurrentUserId()
@@ -61,7 +64,7 @@ class ContactViewModel
                         } catch (e: Throwable) {
                             log.w("Contact refresh failed, showing stored contacts", e)
                             // Set before the stored contacts are emitted. An action in flight keeps its state, so its guard and its result still apply.
-                            _actionState.update { if (it is ActionState.InProgress) it else ActionState.Failed(ContactAction.Refresh) }
+                            _actionState.update { if (it is ActionState.InProgress) it else failed(ContactAction.Refresh) }
                         }
                         emitAll(contactRepository.observeContacts())
                     }
@@ -146,7 +149,7 @@ class ContactViewModel
                     throw e
                 } catch (e: Throwable) {
                     log.w("Contact refresh failed, showing stored contacts", e)
-                    _actionState.compareAndSet(action, ActionState.Failed(ContactAction.Refresh))
+                    _actionState.compareAndSet(action, failed(ContactAction.Refresh))
                 }
             }
         }
@@ -169,10 +172,12 @@ class ContactViewModel
                 } catch (e: Throwable) {
                     log.e(failure, e)
                     // Only if this action is still the current one: a newer action wins.
-                    _actionState.compareAndSet(ActionState.InProgress(action), ActionState.Failed(action))
+                    _actionState.compareAndSet(ActionState.InProgress(action), failed(action))
                 }
             }
         }
+
+        private fun <A> failed(action: A): ActionState.Failed<A> = ActionState.Failed(action, ++failureCount)
 
         override fun onCleared() {
             log.d("Calling onCleared $this")

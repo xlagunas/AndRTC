@@ -1,5 +1,8 @@
 package cat.xlagunas.contact.ui.add
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -102,13 +105,46 @@ class AddContactSheetTest {
 
     @Test
     fun givenAddFailed_whenTryAgainClicked_thenErrorHandledWithRetry() {
-        show(actionState = ActionState.Failed(AddContactAction.Add(ana)))
+        show(actionState = ActionState.Failed(AddContactAction.Add(ana), id = 1))
 
         composeRule.onNodeWithText("Couldn't send the request").assertIsDisplayed()
         composeRule.onNodeWithText("Try again").performClick()
         composeRule.waitForIdle()
 
         assertThat(errorsHandled).containsExactly(true)
+    }
+
+    @Test
+    fun givenSearchFailed_whenRetryFailsAgainBeforeNextFrame_thenSnackbarShownAgain() {
+        var actionState: ActionState<AddContactAction> by mutableStateOf(ActionState.Failed(AddContactAction.Search("a"), id = 1))
+        composeRule.setContent {
+            VivTheme {
+                AddContactSheet(
+                    query = "a",
+                    searchState = AddContactSearchState.Idle,
+                    actionState = actionState,
+                    onQueryChange = {},
+                    onSearch = {},
+                    onAdd = {},
+                    onErrorHandled = { retry ->
+                        errorsHandled += retry
+                        // Like the ViewModel: a search retry sets no InProgress state, goes back to
+                        // Idle and fails again before the next frame.
+                        actionState = ActionState.Idle
+                        actionState = ActionState.Failed(AddContactAction.Search("a"), id = errorsHandled.size + 1L)
+                    },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Try again").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Couldn't search right now").assertIsDisplayed()
+        composeRule.onNodeWithText("Try again").performClick()
+        composeRule.waitForIdle()
+        assertThat(errorsHandled).containsExactly(true, true)
     }
 
     private fun inRow(

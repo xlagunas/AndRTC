@@ -1,5 +1,8 @@
 package cat.xlagunas.contact.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -198,7 +201,7 @@ class ContactsScreenTest {
 
     @Test
     fun givenRefreshFailed_whenTryAgainClicked_thenErrorHandledWithRetry() {
-        show(actionState = ActionState.Failed(ContactAction.Refresh))
+        show(actionState = ActionState.Failed(ContactAction.Refresh, id = 1))
 
         composeRule.onNodeWithText("Couldn't load your contacts").assertIsDisplayed()
         composeRule.onNodeWithText("Try again").performClick()
@@ -209,13 +212,49 @@ class ContactsScreenTest {
 
     @Test
     fun givenAcceptFailed_whenSnackbarDismissed_thenErrorHandledWithoutRetry() {
-        show(actionState = ActionState.Failed(ContactAction.Accept(marta)))
+        show(actionState = ActionState.Failed(ContactAction.Accept(marta), id = 1))
 
         composeRule.onNodeWithText("Couldn't accept the request").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Dismiss").performClick()
         composeRule.waitForIdle()
 
         assertThat(errorsHandled).containsExactly(false)
+    }
+
+    @Test
+    fun givenRefreshFailed_whenRetryFailsAgainBeforeNextFrame_thenSnackbarShownAgain() {
+        var actionState: ActionState<ContactAction> by mutableStateOf(ActionState.Failed(ContactAction.Refresh, id = 1))
+        composeRule.setContent {
+            VivTheme {
+                ContactsScreen(
+                    listState = ContactListState.Loaded(listOf(jordi)),
+                    query = "",
+                    currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
+                    actionState = actionState,
+                    onQueryChange = {},
+                    onAccept = {},
+                    onReject = {},
+                    onCall = {},
+                    onAddContact = {},
+                    onOpenProfile = {},
+                    onErrorHandled = { retry ->
+                        errorsHandled += retry
+                        // Like the ViewModel: the retry goes back to Idle and fails again before
+                        // the next frame, so the screen never sees the intermediate state.
+                        actionState = ActionState.Idle
+                        actionState = ActionState.Failed(ContactAction.Refresh, id = errorsHandled.size + 1L)
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Try again").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Couldn't load your contacts").assertIsDisplayed()
+        composeRule.onNodeWithText("Try again").performClick()
+        composeRule.waitForIdle()
+        assertThat(errorsHandled).containsExactly(true, true)
     }
 
     private companion object {

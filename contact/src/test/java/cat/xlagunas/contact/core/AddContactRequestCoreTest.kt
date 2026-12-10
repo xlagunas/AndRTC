@@ -169,7 +169,7 @@ class AddContactRequestCoreTest {
     @Test
     fun givenAddFailed_whenRetry_thenRequestSentAgainAndStored() {
         val viewModel = requestSeeded(httpError(500))
-        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(AddContactAction.Add(jordina)))
+        assertThat(viewModel.actionState.value).isFailedWith(AddContactAction.Add(jordina))
         backend.respondTo("PUT", "/contact/12", ok())
 
         viewModel.onErrorHandled(retry = true)
@@ -184,7 +184,7 @@ class AddContactRequestCoreTest {
     private fun assertAddFails(response: FakeResponse) {
         harness.assertStoredContactsUnchangedAndFailed(
             seeded = emptyList(),
-            expected = ActionState.Failed(AddContactAction.Add(jordina)),
+            failedAction = AddContactAction.Add(jordina),
             actionStateOf = { viewModel: AddContactViewModel -> viewModel.actionState.value },
         ) { requestSeeded(response) }
     }
