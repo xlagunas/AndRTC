@@ -25,7 +25,7 @@ appId: cat.xlagunas.viv.e2e.dev
     visible:
       id: search
     timeout: 10000
-- assertVisible: "Welcome back.*"
+- assertVisible: "Welcome back, anna"
 - tapOn:
     id: action_profile
 - extendedWaitUntil:
