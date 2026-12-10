@@ -16,14 +16,11 @@ import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModel
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
 import kotlinx.coroutines.launch
 
 @OpenForTesting
 class LoginFragment : Fragment() {
     lateinit var loginViewModel: LoginViewModel
-
-    private var lastUsername: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,10 +49,7 @@ class LoginFragment : Fragment() {
                     val state by loginViewModel.loginState.collectAsState()
                     LoginScreen(
                         state = state,
-                        onLogin = { username, password ->
-                            lastUsername = username
-                            loginViewModel.login(username, password)
-                        },
+                        onLogin = loginViewModel::login,
                         onCreateAccount = { loginViewModel.navigateToRegistration() },
                     )
                 }
@@ -64,8 +58,8 @@ class LoginFragment : Fragment() {
 
     private fun handleLoginResult(loginState: LoginState) {
         when (loginState) {
-            is SuccessLoginState ->
-                displayMessage(requireContext().getString(R.string.login_successful, lastUsername))
+            // The contacts home shows the welcome message (see AppMessages).
+            is SuccessLoginState -> Unit
             is InvalidLoginState -> displayMessage(loginState.errorMessage)
             is LoginState.Idle, is LoginState.Loading -> return
         }

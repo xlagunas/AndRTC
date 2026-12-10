@@ -10,7 +10,9 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotIn
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -74,6 +76,30 @@ class LoginCoreTest {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(SuccessLoginState)
             assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
+        }
+    }
+
+    @Test
+    fun givenValidCredentials_whenLogin_thenWelcomeBackPostedAndNavigatesToContacts() {
+        givenBackendAcceptsLogin()
+
+        runLogin {
+            assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+            assertThat(awaitItem()).isEqualTo(SuccessLoginState)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
+            assertThat(harness.appMessages.pending.value).isEqualTo(AppMessage.WelcomeBack("anna"))
+        }
+    }
+
+    @Test
+    fun givenUnauthorized_whenLogin_thenNoMessagePosted() {
+        backend.respondTo("POST", "/auth", httpError(401))
+
+        runLogin {
+            assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState("Authentication error"))
+            harness.awaitHttpIdle()
+            assertThat(harness.appMessages.pending.value).isNull()
         }
     }
 

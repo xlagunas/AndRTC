@@ -1,6 +1,5 @@
 <resources>
     <string name="registration_successful">%s successfully registered, please log in</string>
-    <string name="login_successful">"Welcome back, %s"</string>
     <string name="logout_error">Could not log out. Check your connection and try again.</string>
     <string name="retry">Retry</string>
     <string name="login_title">Welcome back</string>
