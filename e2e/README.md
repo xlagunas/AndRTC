@@ -66,6 +66,7 @@ JSON fixtures), then set it in the `SCENARIO` env of your flow's `runScript`. Ea
 scenario, select it with `curl -X POST localhost:8484/__scenario/<name>` or run a single flow file
 (`maestro test e2e/flows/<flow>.yaml`). `BACKEND_URL` can be overridden with `maestro test -e BACKEND_URL=...`.
 
-Compose screens (Log in, Register) expose their `testTag`s as view ids (`login_username`,
-`login_password`, `login_button`, `login_create_account`, `register_*`), so flows select them by id.
-A logged-out launch lands on Log in; a successful login lands on the profile tab (`logout_button`).
+Compose screens (Log in, Register, You) expose their `testTag`s as view ids (`login_username`,
+`login_password`, `login_button`, `login_create_account`, `register_*`, `profile_back`,
+`logout_button`), so flows select them by id. A logged-out launch lands on Log in; a successful
+login lands on the contacts screen (`search`), whose top bar avatar (`action_profile`) opens You.

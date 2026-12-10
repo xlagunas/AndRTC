@@ -1,0 +1,59 @@
+appId: cat.xlagunas.viv.e2e.dev
+---
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: logged_in_contacts
+- runFlow: ../subflows/launch_app.yaml
+- tapOn:
+    id: login_username
+- inputText: anna
+# The keyboard can cover the password field on tall screens: close it before moving on.
+- hideKeyboard
+- tapOn:
+    id: login_password
+- inputText: secret
+- hideKeyboard
+- tapOn:
+    id: login_button
+# A successful login lands on the contacts screen; the top bar avatar opens You.
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+# Back from You returns to the contacts screen.
+- tapOn:
+    id: profile_back
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+- tapOn:
+    id: logout_button
+- extendedWaitUntil:
+    visible:
+      id: login_username
+    timeout: 10000
+# The session is gone: a relaunch lands on Log in again, not on contacts.
+- stopApp
+- runFlow: ../subflows/launch_app.yaml
+- assertVisible:
+    id: login_username
+- assertNotVisible:
+    id: search

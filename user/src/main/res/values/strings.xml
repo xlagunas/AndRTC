@@ -15,4 +15,9 @@
     <string name="register_back">Back to log in</string>
     <string name="register_field_required">This field is required</string>
     <string name="register_email_invalid">Enter a valid email address</string>
+    <string name="profile_title">You</string>
+    <string name="profile_back">Back</string>
+    <string name="profile_username">@%s</string>
+    <string name="profile_details">Details</string>
+    <string name="profile_logout">Log out</string>
 </resources>

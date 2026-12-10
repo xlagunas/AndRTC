@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.NavigationCall
@@ -110,6 +111,38 @@ class MainCoreTest {
         assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
         assertThat(logs.awaitError().message).isEqualTo("Error checking login status")
     }
+
+    @Test
+    fun givenLoginStatusChanges_whenObservingCurrentUser_thenAvatarUserFollowsSession() =
+        runTest {
+            val viewModel = harness.mainViewModel()
+            viewModel.currentUser.test {
+                assertThat(awaitItem()).isNull()
+
+                harness.givenLoggedInUser()
+                val user = awaitItem()
+                assertThat(user?.username).isEqualTo("anna")
+                assertThat(user?.firstName).isEqualTo("Anna")
+                assertThat(user?.lastName).isEqualTo("Puig")
+
+                harness.logoutUserRow()
+                assertThat(awaitItem()).isNull()
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun givenDatabaseClosed_whenObservingCurrentUser_thenNoUserAndErrorLogged() =
+        runTest {
+            val viewModel = harness.mainViewModel()
+            harness.driver.close()
+
+            viewModel.currentUser.test {
+                assertThat(awaitItem()).isNull()
+                assertThat(logs.awaitError().message).isEqualTo("Error observing the current user")
+                expectNoEvents()
+            }
+        }
 
     @Test
     fun givenLoginStatusChanges_whenObservingSession_thenEachStatusEmitted() =

@@ -67,13 +67,13 @@ class LoginCoreTest {
     }
 
     @Test
-    fun givenValidCredentials_whenLogin_thenSuccessAndNavigatesToProfile() {
+    fun givenValidCredentials_whenLogin_thenSuccessAndNavigatesToContacts() {
         givenBackendAcceptsLogin()
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(SuccessLoginState)
-            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToProfile)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
         }
     }
 
@@ -286,7 +286,7 @@ class LoginCoreTest {
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(SuccessLoginState)
-            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToProfile)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
             assertThat(harness.pushTokenProvider.isTokenRegistered()).isFalse()
         }
     }
@@ -299,7 +299,7 @@ class LoginCoreTest {
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(SuccessLoginState)
-            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToProfile)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
             assertThat(harness.pushTokenProvider.isTokenRegistered()).isFalse()
         }
     }
@@ -312,7 +312,7 @@ class LoginCoreTest {
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
             assertThat(awaitItem()).isEqualTo(SuccessLoginState)
-            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToProfile)
+            assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToContacts)
             assertThat(backend.requests.map { it.path }).containsExactly("/auth", "/user/")
         }
     }

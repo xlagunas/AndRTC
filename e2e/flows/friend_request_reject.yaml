@@ -21,16 +21,11 @@ appId: cat.xlagunas.viv.e2e.dev
 - hideKeyboard
 - tapOn:
     id: login_button
+# A successful login lands on the contacts screen.
 - extendedWaitUntil:
     visible:
-      id: logout_button
+      id: search
     timeout: 10000
-# The "Welcome back" Snackbar covers the bottom bar: wait for it to go away before tapping.
-- extendedWaitUntil:
-    notVisible: Welcome back.*
-    timeout: 10000
-- tapOn:
-    id: action_contact
 - extendedWaitUntil:
     visible: Jordi
     timeout: 10000

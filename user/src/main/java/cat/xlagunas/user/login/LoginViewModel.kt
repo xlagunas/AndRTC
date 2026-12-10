@@ -57,7 +57,7 @@ class LoginViewModel
 
         private fun onSuccessfullyLogged() {
             _loginState.value = SuccessLoginState
-            navigator.navigateToProfile()
+            navigator.navigateToContacts()
         }
 
         private fun handleErrorState(throwable: Throwable) {

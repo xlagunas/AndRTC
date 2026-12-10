@@ -45,6 +45,7 @@ class VivIconsScreenshotTest {
                 VivIcons.CallEnd,
                 VivIcons.Close,
                 VivIcons.PersonAdd,
+                VivIcons.ArrowBack,
             ).forEach { Icon(it, contentDescription = null, modifier = Modifier.size(24.dp)) }
         }
     }
