@@ -90,8 +90,6 @@ dependencies {
     testImplementation libs.roborazzi.compose
     testImplementation libs.roborazzi.junit.rule
     testImplementation libs.compose.ui.test.manifest
-
-    debugImplementation libs.androidx.fragment.testing
 }
 
 // Plain test runs compare against the committed baselines (verify) and fail on a difference or a
