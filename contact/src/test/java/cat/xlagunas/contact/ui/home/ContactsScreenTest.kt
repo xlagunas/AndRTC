@@ -3,6 +3,7 @@ package cat.xlagunas.contact.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -278,6 +279,42 @@ class ContactsScreenTest {
         composeRule.mainClock.advanceTimeBy(5_000)
 
         composeRule.onNodeWithText("Welcome back, jordi").assertDoesNotExist()
+        assertThat(messagesShown).containsExactly(AppMessage.WelcomeBack("jordi"))
+    }
+
+    @Test
+    fun givenWelcomeBackShowing_whenScreenLeavesComposition_thenMessageShown() {
+        composeRule.mainClock.autoAdvance = false
+        var visible by mutableStateOf(true)
+        composeRule.setContent {
+            VivTheme {
+                if (visible) {
+                    ContactsScreen(
+                        listState = ContactListState.Loaded(listOf(jordi)),
+                        query = "",
+                        currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
+                        actionState = ActionState.Idle,
+                        message = AppMessage.WelcomeBack("jordi"),
+                        onQueryChange = {},
+                        onAccept = {},
+                        onReject = {},
+                        onCall = {},
+                        onAddContact = {},
+                        onOpenProfile = {},
+                        onErrorHandled = {},
+                        onMessageShown = { messagesShown += it },
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.onNodeWithText("Welcome back, jordi").assertIsDisplayed()
+
+        visible = false
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeBy(500)
+
+        composeRule.onNodeWithTag("add_contact_button").assertDoesNotExist()
         assertThat(messagesShown).containsExactly(AppMessage.WelcomeBack("jordi"))
     }
 

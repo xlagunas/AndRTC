@@ -56,7 +56,8 @@ import cat.xlagunas.core.R as CoreR
  * Add contact entry as a FAB. A [ActionState.Failed] action shows an indefinite snackbar with
  * "Try again"; [onErrorHandled] gets `true` when the user retries and `false` when dismissed.
  * A [message] posted by another screen (the login welcome) shows in a short snackbar, which the
- * Scaffold places above the FAB; [onMessageShown] gets it once it timed out or was dismissed.
+ * Scaffold places above the FAB; [onMessageShown] gets it once it timed out, was dismissed or the
+ * screen left composition while showing it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -167,8 +168,12 @@ private fun AppMessageSnackbar(
     val currentOnMessageShown by rememberUpdatedState(onMessageShown)
     LaunchedEffect(message) {
         if (message != null && text != null) {
-            hostState.showSnackbar(message = text, duration = SnackbarDuration.Short)
-            currentOnMessageShown(message)
+            try {
+                hostState.showSnackbar(message = text, duration = SnackbarDuration.Short)
+            } finally {
+                // Also when the screen leaves composition mid-snackbar, so it is not shown again.
+                currentOnMessageShown(message)
+            }
         }
     }
 }
