@@ -11,7 +11,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
 | `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
 | `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login, Register and You (profile) are Compose screens built on `designsystem`; their Roborazzi baselines live in `user/src/test/screenshots/`. |
-| `contact` | Contact list and friend requests (remote + local data sources, cache). |
+| `contact` | Contact list and friend requests (remote + local data sources, cache). The contacts home (`ContactsScreen`) and the Add contact sheet (`AddContactSheet`) are Compose screens built on `designsystem`, hosted by `ContactFragment`, with `ContactViewModel` (home) and `AddContactViewModel` (sheet); their Roborazzi baselines live in `contact/src/test/screenshots/`. |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Only its permission logic has unit tests. |
 | `designsystem` | Viv Compose design system (`cat.xlagunas.designsystem`): theme, brand and platform pieces. Roborazzi screenshot baselines for the design system live in `designsystem/src/test/screenshots/`. |
@@ -52,6 +52,7 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
 ./gradlew :designsystem:recordRoborazziDevelopmentDebug  # re-record the designsystem screenshot baselines (plain tests verify them)
 ./gradlew :user:recordRoborazziDevelopmentDebug  # re-record the user screen (Login, Register, You) screenshot baselines (plain tests verify them)
+./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
 ```
 
@@ -112,7 +113,7 @@ their coroutine. A result that triggers a one-off UI effect (snackbar, navigatio
 goes back to `Idle` through a ViewModel method the screen calls once it handled it
 (`on…Handled()` / `on…Shown()`). Screens collect with `repeatOnLifecycle(Lifecycle.State.STARTED)`
 (on `viewLifecycleOwner` in Fragments). Errors are logged with Kermit (`Logger.withTag(...)`; configured in `app` by `configureLogging`) and mapped to a user-facing state; never let a coroutine
-failure go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar).
+failure go unhandled. Show transient messages with `Fragment.displayMessage(...)` (Snackbar) in Fragment (View) screens; Compose screens use a Compose `SnackbarHost` instead (e.g. the contacts home and the Add contact sheet, whose snackbar renders inside the sheet's own window).
 
 **Async.** Coroutines and Flow are the standard. Inject `CoroutineDispatchers`
 (`io`, `main`, `default`) from `core` instead of using `Dispatchers.*` directly, so tests can
@@ -171,7 +172,7 @@ Every PR that adds or changes behaviour follows these rules:
 ## Testing conventions
 
 - JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric
-  only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`, `conference` and `designsystem`; in `user` it is used only for Compose/screenshot tests; `core` and `contact` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`, and so do the `user` tests that are not Compose/screenshot tests).
+  only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`, `conference` and `designsystem`; in `user` and `contact` it is used only for Compose/screenshot tests; `core` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`, and so do the `user` and `contact` tests that are not Compose/screenshot tests).
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine
