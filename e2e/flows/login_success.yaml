@@ -20,11 +20,12 @@ appId: cat.xlagunas.viv.e2e.dev
 - hideKeyboard
 - tapOn:
     id: login_button
-# A successful login lands on the contacts screen; the top bar avatar opens You.
+# A successful login lands on the contacts screen, which greets the user; the top bar avatar opens You.
 - extendedWaitUntil:
     visible:
       id: search
     timeout: 10000
+- assertVisible: "Welcome back.*"
 - tapOn:
     id: action_profile
 - extendedWaitUntil:

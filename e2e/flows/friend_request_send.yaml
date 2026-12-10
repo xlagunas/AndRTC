@@ -29,11 +29,6 @@ appId: cat.xlagunas.viv.e2e.dev
 - extendedWaitUntil:
     visible: Jordi
     timeout: 10000
-# The login's "Welcome back" Snackbar is drawn over the bottom of the screen, FAB included, and takes
-# the taps there while shown: wait for it to go away before tapping the FAB.
-- extendedWaitUntil:
-    notVisible: Welcome back.*
-    timeout: 10000
 # The add contact sheet opens from the contacts home FAB; its search field takes the query.
 - tapOn:
     id: add_contact_button
