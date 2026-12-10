@@ -9,6 +9,7 @@ apply plugin: 'com.google.devtools.ksp'
 apply plugin: 'com.google.firebase.firebase-perf'
 apply plugin: 'com.google.firebase.crashlytics'
 apply plugin: 'kotlin-allopen'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 
 allOpen {
@@ -73,6 +74,7 @@ android {
         dataBinding = false
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     buildTypes {
@@ -158,6 +160,13 @@ dependencies {
     implementation libs.androidx.lifecycle.viewmodel.ktx
 
     implementation libs.androidx.fragment.ktx
+
+    implementation project(':designsystem')
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.runtime
+    implementation libs.compose.ui
+    implementation libs.compose.material3
+    implementation libs.androidx.lifecycle.runtime.compose
 
     implementation libs.firebase.perf
     implementation libs.firebase.crashlytics

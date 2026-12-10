@@ -20,11 +20,20 @@ appId: cat.xlagunas.viv.e2e.dev
 - hideKeyboard
 - tapOn:
     id: login_button
+# A successful login lands on the contacts screen; the top bar avatar opens You.
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- tapOn:
+    id: action_profile
 - extendedWaitUntil:
     visible:
       id: logout_button
     timeout: 10000
-- assertVisible: anna
+- assertVisible: Anna Puig
+- assertVisible: "@anna"
+- assertVisible: anna@example.com
 - runScript:
     file: ../scripts/assert_request.js
     env:

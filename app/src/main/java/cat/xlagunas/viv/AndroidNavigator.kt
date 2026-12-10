@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
 import cat.xlagunas.call.CallConfirmationDialog
 import cat.xlagunas.contact.ui.ContactFragment
@@ -35,7 +36,7 @@ class AndroidNavigator
         }
 
         override fun navigateToProfile() {
-            navigateToFragment(ProfileFragment::class)
+            navigateToFragment(ProfileFragment::class, true)
         }
 
         override fun navigateToLogin() {
@@ -66,7 +67,11 @@ class AndroidNavigator
                     R.id.my_nav_host_fragment,
                 )}fragment to ${fragmentClass.simpleName}",
             )
-            activity?.supportFragmentManager?.commit {
+            val fragmentManager = activity?.supportFragmentManager ?: return
+            // A root destination (contacts, Log in) starts a fresh stack, so back never returns to
+            // a screen of the previous session, such as You after logging out.
+            if (!addToBackStack) fragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            fragmentManager.commit {
                 replace(R.id.my_nav_host_fragment, fragmentClass.java, bundleOf(), fragmentTag)
                 if (addToBackStack) addToBackStack(fragmentTag)
             }

@@ -10,7 +10,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 |---|---|
 | `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
 | `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
-| `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login and Register are Compose screens built on `designsystem`; their Roborazzi baselines live in `user/src/test/screenshots/`. |
+| `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login, Register and You (profile) are Compose screens built on `designsystem`; their Roborazzi baselines live in `user/src/test/screenshots/`. |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). |
 | `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Only its permission logic has unit tests. |
@@ -51,7 +51,7 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py'  # tests of the C
 maestro test e2e/                                # run the Maestro flows (emulator + backend up)
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
 ./gradlew :designsystem:recordRoborazziDevelopmentDebug  # re-record the designsystem screenshot baselines (plain tests verify them)
-./gradlew :user:recordRoborazziDevelopmentDebug  # re-record the user screen (Login, Register) screenshot baselines (plain tests verify them)
+./gradlew :user:recordRoborazziDevelopmentDebug  # re-record the user screen (Login, Register, You) screenshot baselines (plain tests verify them)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
 ```
 

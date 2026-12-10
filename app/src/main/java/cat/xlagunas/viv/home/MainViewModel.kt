@@ -3,14 +3,18 @@ package cat.xlagunas.viv.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
+import cat.xlagunas.user.User
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -72,6 +76,15 @@ class MainViewModel
                 }
             }
         }
+
+        /** The logged-in user shown as the top bar avatar; null while logged out or not loaded yet. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val currentUser: StateFlow<User?> =
+            authenticationRepository
+                .isUserLoggedIn()
+                .flatMapLatest { loggedIn -> if (loggedIn) authenticationRepository.getUser() else flowOf(null) }
+                .catch { log.e("Error observing the current user", it) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         val session: StateFlow<SessionState> =
             authenticationRepository

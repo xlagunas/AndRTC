@@ -1,20 +1,33 @@
 package cat.xlagunas.viv.home
 
 import android.os.Bundle
-import android.view.View
-import androidx.annotation.LayoutRes
+import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
 import cat.xlagunas.contact.ui.ContactFragment
 import cat.xlagunas.core.common.viewModelProviderFactory
-import cat.xlagunas.user.login.LoginFragment
+import cat.xlagunas.designsystem.components.VivAvatar
+import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.user.profile.ProfileFragment
-import cat.xlagunas.user.register.RegisterFragment
-import cat.xlagunas.viv.R
 import cat.xlagunas.viv.databinding.ActivityMainBinding
+import cat.xlagunas.core.R as CoreR
 
 class MainActivity : AppCompatActivity() {
     private lateinit var mainViewModel: MainViewModel
@@ -27,8 +40,6 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
-        // The first fragment sets the real visibility on resume; avoids a frame with the bar before Log in.
-        if (savedInstanceState == null) binding.content.bottomBar.visibility = View.GONE
 
         supportFragmentManager.registerFragmentLifecycleCallbacks(callbacks, false)
 
@@ -41,14 +52,33 @@ class MainActivity : AppCompatActivity() {
         // Navigation needs the resumed activity (TopActivityProvider), so it starts in onResume.
         startPending = savedInstanceState == null
 
-        binding.content.bottomBar.setOnNavigationItemSelectedListener {
-            ifNotSelected(it.itemId) { itemId ->
-                when (itemId) {
-                    R.id.action_contact -> mainViewModel.navigateToContacts()
-                    R.id.action_profile -> mainViewModel.navigateToProfile()
+        setUpProfileAvatar()
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun setUpProfileAvatar() {
+        binding.profileAvatar.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        binding.profileAvatar.setContent {
+            VivTheme {
+                val user by mainViewModel.currentUser.collectAsState()
+                val current = user ?: return@VivTheme
+                val description = stringResource(CoreR.string.action_open_profile)
+                IconButton(
+                    onClick = { mainViewModel.navigateToProfile() },
+                    modifier =
+                        Modifier
+                            .semantics {
+                                testTagsAsResourceId = true
+                                contentDescription = description
+                            }.testTag("action_profile"),
+                ) {
+                    VivAvatar(
+                        name = listOf(current.firstName, current.lastName).filter { it.isNotBlank() }.joinToString(" "),
+                        key = current.username,
+                        size = 32.dp,
+                    )
                 }
             }
-            true
         }
     }
 
@@ -66,28 +96,20 @@ class MainActivity : AppCompatActivity() {
                 fm: FragmentManager,
                 f: Fragment,
             ) {
-                // Log in and Register are chrome-free: no bottom bar while they are on screen.
-                binding.content.bottomBar.visibility =
-                    if (f is LoginFragment || f is RegisterFragment) View.GONE else View.VISIBLE
-                val nextItem =
-                    when (f) {
-                        is ContactFragment -> R.id.action_contact
-                        is LoginFragment, is ProfileFragment -> R.id.action_profile
-                        else -> -1
-                    }
-                if (nextItem < 0) return
-                ifNotSelected(nextItem) {
-                    binding.content.bottomBar.selectedItemId = nextItem
+                if (f.id != binding.content.myNavHostFragment.id) return
+                // The avatar entry to You lives on the home screen (contacts) only.
+                binding.profileAvatar.isVisible = f is ContactFragment
+                // You draws its own top bar with a back arrow.
+                val showAppBar = f !is ProfileFragment
+                binding.appBar.isVisible = showAppBar
+                binding.content.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = if (showAppBar) actionBarSize() else 0
                 }
             }
         }
 
-    private fun ifNotSelected(
-        @LayoutRes menuId: Int,
-        action: (Int) -> Unit,
-    ) {
-        if (binding.content.bottomBar.selectedItemId != menuId) {
-            action.invoke(menuId)
-        }
+    private fun actionBarSize(): Int {
+        val attrs = obtainStyledAttributes(intArrayOf(android.R.attr.actionBarSize))
+        return attrs.getDimensionPixelSize(0, 0).also { attrs.recycle() }
     }
 }
