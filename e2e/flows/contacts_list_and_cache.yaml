@@ -30,13 +30,19 @@ appId: cat.xlagunas.viv.e2e.dev
     visible: Jordi
     timeout: 10000
 - assertVisible: Marta
-# The search filters the contacts locally; the friend request stays visible because requests are not filtered.
+# The search filters the contacts locally: a term that matches no contact hides Jordi and shows the
+# no-matches text, while the friend request stays visible because requests are not filtered.
 - tapOn:
     id: search
-- inputText: jor
-- assertVisible: Jordi
+- inputText: zzz
+- assertVisible:
+    id: contacts_no_matches
+- assertNotVisible: Jordi
 - assertVisible: Marta
+# Clearing the search shows every contact again.
 - eraseText
+- hideKeyboard
+- assertVisible: Jordi
 # The backend now answers 404 to everything: the list on relaunch can only come from the local database.
 - runScript:
     file: ../scripts/select_scenario.js
