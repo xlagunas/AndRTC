@@ -1,0 +1,192 @@
+package cat.xlagunas.contact.core
+
+import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
+import assertk.assertions.single
+import cat.xlagunas.contact.domain.Friend
+import cat.xlagunas.contact.ui.ActionState
+import cat.xlagunas.contact.ui.add.AddContactAction
+import cat.xlagunas.contact.ui.add.AddContactViewModel
+import cat.xlagunas.core.persistence.db.FriendEntity
+import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.LogRecorder
+import cat.xlagunas.test.utils.http.FakeBackend
+import cat.xlagunas.test.utils.http.FakeResponse
+import cat.xlagunas.test.utils.http.ResponseGate
+import cat.xlagunas.test.utils.http.disconnect
+import cat.xlagunas.test.utils.http.heldBy
+import cat.xlagunas.test.utils.http.httpError
+import cat.xlagunas.test.utils.http.malformedJson
+import cat.xlagunas.test.utils.http.ok
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class AddContactRequestCoreTest {
+    @get:Rule
+    val rule = CoreTestRule()
+
+    @get:Rule
+    val backend = FakeBackend()
+
+    @get:Rule
+    val logs = LogRecorder()
+
+    private lateinit var harness: ContactCoreHarness
+
+    // The friend found by the search fixture, not stored yet.
+    private val jordina = Friend(12, "jordina", "Jordina", null, "jordina@example.com", "NONE")
+
+    private val requestedJordina = FriendEntity(12, 3, "jordina", "Jordina", "jordina@example.com", "", "REQUESTED")
+
+    @Before
+    fun setUp() {
+        harness = ContactCoreHarness(backend, rule)
+    }
+
+    @After
+    fun tearDown() {
+        harness.close()
+    }
+
+    @Test
+    fun givenBackendAccepts_whenAddContact_thenRequestSentAndStoredAsRequested() {
+        val viewModel = requestSeeded(ok())
+
+        requestOutcome()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+    }
+
+    @Test
+    fun givenBackendAccepts_whenAddContact_thenNoRequestBody() {
+        requestSeeded(ok())
+
+        assertThat(backend.awaitRequest().body).isEmpty()
+    }
+
+    @Test
+    fun givenMalformedBody_whenAddContact_thenTreatedAsSuccess() {
+        val viewModel = requestSeeded(malformedJson())
+
+        requestOutcome()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+    }
+
+    @Test
+    fun givenUnauthorized_whenAddContact_thenStoredContactsUnchangedAndFailed() {
+        assertAddFails(httpError(401))
+    }
+
+    @Test
+    fun givenForbidden_whenAddContact_thenStoredContactsUnchangedAndFailed() {
+        assertAddFails(httpError(403))
+    }
+
+    @Test
+    fun givenNotFound_whenAddContact_thenStoredContactsUnchangedAndFailed() {
+        assertAddFails(httpError(404))
+    }
+
+    @Test
+    fun givenServerError_whenAddContact_thenStoredContactsUnchangedAndFailed() {
+        assertAddFails(httpError(500))
+    }
+
+    @Test
+    fun givenDisconnect_whenAddContact_thenStoredContactsUnchangedAndFailed() {
+        assertAddFails(disconnect())
+    }
+
+    @Test
+    fun givenServerError_whenAddContact_thenErrorLogged() {
+        requestSeeded(httpError(500))
+
+        val entry = logs.awaitError()
+        assertThat(entry.message).isEqualTo("FriendshipRequest error")
+        assertThat(entry.throwable).isNotNull()
+    }
+
+    @Test
+    fun givenAddHeld_whenAddContact_thenInProgressThenIdle() =
+        runTest {
+            harness.givenLoggedInUser()
+            val answer = ResponseGate()
+            backend.respondTo("PUT", "/contact/12", ok().heldBy(answer))
+            val viewModel = harness.addContactViewModel()
+
+            viewModel.actionState.test {
+                assertThat(awaitItem()).isEqualTo(ActionState.Idle)
+
+                viewModel.addContact(jordina)
+
+                assertThat(awaitItem()).isEqualTo(ActionState.InProgress(AddContactAction.Add(jordina)))
+                assertThat(backend.awaitRequest().path).isEqualTo("/contact/12")
+
+                answer.release()
+
+                assertThat(awaitItem()).isEqualTo(ActionState.Idle)
+            }
+        }
+
+    @Test
+    fun givenAddInFlight_whenAddAgain_thenOnlyOneRequest() {
+        harness.givenLoggedInUser()
+        val answer = ResponseGate()
+        backend.respondTo("PUT", "/contact/12", ok().heldBy(answer))
+        val viewModel = harness.addContactViewModel()
+
+        viewModel.addContact(jordina)
+        assertThat(backend.awaitRequest().path).isEqualTo("/contact/12")
+        viewModel.addContact(jordina)
+        answer.release()
+        harness.awaitCallsFinished()
+
+        assertThat(backend.requests.map { it.method to it.path }).containsExactly("PUT" to "/contact/12")
+    }
+
+    @Test
+    fun givenAddFailed_whenRetry_thenRequestSentAgainAndStored() {
+        val viewModel = requestSeeded(httpError(500))
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(AddContactAction.Add(jordina)))
+        backend.respondTo("PUT", "/contact/12", ok())
+
+        viewModel.onErrorHandled(retry = true)
+        harness.awaitCallsFinished(count = 2)
+
+        assertThat(backend.requests.map { it.method to it.path })
+            .containsExactly("PUT" to "/contact/12", "PUT" to "/contact/12")
+        assertThat(harness.storedFriends(3)).single().isEqualTo(requestedJordina)
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+    }
+
+    private fun assertAddFails(response: FakeResponse) {
+        harness.assertStoredContactsUnchangedAndFailed(
+            seeded = emptyList(),
+            expected = ActionState.Failed(AddContactAction.Add(jordina)),
+            actionStateOf = { viewModel: AddContactViewModel -> viewModel.actionState.value },
+        ) { requestSeeded(response) }
+    }
+
+    private fun requestSeeded(response: FakeResponse): AddContactViewModel {
+        harness.givenLoggedInUser()
+        backend.respondTo("PUT", "/contact/12", response)
+        val viewModel = harness.addContactViewModel()
+        viewModel.addContact(jordina)
+        harness.awaitCallsFinished()
+        return viewModel
+    }
+
+    private fun requestOutcome() {
+        val request = backend.awaitRequest()
+        assertThat(request.method).isEqualTo("PUT")
+        assertThat(request.path).isEqualTo("/contact/12")
+        assertThat(request.header("Authorization")).isEqualTo("token-123")
+        assertThat(harness.storedFriends(3)).single().isEqualTo(requestedJordina)
+    }
+}

@@ -6,7 +6,6 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
-import assertk.assertions.single
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ContactListState
 import cat.xlagunas.core.persistence.db.FriendEntity
@@ -39,7 +38,6 @@ class ContactRelationshipCoreTest {
     // The friend found by the search fixture, not stored yet.
     private val jordina = Friend(12, "jordina", "Jordina", null, "jordina@example.com", "NONE")
 
-    private val requestedJordina = FriendEntity(12, 3, "jordina", "Jordina", "jordina@example.com", "", "REQUESTED")
     private val acceptedMarta = marta.toEntity(3).copy(relationShipStatus = "ACCEPTED")
 
     @Before
@@ -50,13 +48,6 @@ class ContactRelationshipCoreTest {
     @After
     fun tearDown() {
         harness.close()
-    }
-
-    @Test
-    fun givenBackendAccepts_whenAddContact_thenRequestSentAndStoredAsRequested() {
-        requestSeeded(ok())
-
-        requestOutcome()
     }
 
     @Test
@@ -74,13 +65,6 @@ class ContactRelationshipCoreTest {
     }
 
     @Test
-    fun givenBackendAccepts_whenAddContact_thenNoRequestBody() {
-        requestSeeded(ok())
-
-        assertThat(backend.awaitRequest().body).isEmpty()
-    }
-
-    @Test
     fun givenBackendAccepts_whenAcceptContactRequest_thenNoRequestBody() {
         acceptSeeded(ok())
 
@@ -92,38 +76,6 @@ class ContactRelationshipCoreTest {
         rejectSeeded(ok())
 
         assertThat(backend.awaitRequest().body).isEmpty()
-    }
-
-    @Test
-    fun givenUnauthorized_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(401))
-    }
-
-    @Test
-    fun givenForbidden_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(403))
-    }
-
-    @Test
-    fun givenNotFound_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(404))
-    }
-
-    @Test
-    fun givenServerError_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(500))
-    }
-
-    @Test
-    fun givenDisconnect_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), disconnect())
-    }
-
-    @Test
-    fun givenMalformedBody_whenAddContact_thenTreatedAsSuccess() {
-        requestSeeded(malformedJson())
-
-        requestOutcome()
     }
 
     @Test
@@ -203,19 +155,12 @@ class ContactRelationshipCoreTest {
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
 
-                harness.contactViewModel().addContact(jordina)
+                harness.addContactViewModel().addContact(jordina)
 
                 assertThat(awaitItem())
                     .isEqualTo(ContactListState.Loaded(listOf(jordina.copy(relationshipStatus = "REQUESTED", image = ""))))
             }
         }
-
-    @Test
-    fun givenServerError_whenAddContact_thenErrorLogged() {
-        requestSeeded(httpError(500))
-
-        assertErrorLogged("FriendshipRequest error")
-    }
 
     @Test
     fun givenServerError_whenAcceptContactRequest_thenErrorLogged() {
@@ -237,13 +182,6 @@ class ContactRelationshipCoreTest {
         assertThat(entry.throwable).isNotNull()
     }
 
-    private fun requestSeeded(response: FakeResponse) {
-        harness.givenLoggedInUser()
-        backend.respondTo("PUT", "/contact/12", response)
-        harness.contactViewModel().addContact(jordina)
-        harness.awaitCallsFinished()
-    }
-
     private fun acceptSeeded(response: FakeResponse) {
         givenPendingMarta()
         backend.respondTo("POST", "/contact/11/accept", response)
@@ -261,11 +199,6 @@ class ContactRelationshipCoreTest {
     private fun givenPendingMarta() {
         harness.givenLoggedInUser()
         harness.givenStoredFriends(3, marta.toEntity(3))
-    }
-
-    private fun requestOutcome() {
-        assertRequestSent("PUT", "/contact/12")
-        assertThat(harness.storedFriends(3)).single().isEqualTo(requestedJordina)
     }
 
     private fun acceptOutcome() {

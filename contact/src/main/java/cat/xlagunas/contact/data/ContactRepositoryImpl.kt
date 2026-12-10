@@ -4,16 +4,10 @@ import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
-import co.touchlab.kermit.Logger
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
-
-private val log = Logger.withTag("ContactRepositoryImpl")
 
 class ContactRepositoryImpl
     @Inject
@@ -33,19 +27,13 @@ class ContactRepositoryImpl
         override suspend fun searchContact(query: String): List<Friend> =
             withContext(dispatchers.io) { remoteContactDataSource.searchContacts(query) }
 
-        override fun getContacts(): Flow<List<Friend>> =
-            flow {
-                if (!cache.isCacheValid()) {
-                    try {
-                        updateContacts(remoteContactDataSource.fetchContacts())
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Throwable) {
-                        log.w("Contact refresh failed, showing stored contacts", e)
-                    }
-                }
-                emitAll(localContactDataSource.getContacts())
-            }.flowOn(dispatchers.io)
+        override fun observeContacts(): Flow<List<Friend>> = localContactDataSource.getContacts().flowOn(dispatchers.io)
+
+        override suspend fun refreshContactsIfStale() {
+            withContext(dispatchers.io) {
+                if (!cache.isCacheValid()) updateContacts(remoteContactDataSource.fetchContacts())
+            }
+        }
 
         override suspend fun forceUpdate() {
             withContext(dispatchers.io) {

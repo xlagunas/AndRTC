@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -44,7 +45,18 @@ class ContactViewModel
             dataStore.observeCurrentUserId()
                 .onStart { log.d("Subscribed to contacts") }
                 .onEach { log.d("Next user id: $it") }
-                .flatMapLatest { contactRepository.getContacts() }
+                .flatMapLatest {
+                    flow {
+                        try {
+                            contactRepository.refreshContactsIfStale()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            log.w("Contact refresh failed, showing stored contacts", e)
+                        }
+                        emitAll(contactRepository.observeContacts())
+                    }
+                }
                 .map<_, ContactListState> { friends -> ContactListState.Loaded(friends) }
                 .catch {
                     log.e("Error observing contacts", it)
