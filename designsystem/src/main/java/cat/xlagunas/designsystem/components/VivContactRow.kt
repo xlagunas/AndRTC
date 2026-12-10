@@ -34,6 +34,7 @@ fun VivContactRow(
     modifier: Modifier = Modifier,
     pending: Boolean = false,
     pendingText: String = "",
+    callButtonModifier: Modifier = Modifier,
 ) {
     VivListRow(
         headline = name,
@@ -45,7 +46,7 @@ fun VivContactRow(
                 null
             } else {
                 {
-                    IconButton(onClick = onCallClick) {
+                    IconButton(onClick = onCallClick, modifier = callButtonModifier) {
                         Box(
                             modifier =
                                 Modifier

@@ -27,7 +27,7 @@ import cat.xlagunas.designsystem.theme.VivTheme
 
 /**
  * Centred placeholder for an empty list: an icon tile, [title], [message] and, when both
- * [actionText] and [onAction] are given, a live primary button.
+ * [actionText] and [onAction] are given, a live primary button ([actionButtonModifier] applies to it).
  */
 @Composable
 fun VivEmptyState(
@@ -37,6 +37,7 @@ fun VivEmptyState(
     modifier: Modifier = Modifier,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
+    actionButtonModifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 60.dp),
@@ -68,7 +69,7 @@ fun VivEmptyState(
         )
         if (actionText != null && onAction != null) {
             Spacer(Modifier.height(24.dp))
-            VivPrimaryButton(actionText, onAction, live = true)
+            VivPrimaryButton(actionText, onAction, modifier = actionButtonModifier, live = true)
         }
     }
 }

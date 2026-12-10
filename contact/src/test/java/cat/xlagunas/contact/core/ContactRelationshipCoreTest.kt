@@ -6,15 +6,18 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
-import assertk.assertions.single
 import cat.xlagunas.contact.domain.Friend
+import cat.xlagunas.contact.ui.ActionState
 import cat.xlagunas.contact.ui.ContactListState
-import cat.xlagunas.core.persistence.db.FriendEntity
+import cat.xlagunas.contact.ui.ContactViewModel
+import cat.xlagunas.contact.ui.home.ContactAction
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
+import cat.xlagunas.test.utils.http.ResponseGate
 import cat.xlagunas.test.utils.http.disconnect
+import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
@@ -39,7 +42,6 @@ class ContactRelationshipCoreTest {
     // The friend found by the search fixture, not stored yet.
     private val jordina = Friend(12, "jordina", "Jordina", null, "jordina@example.com", "NONE")
 
-    private val requestedJordina = FriendEntity(12, 3, "jordina", "Jordina", "jordina@example.com", "", "REQUESTED")
     private val acceptedMarta = marta.toEntity(3).copy(relationShipStatus = "ACCEPTED")
 
     @Before
@@ -53,31 +55,19 @@ class ContactRelationshipCoreTest {
     }
 
     @Test
-    fun givenBackendAccepts_whenAddContact_thenRequestSentAndStoredAsRequested() {
-        requestSeeded(ok())
-
-        requestOutcome()
-    }
-
-    @Test
     fun givenBackendAccepts_whenAcceptContactRequest_thenRequestSentAndStoredAsAccepted() {
-        acceptSeeded(ok())
+        val viewModel = acceptSeeded(ok())
 
         acceptOutcome()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
     }
 
     @Test
     fun givenBackendAccepts_whenRejectContactRequest_thenRequestSentAndContactRemoved() {
-        rejectSeeded(ok())
+        val viewModel = rejectSeeded(ok())
 
         rejectOutcome()
-    }
-
-    @Test
-    fun givenBackendAccepts_whenAddContact_thenNoRequestBody() {
-        requestSeeded(ok())
-
-        assertThat(backend.awaitRequest().body).isEmpty()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
     }
 
     @Test
@@ -95,99 +85,69 @@ class ContactRelationshipCoreTest {
     }
 
     @Test
-    fun givenUnauthorized_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(401))
+    fun givenUnauthorized_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(401), ContactAction.Accept(marta))
     }
 
     @Test
-    fun givenForbidden_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(403))
+    fun givenForbidden_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(403), ContactAction.Accept(marta))
     }
 
     @Test
-    fun givenNotFound_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(404))
+    fun givenNotFound_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(404), ContactAction.Accept(marta))
     }
 
     @Test
-    fun givenServerError_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), httpError(500))
+    fun givenServerError_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, httpError(500), ContactAction.Accept(marta))
     }
 
     @Test
-    fun givenDisconnect_whenAddContact_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::requestSeeded, emptyList(), disconnect())
-    }
-
-    @Test
-    fun givenMalformedBody_whenAddContact_thenTreatedAsSuccess() {
-        requestSeeded(malformedJson())
-
-        requestOutcome()
-    }
-
-    @Test
-    fun givenUnauthorized_whenAcceptContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::acceptSeeded, listOf(marta.toEntity(3)), httpError(401))
-    }
-
-    @Test
-    fun givenForbidden_whenAcceptContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::acceptSeeded, listOf(marta.toEntity(3)), httpError(403))
-    }
-
-    @Test
-    fun givenNotFound_whenAcceptContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::acceptSeeded, listOf(marta.toEntity(3)), httpError(404))
-    }
-
-    @Test
-    fun givenServerError_whenAcceptContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::acceptSeeded, listOf(marta.toEntity(3)), httpError(500))
-    }
-
-    @Test
-    fun givenDisconnect_whenAcceptContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::acceptSeeded, listOf(marta.toEntity(3)), disconnect())
+    fun givenDisconnect_whenAcceptContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::acceptSeeded, disconnect(), ContactAction.Accept(marta))
     }
 
     @Test
     fun givenMalformedBody_whenAcceptContactRequest_thenTreatedAsSuccess() {
-        acceptSeeded(malformedJson())
+        val viewModel = acceptSeeded(malformedJson())
 
         acceptOutcome()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
     }
 
     @Test
-    fun givenUnauthorized_whenRejectContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::rejectSeeded, listOf(marta.toEntity(3)), httpError(401))
+    fun givenUnauthorized_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(401), ContactAction.Reject(marta))
     }
 
     @Test
-    fun givenForbidden_whenRejectContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::rejectSeeded, listOf(marta.toEntity(3)), httpError(403))
+    fun givenForbidden_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(403), ContactAction.Reject(marta))
     }
 
     @Test
-    fun givenNotFound_whenRejectContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::rejectSeeded, listOf(marta.toEntity(3)), httpError(404))
+    fun givenNotFound_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(404), ContactAction.Reject(marta))
     }
 
     @Test
-    fun givenServerError_whenRejectContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::rejectSeeded, listOf(marta.toEntity(3)), httpError(500))
+    fun givenServerError_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, httpError(500), ContactAction.Reject(marta))
     }
 
     @Test
-    fun givenDisconnect_whenRejectContactRequest_thenStoredContactsUnchanged() {
-        assertStoredContactsUnchanged(::rejectSeeded, listOf(marta.toEntity(3)), disconnect())
+    fun givenDisconnect_whenRejectContactRequest_thenStoredContactsUnchangedAndFailed() {
+        assertStoredContactsUnchangedAndFailed(::rejectSeeded, disconnect(), ContactAction.Reject(marta))
     }
 
     @Test
     fun givenMalformedBody_whenRejectContactRequest_thenTreatedAsSuccess() {
-        rejectSeeded(malformedJson())
+        val viewModel = rejectSeeded(malformedJson())
 
         rejectOutcome()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
     }
 
     @Test
@@ -203,19 +163,12 @@ class ContactRelationshipCoreTest {
             contactList.test {
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
 
-                harness.contactViewModel().addContact(jordina)
+                harness.addContactViewModel().addContact(jordina)
 
                 assertThat(awaitItem())
                     .isEqualTo(ContactListState.Loaded(listOf(jordina.copy(relationshipStatus = "REQUESTED", image = ""))))
             }
         }
-
-    @Test
-    fun givenServerError_whenAddContact_thenErrorLogged() {
-        requestSeeded(httpError(500))
-
-        assertErrorLogged("FriendshipRequest error")
-    }
 
     @Test
     fun givenServerError_whenAcceptContactRequest_thenErrorLogged() {
@@ -231,41 +184,101 @@ class ContactRelationshipCoreTest {
         assertErrorLogged("RejectContact error")
     }
 
+    @Test
+    fun givenAcceptHeld_whenAcceptContactRequest_thenInProgressThenIdle() =
+        runTest {
+            givenPendingMarta()
+            val answer = ResponseGate()
+            backend.respondTo("POST", "/contact/11/accept", ok().heldBy(answer))
+            val viewModel = harness.contactViewModel()
+
+            viewModel.actionState.test {
+                assertThat(awaitItem()).isEqualTo(ActionState.Idle)
+
+                viewModel.acceptContactRequest(marta)
+
+                assertThat(awaitItem()).isEqualTo(ActionState.InProgress(ContactAction.Accept(marta)))
+                assertThat(backend.awaitRequest().path).isEqualTo("/contact/11/accept")
+
+                answer.release()
+
+                assertThat(awaitItem()).isEqualTo(ActionState.Idle)
+            }
+        }
+
+    @Test
+    fun givenAcceptInFlight_whenAcceptAgain_thenOnlyOneRequest() {
+        givenPendingMarta()
+        val answer = ResponseGate()
+        backend.respondTo("POST", "/contact/11/accept", ok().heldBy(answer))
+        val viewModel = harness.contactViewModel()
+
+        viewModel.acceptContactRequest(marta)
+        assertThat(backend.awaitRequest().path).isEqualTo("/contact/11/accept")
+        viewModel.acceptContactRequest(marta)
+        answer.release()
+        harness.awaitCallsFinished()
+
+        assertThat(backend.requests.map { it.method to it.path }).containsExactly("POST" to "/contact/11/accept")
+    }
+
+    @Test
+    fun givenAcceptFailed_whenRetry_thenAcceptSentAgainAndStored() {
+        val viewModel = acceptSeeded(httpError(500))
+        assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Accept(marta))
+        backend.respondTo("POST", "/contact/11/accept", ok())
+
+        viewModel.onErrorHandled(retry = true)
+        harness.awaitCallsFinished(count = 2)
+
+        assertThat(backend.requests.map { it.method to it.path })
+            .containsExactly("POST" to "/contact/11/accept", "POST" to "/contact/11/accept")
+        assertThat(harness.storedFriends(3)).containsExactly(acceptedMarta)
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+    }
+
+    @Test
+    fun givenRejectFailed_whenRetry_thenRejectSentAgainAndRemoved() {
+        val viewModel = rejectSeeded(httpError(500))
+        assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Reject(marta))
+        backend.respondTo("POST", "/contact/11/reject", ok())
+
+        viewModel.onErrorHandled(retry = true)
+        harness.awaitCallsFinished(count = 2)
+
+        assertThat(backend.requests.map { it.method to it.path })
+            .containsExactly("POST" to "/contact/11/reject", "POST" to "/contact/11/reject")
+        assertThat(harness.storedFriends(3)).isEmpty()
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+    }
+
     private fun assertErrorLogged(message: String) {
         val entry = logs.awaitError()
         assertThat(entry.message).isEqualTo(message)
         assertThat(entry.throwable).isNotNull()
     }
 
-    private fun requestSeeded(response: FakeResponse) {
-        harness.givenLoggedInUser()
-        backend.respondTo("PUT", "/contact/12", response)
-        harness.contactViewModel().addContact(jordina)
-        harness.awaitCallsFinished()
-    }
-
-    private fun acceptSeeded(response: FakeResponse) {
+    private fun acceptSeeded(response: FakeResponse): ContactViewModel {
         givenPendingMarta()
         backend.respondTo("POST", "/contact/11/accept", response)
-        harness.contactViewModel().acceptContactRequest(marta)
+        val viewModel = harness.contactViewModel()
+        viewModel.acceptContactRequest(marta)
         harness.awaitCallsFinished()
+        return viewModel
     }
 
-    private fun rejectSeeded(response: FakeResponse) {
+    private fun rejectSeeded(response: FakeResponse): ContactViewModel {
         givenPendingMarta()
         backend.respondTo("POST", "/contact/11/reject", response)
-        harness.contactViewModel().rejectContactRequest(marta)
+        val viewModel = harness.contactViewModel()
+        viewModel.rejectContactRequest(marta)
         harness.awaitCallsFinished()
+        return viewModel
     }
 
     private fun givenPendingMarta() {
         harness.givenLoggedInUser()
         harness.givenStoredFriends(3, marta.toEntity(3))
-    }
-
-    private fun requestOutcome() {
-        assertRequestSent("PUT", "/contact/12")
-        assertThat(harness.storedFriends(3)).single().isEqualTo(requestedJordina)
     }
 
     private fun acceptOutcome() {
@@ -288,16 +301,15 @@ class ContactRelationshipCoreTest {
         assertThat(request.header("Authorization")).isEqualTo("token-123")
     }
 
-    // Pins current behaviour, see #149
-    // The user gets no feedback: no state is exposed and the error is only logged.
-    private fun assertStoredContactsUnchanged(
-        act: (FakeResponse) -> Unit,
-        seeded: List<FriendEntity>,
+    private fun assertStoredContactsUnchangedAndFailed(
+        act: (FakeResponse) -> ContactViewModel,
         response: FakeResponse,
+        failedAction: ContactAction,
     ) {
-        act(response)
-
-        assertThat(harness.storedFriends(3)).isEqualTo(seeded)
-        assertThat(harness.navigator.calls.values).isEmpty()
+        harness.assertStoredContactsUnchangedAndFailed(
+            seeded = listOf(marta.toEntity(3)),
+            failedAction = failedAction,
+            actionStateOf = { viewModel: ContactViewModel -> viewModel.actionState.value },
+        ) { act(response) }
     }
 }

@@ -1,0 +1,255 @@
+package cat.xlagunas.contact.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import cat.xlagunas.contact.R
+import cat.xlagunas.contact.domain.Friend
+import cat.xlagunas.contact.ui.ActionFailedSnackbar
+import cat.xlagunas.contact.ui.ActionState
+import cat.xlagunas.contact.ui.ContactListState
+import cat.xlagunas.designsystem.components.VivBadge
+import cat.xlagunas.designsystem.components.VivContactRow
+import cat.xlagunas.designsystem.components.VivEmptyState
+import cat.xlagunas.designsystem.components.VivHomeTopBar
+import cat.xlagunas.designsystem.components.VivRequestCard
+import cat.xlagunas.designsystem.components.VivSearchField
+import cat.xlagunas.designsystem.icons.VivIcons
+import cat.xlagunas.designsystem.platform.VivAddContactEntry
+import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.core.R as CoreR
+
+/**
+ * The contacts home: top bar with the user's avatar (opens You), a search field that filters the
+ * contacts list, the incoming friend requests (only when there are any) and the contacts, with the
+ * Add contact entry as a FAB. A [ActionState.Failed] action shows an indefinite snackbar with
+ * "Try again"; [onErrorHandled] gets `true` when the user retries and `false` when dismissed.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun ContactsScreen(
+    listState: ContactListState,
+    query: String,
+    currentUser: CurrentUser?,
+    actionState: ActionState<ContactAction>,
+    onQueryChange: (String) -> Unit,
+    onAccept: (Friend) -> Unit,
+    onReject: (Friend) -> Unit,
+    onCall: (Friend) -> Unit,
+    onAddContact: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onErrorHandled: (retry: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hostState = remember { SnackbarHostState() }
+    ActionFailedSnackbar(
+        hostState = hostState,
+        failedMessage =
+            when ((actionState as? ActionState.Failed)?.action) {
+                null -> null
+                ContactAction.Refresh -> stringResource(R.string.contacts_error_refresh)
+                is ContactAction.Accept -> stringResource(R.string.contacts_error_accept)
+                is ContactAction.Reject -> stringResource(R.string.contacts_error_reject)
+            },
+        actionState = actionState,
+        onErrorHandled = onErrorHandled,
+    )
+    Scaffold(
+        modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
+        topBar = {
+            VivHomeTopBar(
+                title = stringResource(CoreR.string.app_name),
+                userName = currentUser?.displayName ?: "",
+                userKey = currentUser?.username ?: "",
+                onAvatarClick = onOpenProfile,
+                avatarContentDescription = stringResource(CoreR.string.action_open_profile),
+                avatarButtonModifier = Modifier.testTag("action_profile"),
+            )
+        },
+        floatingActionButton = {
+            VivAddContactEntry(
+                text = stringResource(R.string.contacts_add_contact),
+                onClick = onAddContact,
+                modifier = Modifier.testTag("add_contact_button"),
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState) { Snackbar(it, Modifier.testTag("contacts_snackbar")) } },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            VivSearchField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(R.string.contacts_search_placeholder),
+                clearContentDescription = stringResource(R.string.contacts_search_clear),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("search"),
+            )
+            when (listState) {
+                ContactListState.Loading ->
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.testTag("contacts_loading"))
+                    }
+                is ContactListState.Error ->
+                    VivEmptyState(
+                        icon = VivIcons.PersonAdd,
+                        title = stringResource(R.string.contacts_error_title),
+                        message = stringResource(R.string.contacts_error_message),
+                        modifier = Modifier.testTag("contacts_error"),
+                    )
+                is ContactListState.Loaded -> {
+                    val sections = contactSections(listState.friends, query)
+                    if (!sections.hasAnyFriend) {
+                        VivEmptyState(
+                            icon = VivIcons.PersonAdd,
+                            title = stringResource(R.string.contacts_empty_title),
+                            message = stringResource(R.string.contacts_empty_message),
+                            modifier = Modifier.testTag("contacts_empty"),
+                            actionText = stringResource(R.string.contacts_empty_action),
+                            onAction = onAddContact,
+                            actionButtonModifier = Modifier.testTag("empty_add_contact_button"),
+                        )
+                    } else {
+                        ContactList(sections, query, onAccept, onReject, onCall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactList(
+    sections: ContactSections,
+    query: String,
+    onAccept: (Friend) -> Unit,
+    onReject: (Friend) -> Unit,
+    onCall: (Friend) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag("contacts_list"),
+        // Room at the bottom so the FAB does not cover the last row.
+        contentPadding = PaddingValues(bottom = 88.dp),
+    ) {
+        if (sections.requests.isNotEmpty()) {
+            item(key = "requests_header") { RequestsHeader(sections.requests.size) }
+            items(sections.requests, key = { "request_${it.friendId}" }) { friend ->
+                VivRequestCard(
+                    name = friend.name,
+                    username = friend.username,
+                    acceptText = stringResource(R.string.contacts_accept),
+                    onAccept = { onAccept(friend) },
+                    onReject = { onReject(friend) },
+                    rejectContentDescription = stringResource(R.string.contacts_reject_description, friend.name),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    acceptButtonModifier = Modifier.testTag("accept_friendship_button"),
+                    rejectButtonModifier = Modifier.testTag("reject_friendship_button"),
+                )
+            }
+        }
+        items(sections.contacts, key = { "contact_${it.friend.friendId}" }) { item ->
+            VivContactRow(
+                name = item.friend.name,
+                username = item.friend.username,
+                onCallClick = { onCall(item.friend) },
+                callContentDescription = stringResource(R.string.contacts_call_description, item.friend.name),
+                modifier = Modifier.testTag("contact_row_${item.friend.username}"),
+                pending = item.waitingForReply,
+                pendingText = stringResource(R.string.contacts_waiting_for_reply),
+                callButtonModifier = Modifier.testTag("call_friend_button"),
+            )
+        }
+        // The search filters only the contacts, so the requests stay above this text.
+        if (sections.contacts.isEmpty() && query.isNotBlank()) {
+            item(key = "no_matches") {
+                Text(
+                    text = stringResource(R.string.contacts_no_matches, query.trim()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(24.dp).testTag("contacts_no_matches"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RequestsHeader(count: Int) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
+                .testTag("requests_section"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.contacts_requests_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        VivBadge(count = count, modifier = Modifier.testTag("requests_badge"))
+    }
+}
+
+@Preview
+@Composable
+private fun ContactsScreenPreviewLight() {
+    VivTheme(darkTheme = false) { ContactsScreenPreviewContent() }
+}
+
+@Preview
+@Composable
+private fun ContactsScreenPreviewDark() {
+    VivTheme(darkTheme = true) { ContactsScreenPreviewContent() }
+}
+
+@Composable
+private fun ContactsScreenPreviewContent() {
+    ContactsScreen(
+        listState =
+            ContactListState.Loaded(
+                listOf(
+                    Friend(11, "marta", "Marta", "", "marta@example.com", "PENDING"),
+                    Friend(10, "jordi", "Jordi", "", "jordi@example.com", "ACCEPTED"),
+                    Friend(12, "jordina", "Jordina", "", "jordina@example.com", "REQUESTED"),
+                ),
+            ),
+        query = "",
+        currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
+        actionState = ActionState.Idle,
+        onQueryChange = {},
+        onAccept = {},
+        onReject = {},
+        onCall = {},
+        onAddContact = {},
+        onOpenProfile = {},
+        onErrorHandled = {},
+    )
+}

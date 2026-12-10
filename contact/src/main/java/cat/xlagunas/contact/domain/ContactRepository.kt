@@ -7,7 +7,11 @@ interface ContactRepository {
 
     suspend fun requestFriendship(friend: Friend)
 
-    fun getContacts(): Flow<List<Friend>>
+    /** The stored contacts of the current user, without hitting the network. */
+    fun observeContacts(): Flow<List<Friend>>
+
+    /** When the cache is invalid, fetches the contacts, stores them and updates the cache. Throws on failure. */
+    suspend fun refreshContactsIfStale()
 
     suspend fun forceUpdate()
 

@@ -32,6 +32,8 @@ fun VivRequestCard(
     onReject: () -> Unit,
     rejectContentDescription: String,
     modifier: Modifier = Modifier,
+    acceptButtonModifier: Modifier = Modifier,
+    rejectButtonModifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -66,10 +68,14 @@ fun VivRequestCard(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(onClick = onReject) {
+                IconButton(onClick = onReject, modifier = rejectButtonModifier) {
                     Icon(imageVector = VivIcons.Close, contentDescription = rejectContentDescription)
                 }
-                VivPrimaryButton(text = acceptText, onClick = onAccept, modifier = Modifier.heightIn(max = 36.dp))
+                VivPrimaryButton(
+                    text = acceptText,
+                    onClick = onAccept,
+                    modifier = acceptButtonModifier.heightIn(max = 36.dp),
+                )
             }
         }
     }

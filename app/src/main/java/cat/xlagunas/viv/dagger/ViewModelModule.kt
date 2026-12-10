@@ -3,6 +3,7 @@ package cat.xlagunas.viv.dagger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import cat.xlagunas.contact.ui.ContactViewModel
+import cat.xlagunas.contact.ui.add.AddContactViewModel
 import cat.xlagunas.core.di.ViewModelFactory
 import cat.xlagunas.core.di.ViewModelKey
 import cat.xlagunas.user.login.LoginViewModel
@@ -34,6 +35,11 @@ abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(ContactViewModel::class)
     abstract fun provideContactsViewModel(contactViewModel: ContactViewModel): ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(AddContactViewModel::class)
+    abstract fun provideAddContactViewModel(viewModel: AddContactViewModel): ViewModel
 
     @Binds
     @IntoMap

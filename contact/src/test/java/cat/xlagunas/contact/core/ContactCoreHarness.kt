@@ -8,6 +8,7 @@ import cat.xlagunas.contact.data.FriendConverter
 import cat.xlagunas.contact.data.LocalContactDataSource
 import cat.xlagunas.contact.data.RemoteContactDataSource
 import cat.xlagunas.contact.ui.ContactViewModel
+import cat.xlagunas.contact.ui.add.AddContactViewModel
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
@@ -60,7 +61,9 @@ class ContactCoreHarness(
     private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
-    fun contactViewModel() = ContactViewModel(repository, dataStore, navigator)
+    fun contactViewModel() = ContactViewModel(repository, dataStore, userDao, navigator)
+
+    fun addContactViewModel() = AddContactViewModel(repository)
 
     fun givenLoggedInUser(
         id: Long = 3,

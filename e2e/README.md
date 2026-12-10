@@ -69,4 +69,7 @@ scenario, select it with `curl -X POST localhost:8484/__scenario/<name>` or run 
 Compose screens (Log in, Register, You) expose their `testTag`s as view ids (`login_username`,
 `login_password`, `login_button`, `login_create_account`, `register_*`, `profile_back`,
 `logout_button`), so flows select them by id. A logged-out launch lands on Log in; a successful
-login lands on the contacts screen (`search`), whose top bar avatar (`action_profile`) opens You.
+login lands on the contacts home (`search`). Its top bar avatar (`action_profile`) opens You, and
+`add_contact_button` opens the Add contact sheet (`add_contact_sheet`, search field
+`add_contact_search`, `add_friend_button`, `request_sent_label`). The list is `contacts_list`, with
+`contacts_empty`, `requests_section` and `requests_badge` for pending requests.
