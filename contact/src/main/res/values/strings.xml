@@ -1,2 +1,28 @@
 <resources>
+    <string name="contacts_search_placeholder">Search contacts</string>
+    <string name="contacts_search_clear">Clear search</string>
+    <string name="contacts_requests_title">Friend requests</string>
+    <string name="contacts_accept">Accept</string>
+    <string name="contacts_reject_description">Reject request from %1$s</string>
+    <string name="contacts_call_description">Call %1$s</string>
+    <string name="contacts_waiting_for_reply">Waiting for reply</string>
+    <string name="contacts_empty_title">No contacts yet</string>
+    <string name="contacts_empty_message">Add someone by name or username to start calling.</string>
+    <string name="contacts_empty_action">Add a contact</string>
+    <string name="contacts_no_matches">No contacts match \"%1$s\"</string>
+    <string name="contacts_error_title">Something went wrong</string>
+    <string name="contacts_error_message">Your contacts can\'t be shown right now.</string>
+    <string name="contacts_add_contact">Add contact</string>
+    <string name="contacts_retry">Try again</string>
+    <string name="contacts_error_refresh">Couldn\'t load your contacts</string>
+    <string name="contacts_error_accept">Couldn\'t accept the request</string>
+    <string name="contacts_error_reject">Couldn\'t reject the request</string>
+    <string name="add_contact_title">Add contact</string>
+    <string name="add_contact_search_placeholder">Name or username</string>
+    <string name="add_contact_add">Add</string>
+    <string name="add_contact_sent">Sent</string>
+    <string name="add_contact_already_contact">Already a contact</string>
+    <string name="add_contact_no_results">No people found</string>
+    <string name="add_contact_error_search">Couldn\'t search right now</string>
+    <string name="add_contact_error_add">Couldn\'t send the request</string>
 </resources>
