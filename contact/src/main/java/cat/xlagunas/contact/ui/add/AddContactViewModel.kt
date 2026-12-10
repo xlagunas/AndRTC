@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -108,7 +109,8 @@ class AddContactViewModel
                     throw e
                 } catch (e: Throwable) {
                     log.e("FriendshipRequest error", e)
-                    _actionState.value = ActionState.Failed(action)
+                    // Only if this add is still the current action: a dismissed sheet or a newer action wins.
+                    _actionState.compareAndSet(ActionState.InProgress(action), ActionState.Failed(action))
                 }
             }
         }
@@ -146,7 +148,8 @@ class AddContactViewModel
             } catch (e: Throwable) {
                 log.e("Error searching contacts", e)
                 // Set before the state goes back to Idle, so whoever sees Idle also sees the failure.
-                _actionState.value = ActionState.Failed(AddContactAction.Search(query))
+                // An add in flight keeps its InProgress state, so its guard and its result still apply.
+                _actionState.update { if (it is ActionState.InProgress) it else ActionState.Failed(AddContactAction.Search(query)) }
                 SearchPhase.Idle
             }
 

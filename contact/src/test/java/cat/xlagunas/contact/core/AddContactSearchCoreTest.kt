@@ -348,6 +348,28 @@ class AddContactSearchCoreTest {
         }
 
     @Test
+    fun givenAddInFlight_whenSearchFails_thenAddStaysInProgress() =
+        runTest {
+            givenFailingSearch(httpError(500))
+            val answer = ResponseGate()
+            backend.respondTo("PUT", "/contact/12", ok().heldBy(answer))
+            val viewModel = harness.addContactViewModel()
+
+            viewModel.testSearch {
+                viewModel.addContact(jordina)
+                assertThat(backend.awaitRequest().path).isEqualTo("/contact/12")
+                viewModel.search("jordi")
+                assertThat(awaitItem()).isEqualTo(AddContactSearchState.Loading)
+                assertThat(awaitItem()).isEqualTo(AddContactSearchState.Idle)
+
+                assertThat(viewModel.actionState.value).isEqualTo(ActionState.InProgress(AddContactAction.Add(jordina)))
+                answer.release()
+            }
+            harness.awaitCallsFinished(count = 2)
+            assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+        }
+
+    @Test
     fun givenSlowFirstSearch_whenSecondSearch_thenOnlySecondResultShown() =
         runTest {
             givenContacts()

@@ -151,6 +151,22 @@ class AddContactRequestCoreTest {
     }
 
     @Test
+    fun givenAddHeld_whenSheetDismissedAndAddFails_thenActionStateStaysIdle() {
+        harness.givenLoggedInUser()
+        val answer = ResponseGate()
+        backend.respondTo("PUT", "/contact/12", httpError(500).heldBy(answer))
+        val viewModel = harness.addContactViewModel()
+        viewModel.addContact(jordina)
+        assertThat(backend.awaitRequest().path).isEqualTo("/contact/12")
+
+        viewModel.onSheetDismissed()
+        answer.release()
+        harness.awaitCallsFinished()
+
+        assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
+    }
+
+    @Test
     fun givenAddFailed_whenRetry_thenRequestSentAgainAndStored() {
         val viewModel = requestSeeded(httpError(500))
         assertThat(viewModel.actionState.value).isEqualTo(ActionState.Failed(AddContactAction.Add(jordina)))
