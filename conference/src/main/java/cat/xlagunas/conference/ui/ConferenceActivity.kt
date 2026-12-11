@@ -5,13 +5,16 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.conference.R
@@ -19,6 +22,7 @@ import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
 import cat.xlagunas.conference.domain.MediaRequest
+import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.viv.dagger.VivApplication
 import co.touchlab.kermit.Logger
 import com.google.android.material.snackbar.Snackbar
@@ -47,10 +51,9 @@ class ConferenceActivity : AppCompatActivity() {
     private val mediaRequested = MutableStateFlow(false)
     private var requestedPermissions: Array<String> = emptyArray()
     private var permissionsRequestInFlight = false
-    private var permissionsSnackbar: Snackbar? = null
 
-    /** The denied-permissions Snackbar on screen ([PermissionsOutcome.ShowRetry] or [PermissionsOutcome.ShowSettings]). */
-    private var shownPermissionsOutcome: PermissionsOutcome? = null
+    /** The permissions screen on top of the call, or null when it is hidden. Saved across recreations. */
+    private val screenMode = MutableStateFlow<PermissionsScreenMode?>(null)
 
     /**
      * The attendees count last shown. Not saved: the Snackbar does not survive a recreation, so a new
@@ -62,7 +65,7 @@ class ConferenceActivity : AppCompatActivity() {
     private val settingsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             // Back from Settings: request again. Granted permissions return synchronously and start the call;
-            // otherwise the denied Snackbar comes back.
+            // otherwise the result updates the permissions screen.
             if (pendingRequest != null && requestedPermissions.isNotEmpty()) {
                 launchPermissionsRequest()
             }
@@ -79,14 +82,21 @@ class ConferenceActivity : AppCompatActivity() {
             requestedPermissions = requiredPermissions(request)
             mediaRequested.value = true
         }
+        // The permissions screen survives a recreation in the mode it had, without asking again.
+        screenMode.value = permissionsScreenModeFromSaved(savedInstanceState?.getString(KEY_PERMISSIONS_SCREEN))
         setContentView(R.layout.activity_conference)
-        // A Snackbar is a view and is lost on recreation: show it again, without asking again.
-        savedInstanceState?.getString(KEY_PERMISSIONS_SNACKBAR)?.let { saved ->
-            when (saved) {
-                SNACKBAR_RETRY -> showPermissionsSnackbar(PermissionsOutcome.ShowRetry)
-                SNACKBAR_SETTINGS -> showPermissionsSnackbar(PermissionsOutcome.ShowSettings)
-            }
-        }
+        // On top of the call layout; while the mode is null nothing is composed, so touches reach the call.
+        addContentView(
+            ComposeView(this).apply {
+                setContent {
+                    VivTheme {
+                        val mode by screenMode.collectAsStateWithLifecycle()
+                        mode?.let { PermissionsScreen(it, ::onAllowAccess, ::finish) }
+                    }
+                }
+            },
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
 
         conference =
             ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
@@ -141,11 +151,7 @@ class ConferenceActivity : AppCompatActivity() {
             outState.putBoolean(KEY_PENDING_REQUEST_AUDIO, request.audio)
             outState.putBoolean(KEY_PENDING_REQUEST_VIDEO, request.video)
         }
-        when (shownPermissionsOutcome) {
-            PermissionsOutcome.ShowRetry -> outState.putString(KEY_PERMISSIONS_SNACKBAR, SNACKBAR_RETRY)
-            PermissionsOutcome.ShowSettings -> outState.putString(KEY_PERMISSIONS_SNACKBAR, SNACKBAR_SETTINGS)
-            else -> Unit
-        }
+        screenMode.value?.let { outState.putString(KEY_PERMISSIONS_SCREEN, it.savedValue) }
     }
 
     private fun Bundle.restorePendingRequest(): MediaRequest? =
@@ -281,13 +287,22 @@ class ConferenceActivity : AppCompatActivity() {
         if (requestedPermissions.isEmpty()) {
             conference.onStart(mediaRequest)
         } else if (!permissionsRequestInFlight) {
-            launchPermissionsRequest()
+            // Explain first; the system request starts from the screen's primary button.
+            screenMode.value = PermissionsScreenMode.Explain
         }
     }
 
+    /** The permissions screen's primary button. */
+    private fun onAllowAccess() {
+        when (screenMode.value) {
+            PermissionsScreenMode.Explain -> launchPermissionsRequest()
+            PermissionsScreenMode.Settings -> openAppSettings()
+            null -> Unit
+        }
+    }
+
+    /** The permissions screen stays visible underneath the system dialog. */
     private fun launchPermissionsRequest() {
-        // The Snackbar action dismissed it, if it was on screen.
-        shownPermissionsOutcome = null
         permissionsRequestInFlight = true
         permissionsLauncher.launch(requestedPermissions)
     }
@@ -307,51 +322,15 @@ class ConferenceActivity : AppCompatActivity() {
             log.w("Conference permissions not granted ($outcome): $result")
         }
 
-        when (outcome) {
-            PermissionsOutcome.Start -> {
-                permissionsSnackbar?.dismiss()
-                shownPermissionsOutcome = null
-                pendingRequest?.let(conference::onStart)
-            }
-            // A real result that follows an empty (cancelled) one replaces this Snackbar.
-            PermissionsOutcome.ShowRetry, PermissionsOutcome.ShowSettings -> showPermissionsSnackbar(outcome)
-            PermissionsOutcome.Ignore -> Unit
+        // Start hides the screen, ShowRetry explains again, ShowSettings points to Settings and
+        // Ignore (an empty, cancelled result) keeps the screen as it is.
+        screenMode.value = outcome.nextScreenMode(screenMode.value)
+        if (outcome == PermissionsOutcome.Start) {
+            pendingRequest?.let(conference::onStart)
         }
-    }
-
-    private fun showPermissionsSnackbar(outcome: PermissionsOutcome) {
-        when (outcome) {
-            PermissionsOutcome.ShowRetry ->
-                showPermissionsSnackbar(
-                    R.string.conference_permissions_rationale,
-                    R.string.conference_permissions_retry,
-                ) { launchPermissionsRequest() }
-            PermissionsOutcome.ShowSettings ->
-                showPermissionsSnackbar(
-                    R.string.conference_permissions_denied_permanently,
-                    R.string.conference_permissions_settings,
-                ) { openAppSettings() }
-            PermissionsOutcome.Start, PermissionsOutcome.Ignore -> return
-        }
-        shownPermissionsOutcome = outcome
-    }
-
-    private fun showPermissionsSnackbar(
-        @StringRes message: Int,
-        @StringRes action: Int,
-        onAction: () -> Unit,
-    ) {
-        permissionsSnackbar?.dismiss()
-        permissionsSnackbar =
-            Snackbar.make(
-                findViewById<FrameLayout>(android.R.id.content),
-                message,
-                Snackbar.LENGTH_INDEFINITE,
-            ).setAction(action) { onAction() }.also { it.show() }
     }
 
     private fun openAppSettings() {
-        shownPermissionsOutcome = null
         settingsLauncher.launch(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -364,9 +343,7 @@ class ConferenceActivity : AppCompatActivity() {
         const val KEY_PERMISSIONS_REQUEST_IN_FLIGHT = "permissions_request_in_flight"
         const val KEY_PENDING_REQUEST_AUDIO = "pending_request_audio"
         const val KEY_PENDING_REQUEST_VIDEO = "pending_request_video"
-        const val KEY_PERMISSIONS_SNACKBAR = "permissions_snackbar"
-        const val SNACKBAR_RETRY = "retry"
-        const val SNACKBAR_SETTINGS = "settings"
+        const val KEY_PERMISSIONS_SCREEN = "permissions_screen"
         const val MEDIA_SELECTOR_TAG = "MediaSelector"
     }
 }

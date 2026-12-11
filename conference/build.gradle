@@ -1,5 +1,6 @@
 apply plugin: 'com.android.dynamic-feature'
 apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
     namespace = 'cat.xlagunas.conference'
@@ -9,6 +10,10 @@ android {
 
     defaultConfig {
         minSdk = 24
+    }
+
+    buildFeatures {
+        compose = true
     }
 
 
@@ -83,6 +88,16 @@ dependencies {
     implementation libs.kermit
     implementation libs.material
 
+    implementation project(':designsystem')
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.runtime
+    implementation libs.compose.foundation
+    implementation libs.compose.ui
+    implementation libs.compose.ui.tooling.preview
+    implementation libs.compose.material3
+    debugImplementation libs.compose.ui.tooling
+
     testImplementation libs.assertj.core
     testImplementation libs.assertk
     testImplementation libs.mockito.core
@@ -90,7 +105,28 @@ dependencies {
     testImplementation libs.turbine
     testImplementation libs.robolectric
     testImplementation project(':test-utils')
+    testImplementation libs.compose.ui.test.junit4
+    testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.compose
+    testImplementation libs.roborazzi.junit.rule
 
     implementation project(':core')
     implementation libs.androidx.constraintlayout
+}
+
+// The Roborazzi Gradle plugin registers no per-variant tasks for a dynamic feature module, so this
+// module drives the Roborazzi runtime with system properties itself. Plain test runs compare against
+// the committed baselines (verify) and fail on a difference or a missing baseline. Record them with
+// ./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true
+tasks.withType(Test).configureEach {
+    if (project.hasProperty('roborazzi.test.record')) {
+        systemProperty 'roborazzi.test.record', 'true'
+    } else {
+        systemProperty 'roborazzi.test.verify', 'true'
+    }
+}
+
+// The committed baselines are inputs of the tests, so changing a PNG reruns them.
+tasks.withType(Test).configureEach {
+    inputs.files(fileTree('src/test/screenshots')).withPropertyName('screenshotBaselines')
 }
