@@ -3,14 +3,11 @@ package cat.xlagunas.viv.dagger
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
-import cat.xlagunas.call.CallComponent
-import cat.xlagunas.call.CallComponentProvider
-import cat.xlagunas.call.CallModule
 import cat.xlagunas.core.BuildConfig
 import cat.xlagunas.core.di.HasViewModelFactory
 import cat.xlagunas.viv.logging.configureLogging
 
-open class VivApplication : Application(), HasViewModelFactory, CallComponentProvider {
+open class VivApplication : Application(), HasViewModelFactory {
     override fun factory(): ViewModelProvider.Factory {
         return appComponent.viewModelProvider()
     }
@@ -26,10 +23,6 @@ open class VivApplication : Application(), HasViewModelFactory, CallComponentPro
 
     private fun initApplicationComponent(): ApplicationComponent {
         return DaggerApplicationComponent.builder().withApplication(this).build()
-    }
-
-    override fun provideCallComponent(): CallComponent {
-        return appComponent.callComponent(CallModule())
     }
 
     companion object {

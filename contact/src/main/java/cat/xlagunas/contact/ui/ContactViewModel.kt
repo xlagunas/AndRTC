@@ -125,7 +125,7 @@ class ContactViewModel
                     log.w("Ignoring createCall without contacts")
                     return
                 }
-            navigator.requestCall(friend.friendId, friend.username)
+            navigator.startCall(friend.friendId, friend.name, friend.username)
         }
 
         fun openProfile() {

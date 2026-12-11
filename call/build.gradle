@@ -45,9 +45,6 @@ android {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
-    implementation libs.androidx.appcompat
-    implementation libs.material
-    implementation libs.androidx.lifecycle.viewmodel.ktx
 
     ksp libs.dagger.compiler
     implementation libs.dagger
@@ -58,11 +55,8 @@ dependencies {
 
     testImplementation libs.coroutines.test
     testImplementation project(':test-utils')
-    testImplementation project(':user')
     testImplementation libs.junit
-    testImplementation libs.turbine
     testImplementation libs.assertj.core
-    testImplementation libs.mockito.core
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
 }
