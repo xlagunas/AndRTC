@@ -1,5 +1,6 @@
 package cat.xlagunas.viv
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -39,7 +40,12 @@ class AndroidNavigator
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_ID, contactId)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_NAME, contactName)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME, contactUsername)
-            activity.startActivity(intent)
+            try {
+                activity.startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                // Only when the conference feature is not installed, e.g. a local install of the base APK.
+                log.e("Cannot start the call: the conference feature is not installed", e)
+            }
         }
 
         override fun navigateToContacts() {
