@@ -12,6 +12,9 @@ import cat.xlagunas.conference.domain.EndReason
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.data.UserSession
+import cat.xlagunas.signaling.domain.OfferMessage
+import cat.xlagunas.signaling.domain.Sdp
+import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.httpError
@@ -183,10 +186,52 @@ class ConferenceCallLifecycleTest {
             repository.reportStatus(joiner, PeerStatus.FAILED)
 
             signaling.newSession.receive(joiner)
+            runCurrent()
 
-            assertThat(viewModel.remoteParticipants.value.map { it.sessionId }).containsExactly("joiner")
+            // Ending the call stops listening to signaling: the returning peer gets no peer connection.
+            assertThat(viewModel.remoteParticipants.value).isEmpty()
             assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ended(EndReason.PeerLeft))
             assertThat(repository.logouts).isEqualTo(1)
+        }
+
+    @Test
+    fun givenHungUp_whenAnOfferArrives_thenCreatesNoPeerAndSendsNoAnswer() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(media)
+            runCurrent()
+            viewModel.hangUp()
+
+            signaling.offers.receive(OfferMessage(caller, Sdp(SdpType.OFFER, "sdp")))
+            repository.completeAnswer("caller")
+            runCurrent()
+
+            assertThat(viewModel.remoteParticipants.value).isEmpty()
+            assertThat(signaling.sentAnswers).isEmpty()
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ended(EndReason.HungUp))
+        }
+
+    @Test
+    fun givenHungUp_whenStarted_thenStartsNoMediaAndJoinsNoRoom() =
+        runTest(rule.testDispatcher) {
+            viewModel.hangUp()
+
+            viewModel.onStart(media)
+            runCurrent()
+
+            assertThat(repository.startedMedia).isEmpty()
+            assertThat(repository.joinedRooms).isEmpty()
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ended(EndReason.HungUp))
+        }
+
+    @Test
+    fun givenIncomingCall_whenNotStarted_thenStartsNoMediaAndJoinsNoRoom() =
+        runTest(rule.testDispatcher) {
+            // The screen holds an external link until the user confirms: until then nothing starts.
+            runCurrent()
+
+            assertThat(repository.startedMedia).isEmpty()
+            assertThat(repository.joinedRooms).isEmpty()
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ringing)
         }
 
     @Test

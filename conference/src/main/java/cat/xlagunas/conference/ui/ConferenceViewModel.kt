@@ -81,6 +81,13 @@ class ConferenceViewModel
         /** Set once by the first transition to [CallPhase.Ended], which is terminal. */
         private val ended = AtomicBoolean(false)
 
+        /** Held while joining a room and while ending, so a room is never joined after the call ended. */
+        private val joinLock = Any()
+
+        /** Listens to signaling for the whole call; cancelled when the call ends. */
+        @Volatile
+        private var signalingJob: Job? = null
+
         /** Every remote peer id seen in this call: only a call that ever had a single peer closes when it leaves. */
         private val seenPeers = ConcurrentHashMap.newKeySet<String>()
 
@@ -114,24 +121,28 @@ class ConferenceViewModel
         private val iceCandidateChannel = Channel<Pair<Session, IceCandidate>>(0)
 
         fun onStart(userConstraints: MediaRequest) {
-            if (started) return
+            // A call that already ended (hung up before the start) starts nothing.
+            if (started || ended.get()) return
             started = true
             conferenceRepository.startLocalMedia(userConstraints)
-            viewModelScope.launch(dispatchers.io) {
-                // Listen to remote candidates and send local ones from the start, once for every peer:
-                // a peer trickles its candidates right after its offer or answer, and Socket.IO drops
-                // the ones that arrive while nobody is listening.
-                handleIncomingIceCandidateRequests()
-                consumeIceCandidates()
+            signalingJob =
+                viewModelScope.launch(dispatchers.io) {
+                    // Listen to remote candidates and send local ones from the start, once for every peer:
+                    // a peer trickles its candidates right after its offer or answer, and Socket.IO drops
+                    // the ones that arrive while nobody is listening.
+                    handleIncomingIceCandidateRequests()
+                    consumeIceCandidates()
 
-                handleIncomingOfferRequests(userConstraints)
+                    handleIncomingOfferRequests(userConstraints)
 
-                handleIncomingAnswerRequests()
+                    handleIncomingAnswerRequests()
 
-                handleIncomingUsers(userConstraints)
+                    handleIncomingUsers(userConstraints)
 
-                if (target is CallTarget.Incoming) conferenceRepository.joinRoom(target.roomId)
-            }
+                    if (target is CallTarget.Incoming) joinRoomUnlessEnded(target.roomId)
+                }
+            // The call may have ended while the signaling was starting.
+            if (ended.get()) signalingJob?.cancel()
             if (target is CallTarget.Outgoing) {
                 callCreation = viewModelScope.launch(dispatchers.io) { createCallAndJoin(target.contact) }
             }
@@ -157,7 +168,17 @@ class ConferenceViewModel
                 if (ringing) current.copy(phase = CallPhase.Ringing) else current
             }
             // Hung up while the call was being created: the room must not be joined.
-            if (ringing) conferenceRepository.joinRoom(call.id)
+            if (ringing) joinRoomUnlessEnded(call.id)
+        }
+
+        /**
+         * Joins [roomId] unless the call ended. Under [joinLock], as [endCall] marks the end: either the
+         * room is joined before the end (and [endCall] leaves it afterwards) or it is not joined at all.
+         */
+        private fun joinRoomUnlessEnded(roomId: String) {
+            synchronized(joinLock) {
+                if (!ended.get()) conferenceRepository.joinRoom(roomId)
+            }
         }
 
         /** Mutes or unmutes the local microphone; local only, the peers keep the track. */
@@ -199,15 +220,19 @@ class ConferenceViewModel
         }
 
         /**
-         * The single way into [CallPhase.Ended]: the first call wins. It stops the call creation and the
-         * elapsed time, and leaves the room (closes the peers and releases the local media) before the
+         * The single way into [CallPhase.Ended]: the first call wins. It stops the call creation, the
+         * elapsed time and the signaling listeners, and leaves the room (closes the peers and releases the local media) before the
          * screen sees the end.
          */
         private fun endCall(reason: EndReason) {
-            if (!ended.compareAndSet(false, true)) return
+            synchronized(joinLock) {
+                if (!ended.compareAndSet(false, true)) return
+            }
             log.d("Ending the call: $reason")
             callCreation?.cancel()
             elapsedTicker?.cancel()
+            // No peer connection is created or answered once the call ended and the media is released.
+            signalingJob?.cancel()
             conferenceRepository.logoutRoom()
             _state.update { it.copy(phase = CallPhase.Ended(reason)) }
         }

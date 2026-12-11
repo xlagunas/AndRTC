@@ -187,14 +187,17 @@ class ConferenceViewModelParticipantsTest {
     @Test
     fun givenAParticipantThatLeft_whenItJoinsAgain_thenItGetsANewParticipant() {
         viewModel.onStart(MediaRequest(audio = false, video = false))
+        // Multi-party, so the call stays open when one peer leaves (a 1:1 call would end).
+        signaling.newSession.receive(third)
         signaling.newSession.receive(joiner)
-        val firstSink = viewModel.remoteParticipants.value.single().videoSink
+        val firstSink = viewModel.remoteParticipants.value.single { it.sessionId == "joiner" }.videoSink
 
         repository.reportStatus(joiner, PeerStatus.FAILED)
         signaling.newSession.receive(joiner)
 
-        val rejoined = viewModel.remoteParticipants.value.single()
-        assertThat(rejoined.sessionId).isEqualTo("joiner")
+        val rejoined = viewModel.remoteParticipants.value.single { it.sessionId == "joiner" }
         assertThat(rejoined.videoSink).isNotSameInstanceAs(firstSink)
+        assertThat(viewModel.remoteParticipants.value.map { it.sessionId }).containsExactly("third", "joiner")
+        viewModel.hangUp()
     }
 }
