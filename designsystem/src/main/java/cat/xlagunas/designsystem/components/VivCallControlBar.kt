@@ -40,7 +40,10 @@ data class VivCallControlLabels(
     val off: String,
 )
 
-/** Always-dark in-call bar with microphone, camera, flip-camera and hang-up buttons. */
+/**
+ * Always-dark in-call bar with microphone, camera, flip-camera and hang-up buttons.
+ * [hangUpModifier] is applied to the hang-up button, for example to give it a test tag.
+ */
 @Composable
 fun VivCallControlBar(
     micOn: Boolean,
@@ -51,6 +54,7 @@ fun VivCallControlBar(
     onHangUp: () -> Unit,
     labels: VivCallControlLabels,
     modifier: Modifier = Modifier,
+    hangUpModifier: Modifier = Modifier,
 ) {
     VivTheme(darkTheme = true) {
         val colors = VivTheme.colors
@@ -88,7 +92,7 @@ fun VivCallControlBar(
                 }
                 CallButton(
                     background = colors.rec,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onHangUp),
+                    modifier = hangUpModifier.clickable(role = Role.Button, onClick = onHangUp),
                 ) {
                     Icon(VivIcons.CallEnd, labels.hangUp, Modifier.size(24.dp), tint = colors.onRec)
                 }
