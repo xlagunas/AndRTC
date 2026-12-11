@@ -103,7 +103,7 @@ them with `api` (required by the `conference` dynamic feature). `CallRepository`
 `ApplicationComponent` as a dependency (so it gets `CallRepository` from there).
 
 **ViewModels.** ViewModels extend `ViewModel` and launch work in
-`viewModelScope` (e.g. `ContactViewModel`, `CallViewModel`). ViewModels get constructor-injected with `@Inject`, and are
+`viewModelScope` (e.g. `ContactViewModel`, `LoginViewModel`). ViewModels get constructor-injected with `@Inject`, and are
 bound in `app/.../dagger/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
