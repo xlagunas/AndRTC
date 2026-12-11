@@ -37,8 +37,8 @@ class ConferenceRepositoryImp
         @Volatile
         private var cameraEnabled = true
 
-        // The toggles are applied as the media opens, so every later peer gets the same,
-        // already-disabled shared track.
+        // The toggles are applied as the media opens (so a toggle made before the media opens takes
+        // effect then), and every later peer gets the same, already-disabled shared track.
         private val media =
             ConferenceMedia(
                 openLocalVideo = { mediaSourceDataSource.openCameraVideo()?.apply { setEnabled(cameraEnabled) } },

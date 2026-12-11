@@ -117,10 +117,22 @@ class CameraVideo(
                 .map { deviceNames[(current + it).mod(deviceNames.size)] }
                 .firstOrNull { enumerator.isFrontFacing(it) != currentIsFront }
                 ?: return
-        capturer.switchCamera(null, otherDevice)
-        deviceName = otherDevice
-        val format = enumerator.captureFormatFor(otherDevice)
-        capturer.changeCaptureFormat(format.width, format.height, format.fps)
+        // The switch is asynchronous: the device and its format are updated on the camera thread once
+        // the new session opened, so nothing blocks here and a failed switch keeps the current device.
+        capturer.switchCamera(
+            object : CameraVideoCapturer.CameraSwitchHandler {
+                override fun onCameraSwitchDone(isFrontCamera: Boolean) {
+                    deviceName = otherDevice
+                    val format = enumerator.captureFormatFor(otherDevice)
+                    capturer.changeCaptureFormat(format.width, format.height, format.fps)
+                }
+
+                override fun onCameraSwitchError(errorDescription: String?) {
+                    log.w { "Camera switch to $otherDevice failed: $errorDescription" }
+                }
+            },
+            otherDevice,
+        )
     }
 
     override fun dispose() {
