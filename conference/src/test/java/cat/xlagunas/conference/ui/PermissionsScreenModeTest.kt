@@ -46,4 +46,14 @@ class PermissionsScreenModeTest {
         assertThat(permissionsScreenModeFromSaved("retry")).isNull()
         assertThat(permissionsScreenModeFromSaved(null)).isNull()
     }
+
+    @Test
+    fun givenAllPermissionsGranted_whenCallStarts_thenNoPermissionsScreen() {
+        assertThat(initialPermissionsScreenMode(allGranted = true)).isNull()
+    }
+
+    @Test
+    fun givenAPermissionMissing_whenCallStarts_thenExplanationScreenShown() {
+        assertThat(initialPermissionsScreenMode(allGranted = false)).isEqualTo(PermissionsScreenMode.Explain)
+    }
 }

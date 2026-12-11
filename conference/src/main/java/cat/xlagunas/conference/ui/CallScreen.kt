@@ -23,7 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -36,7 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cat.xlagunas.conference.R
+import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.EndReason
 import cat.xlagunas.designsystem.components.VivAvatar
@@ -44,6 +51,97 @@ import cat.xlagunas.designsystem.components.VivCallControlBar
 import cat.xlagunas.designsystem.components.VivCallControlLabels
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.theme.VivTheme
+import kotlinx.coroutines.delay
+import org.webrtc.EglBase
+import org.webrtc.RendererCommon
+import org.webrtc.SurfaceViewRenderer
+
+/** How long the failed call message shows before the screen closes. */
+internal const val CALL_FAILED_MESSAGE_MS = 2_500L
+
+/**
+ * The call screen of [viewModel], with the WebRTC renderers embedded. Calls [onClose] when the
+ * call ends: at once when hung up or when the peer left, after [CALL_FAILED_MESSAGE_MS] when it failed.
+ */
+@Composable
+internal fun CallScreen(
+    viewModel: ConferenceViewModel,
+    onClose: () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val elapsed by viewModel.elapsed.collectAsStateWithLifecycle()
+    val participants by viewModel.remoteParticipants.collectAsStateWithLifecycle()
+    val localVideo by viewModel.localVideo.collectAsStateWithLifecycle()
+    val currentOnClose by rememberUpdatedState(onClose)
+    val phase = state.phase
+    LaunchedEffect(phase) {
+        if (phase is CallPhase.Ended) {
+            if (phase.reason == EndReason.Failed) delay(CALL_FAILED_MESSAGE_MS)
+            currentOnClose()
+        }
+    }
+    // As CallScreenContent lays them out: no remote video while ringing.
+    val shownRemotes = if (phase is CallPhase.InCall) participants.size else 0
+    val localOverlaps = conferenceLayout(shownRemotes).localOverlaps
+    CallScreenContent(
+        state = state,
+        elapsed = formatElapsed(elapsed),
+        remoteCount = participants.size,
+        texts = callScreenTexts(),
+        localVideo = { modifier ->
+            val video = localVideo
+            // Not composed while the camera is off: as a media overlay the SurfaceView would draw over
+            // the camera-off cover. Keyed on the overlap, which a SurfaceView only reads when attached.
+            if (video is LocalVideoState.Ready && state.cameraOn) {
+                key(localOverlaps) {
+                    VideoRenderer(video.sink, viewModel.getEGLContext(), mediaOverlay = localOverlaps, modifier)
+                }
+            }
+        },
+        remoteVideo = { index, modifier ->
+            participants.getOrNull(index)?.let { participant ->
+                key(participant.sessionId) {
+                    VideoRenderer(participant.videoSink, viewModel.getEGLContext(), mediaOverlay = false, modifier)
+                }
+            }
+        },
+        onToggleControls = viewModel::toggleControls,
+        onToggleMic = viewModel::toggleMicrophone,
+        onToggleCamera = viewModel::toggleCamera,
+        onFlipCamera = viewModel::flipCamera,
+        onHangUp = viewModel::hangUp,
+    )
+}
+
+/**
+ * A [SurfaceViewRenderer] showing [sink], released when it leaves the composition. [mediaOverlay]
+ * draws it above the other renderers (the picture-in-picture); Compose clipping does not apply to it.
+ */
+@Composable
+private fun VideoRenderer(
+    sink: ProxyVideoSink,
+    eglContext: EglBase.Context,
+    mediaOverlay: Boolean,
+    modifier: Modifier,
+) {
+    AndroidView(
+        factory = { context ->
+            SurfaceViewRenderer(context).apply {
+                init(eglContext, null)
+                setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                setEnableHardwareScaler(true)
+                setZOrderMediaOverlay(mediaOverlay)
+            }
+        },
+        modifier = modifier,
+        update = { renderer -> sink.setTarget(renderer) },
+        onRelease = { renderer ->
+            // A renderer that replaced this one may already be the target.
+            sink.clearTarget(renderer)
+            renderer.release()
+        },
+    )
+}
 
 /** The call screen copy, resolved by the host (Robolectric cannot read this module's resources). */
 @Immutable
