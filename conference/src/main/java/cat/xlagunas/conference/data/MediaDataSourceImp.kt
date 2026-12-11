@@ -1,12 +1,16 @@
 package cat.xlagunas.conference.data
 
 import android.app.Application
+import cat.xlagunas.conference.domain.LocalAudio
 import cat.xlagunas.conference.domain.LocalVideo
 import co.touchlab.kermit.Logger
+import org.webrtc.AudioSource
+import org.webrtc.AudioTrack
 import org.webrtc.Camera1Enumerator
 import org.webrtc.Camera2Enumerator
 import org.webrtc.CameraEnumerator
 import org.webrtc.EglBase
+import org.webrtc.MediaConstraints
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoCapturer
@@ -63,8 +67,19 @@ class MediaDataSourceImp
             return CameraVideo(localVideoTrack, capturer, videoSource, surfaceTextureHelper)
         }
 
+        /** Opens the microphone; call it once per conference. */
+        fun openMicrophoneAudio(): MicrophoneAudio {
+            val source = peerConnectionFactory.createAudioSource(MediaConstraints())
+            val track = peerConnectionFactory.createAudioTrack(AUDIO_TRACK_ID, source)
+            return MicrophoneAudio(track, source)
+        }
+
         companion object {
             const val VIDEO_TRACK_ID: String = "VIDEO_TRACK_ID"
+            const val AUDIO_TRACK_ID: String = "AUDIO_TRACK_ID"
+
+            /** The id of the single stream every local track belongs to. */
+            const val STREAM_ID: String = "VIV_STREAM"
         }
     }
 
@@ -86,5 +101,16 @@ class CameraVideo(
         track.dispose()
         videoSource.dispose()
         surfaceTextureHelper.dispose()
+    }
+}
+
+/** The microphone capture and the local [track] that every peer connection sends. */
+class MicrophoneAudio(
+    val track: AudioTrack,
+    private val source: AudioSource,
+) : LocalAudio {
+    override fun dispose() {
+        track.dispose()
+        source.dispose()
     }
 }

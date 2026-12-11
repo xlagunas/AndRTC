@@ -25,6 +25,12 @@ class FakeConferenceRepository(
     private val newSessions: Flow<Session>,
 ) : ConferenceRepository, ConferenceRenderers {
     val joinedRooms = CopyOnWriteArrayList<String>()
+
+    /** The media starts and room joins, in the order they happened. */
+    val events = CopyOnWriteArrayList<String>()
+    val startedMedia: List<MediaRequest>
+        get() = _startedMedia
+    private val _startedMedia = CopyOnWriteArrayList<MediaRequest>()
     val addedIceCandidates = CopyOnWriteArrayList<Pair<String, String>>()
     val appliedRemoteAnswers = CopyOnWriteArrayList<String>()
     val removedPeers = CopyOnWriteArrayList<String>()
@@ -59,6 +65,12 @@ class FakeConferenceRepository(
 
     override fun joinRoom(roomId: String) {
         joinedRooms += roomId
+        events += "joinRoom:$roomId"
+    }
+
+    override fun startLocalMedia(request: MediaRequest) {
+        _startedMedia += request
+        events += "startLocalMedia:audio=${request.audio},video=${request.video}"
     }
 
     override suspend fun registerUser() = Unit

@@ -2,6 +2,7 @@ package cat.xlagunas.conference.ui
 
 import app.cash.turbine.test
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.test.utils.CoreTestRule
@@ -64,5 +65,13 @@ class ConferenceViewModelMediaStateTest {
                 viewModel.onStart(MediaRequest(audio = false, video = false))
                 assertThat(awaitItem()).isEqualTo(LocalVideoState.Ready(repository.localSink))
             }
+        }
+
+    @Test
+    fun givenStart_thenAudioAndVideoStartedBeforeJoiningTheRoom() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(MediaRequest(audio = true, video = true))
+
+            assertThat(repository.events).containsExactly("startLocalMedia:audio=true,video=true", "joinRoom:room")
         }
 }

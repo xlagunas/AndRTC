@@ -78,6 +78,7 @@ class ConferenceViewModel
         private val iceCandidateChannel = Channel<Pair<Session, IceCandidate>>(0)
 
         fun onStart(userConstraints: MediaRequest) {
+            conferenceRepository.startLocalMedia(userConstraints)
             viewModelScope.launch(dispatchers.io) {
                 // Listen to remote candidates and send local ones from the start, once for every peer:
                 // a peer trickles its candidates right after its offer or answer, and Socket.IO drops

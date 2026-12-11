@@ -1,6 +1,6 @@
 package cat.xlagunas.conference.data
 
-import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.VIDEO_TRACK_ID
+import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.STREAM_ID
 import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.MediaRequest
@@ -33,8 +33,17 @@ class ConferenceRepositoryImp
         private val media =
             ConferenceMedia(
                 openLocalVideo = { mediaSourceDataSource.openCameraVideo() },
+                openLocalAudio = { mediaSourceDataSource.openMicrophoneAudio() },
                 newRemoteSink = ::ProxyVideoSink,
             )
+
+        @Volatile
+        private var mediaRequest = MediaRequest(audio = true, video = true)
+
+        override fun startLocalMedia(request: MediaRequest) {
+            mediaRequest = request
+            media.localMedia(request)
+        }
 
         override fun joinRoom(roomId: String) {
             signaling.joinConference(roomId)
@@ -76,7 +85,9 @@ class ConferenceRepositoryImp
                 log.w("PeerConnection was not correctly instantiated, returned null on creation")
                 return false
             }
-            media.localVideo()?.let { peer.addTrack(it.track, listOf(VIDEO_TRACK_ID)) }
+            val localMedia = media.localMedia(mediaRequest)
+            localMedia.video?.let { peer.addTrack(it.track, listOf(STREAM_ID)) }
+            localMedia.audio?.let { peer.addTrack(it.track, listOf(STREAM_ID)) }
             setupRemoteTrack(user, peer)
             return true
         }
