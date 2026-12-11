@@ -1,9 +1,17 @@
 package cat.xlagunas.conference.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import cat.xlagunas.conference.ComponentActivityRegistrationRule
@@ -68,5 +76,23 @@ class JoinCallScreenTest {
 
         assertThat(cancelCalls).isEqualTo(1)
         assertThat(joinCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun givenScreenOverACall_whenTapEmptyArea_thenTouchDoesNotReachTheContentUnderneath() {
+        var underneathTaps = 0
+        composeRule.setContent {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Red).clickable { underneathTaps++ })
+                content()
+            }
+        }
+
+        // The top-left corner is inside the screen but outside every button.
+        composeRule.onNodeWithTag("join_call_screen").performTouchInput { click(Offset(2f, 2f)) }
+
+        assertThat(underneathTaps).isEqualTo(0)
+        assertThat(joinCalls).isEqualTo(0)
+        assertThat(cancelCalls).isEqualTo(0)
     }
 }
