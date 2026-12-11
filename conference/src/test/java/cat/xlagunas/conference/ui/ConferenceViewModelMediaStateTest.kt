@@ -31,28 +31,6 @@ class ConferenceViewModelMediaStateTest {
     }
 
     @Test
-    fun givenNoRequest_thenRequestedMediaIsNone() =
-        runTest(rule.testDispatcher) {
-            viewModel.requestedMedia.test {
-                assertThat(awaitItem()).isEqualTo(MediaRequestState.None)
-            }
-        }
-
-    @Test
-    fun givenRequestMedia_thenRequested_andAfterHandled_thenNone() =
-        runTest(rule.testDispatcher) {
-            val request = MediaRequest(audio = true, video = false)
-
-            viewModel.requestedMedia.test {
-                assertThat(awaitItem()).isEqualTo(MediaRequestState.None)
-                viewModel.requestMedia(request)
-                assertThat(awaitItem()).isEqualTo(MediaRequestState.Requested(request))
-                viewModel.onMediaRequestHandled()
-                assertThat(awaitItem()).isEqualTo(MediaRequestState.None)
-            }
-        }
-
-    @Test
     fun givenNoStart_thenLocalVideoIsIdle() =
         runTest(rule.testDispatcher) {
             viewModel.localVideo.test {

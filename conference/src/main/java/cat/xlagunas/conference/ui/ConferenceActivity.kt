@@ -49,7 +49,7 @@ class ConferenceActivity : AppCompatActivity() {
 
     private var pendingRequest: MediaRequest? = null
 
-    /** The user picked the media: only then do the attendees and the local video show. Never goes back to false. */
+    /** The call media was requested: only then do the attendees and the local video show. Never goes back to false. */
     private val mediaRequested = MutableStateFlow(false)
     private var requestedPermissions: Array<String> = emptyArray()
     private var permissionsRequestInFlight = false
@@ -102,20 +102,12 @@ class ConferenceActivity : AppCompatActivity() {
 
         conference =
             ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
-        // Once: a recreation restores the sheet if it is open, and must not ask again after the pick.
-        showOnFirstCreation(supportFragmentManager, savedInstanceState, MEDIA_SELECTOR_TAG, ::MediaSelectorFragment)
         initLocalRenderer()
+        // Once: a recreation restores the pending request from the saved state instead.
+        if (savedInstanceState == null) checkPermissions(CALL_MEDIA)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { conference.remoteParticipants.collect(::showParticipants) }
-                launch {
-                    conference.requestedMedia.collect { state ->
-                        if (state is MediaRequestState.Requested) {
-                            checkPermissions(state.request)
-                            conference.onMediaRequestHandled()
-                        }
-                    }
-                }
                 launch {
                     mediaRequested.first { it }
                     conference.conferenceAttendees.collect { attendees ->
@@ -319,7 +311,7 @@ class ConferenceActivity : AppCompatActivity() {
             permissionsOutcome(
                 requested = requestedPermissions,
                 result = result,
-                // Null when no media was picked yet; the picked media survives recreations in the
+                // Null when no media was requested yet; the requested media survives recreations in the
                 // saved state, so a result that arrives after one still starts the conference.
                 hasPendingRequest = pendingRequest != null,
                 shouldShowRationale = ::shouldShowRequestPermissionRationale,
@@ -350,6 +342,5 @@ class ConferenceActivity : AppCompatActivity() {
         const val KEY_PENDING_REQUEST_AUDIO = "pending_request_audio"
         const val KEY_PENDING_REQUEST_VIDEO = "pending_request_video"
         const val KEY_PERMISSIONS_SCREEN = "permissions_screen"
-        const val MEDIA_SELECTOR_TAG = "MediaSelector"
     }
 }

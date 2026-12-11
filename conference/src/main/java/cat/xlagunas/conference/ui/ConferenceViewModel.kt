@@ -105,18 +105,6 @@ class ConferenceViewModel
         private val _localVideo = MutableStateFlow<LocalVideoState>(LocalVideoState.Idle)
         val localVideo: StateFlow<LocalVideoState> = _localVideo.asStateFlow()
 
-        private val _requestedMedia = MutableStateFlow<MediaRequestState>(MediaRequestState.None)
-        val requestedMedia: StateFlow<MediaRequestState> = _requestedMedia.asStateFlow()
-
-        fun requestMedia(request: MediaRequest) {
-            _requestedMedia.value = MediaRequestState.Requested(request)
-        }
-
-        /** The screen handled the requested media: returning to it must not handle it again. */
-        fun onMediaRequestHandled() {
-            _requestedMedia.value = MediaRequestState.None
-        }
-
         fun getEGLContext(): EglBase.Context {
             return eglContext
         }
