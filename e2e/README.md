@@ -15,9 +15,10 @@ App id: `cat.xlagunas.viv.e2e.dev`.
 # 1. Start the fake backend on 127.0.0.1:8484 (the app reaches it at http://10.0.2.2:8484)
 ./gradlew :e2e-backend:run                 # keep it running in its own terminal
 
-# 2. Build and install the app (needs a booted emulator)
-./gradlew :app:assembleE2eDebug
-adb install -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk
+# 2. Build and install the app with its conference split (needs a booted emulator)
+./gradlew :app:assembleE2eDebug :conference:assembleE2eDebug
+adb install-multiple -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk \
+  conference/build/outputs/apk/e2e/debug/conference-e2e-debug.apk
 
 # 3. Run the flows
 maestro test e2e/
@@ -73,3 +74,12 @@ login lands on the contacts home (`search`). Its top bar avatar (`action_profile
 `add_contact_button` opens the Add contact sheet (`add_contact_sheet`, search field
 `add_contact_search`, `add_friend_button`, `request_sent_label`). The list is `contacts_list`, with
 `contacts_empty`, `requests_section` and `requests_badge` for pending requests.
+
+The call screen lives in the `conference` dynamic feature, so it is installed as a split next to
+the app APK (`adb install-multiple`, above); without it, starting a call fails. Calling a contact
+(`call_friend_button`) opens the call screen (`call_screen`) with no confirmation dialog. The
+permissions explanation page (`permissions_allow_button`) is skipped when camera and microphone are
+already granted, which `launchApp` does, so flows tap it only conditionally. No signaling server
+runs in E2E (the `e2e` variant of `conference` points its socket at `e2e-backend`), so a call stays
+ringing (`call_ringing`) and flows cannot reach "in call"; they cover creation (`PUT /call/`),
+ringing and hang up (`call_hang_up_button`, back to the contacts home).
