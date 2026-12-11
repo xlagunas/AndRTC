@@ -74,8 +74,10 @@ class ConferenceActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        parseTargetOrFinish(this::injectComponent)
+        val hasTarget = parseTargetOrFinish(this::injectComponent)
         super.onCreate(savedInstanceState)
+        // Finishing: nothing was injected, so there is no call to set up.
+        if (!hasTarget) return
         permissionsRequestInFlight =
             savedInstanceState?.getBoolean(KEY_PERMISSIONS_REQUEST_IN_FLIGHT) ?: false
         // The request was handled before a recreation: a permissions result may still be on its way.
@@ -251,8 +253,11 @@ class ConferenceActivity : AppCompatActivity() {
         }
     }
 
-    /** An incoming call's deep link carries the room; an outgoing call carries the contact in extras. */
-    private fun parseTargetOrFinish(block: (CallTarget) -> Unit) {
+    /**
+     * An incoming call's deep link carries the room; an outgoing call carries the contact in extras.
+     * Returns false, after finishing the activity, when the intent has neither.
+     */
+    private fun parseTargetOrFinish(block: (CallTarget) -> Unit): Boolean {
         val target =
             callTargetFrom(
                 roomId = intent.data?.getQueryParameter("roomId"),
@@ -263,10 +268,11 @@ class ConferenceActivity : AppCompatActivity() {
 
         if (target != null) {
             block(target)
-        } else {
-            log.w("Neither a room nor a contact to call in the intent, closing activity")
-            finish()
+            return true
         }
+        log.w("Neither a room nor a contact to call in the intent, closing activity")
+        finish()
+        return false
     }
 
     private fun showAttendees(attendees: Int) {
