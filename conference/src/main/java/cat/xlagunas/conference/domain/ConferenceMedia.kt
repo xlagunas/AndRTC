@@ -47,6 +47,15 @@ class ConferenceMedia<V : LocalVideo, A : LocalAudio, S : RemoteVideoSink>(
             audio = if (request.audio) localAudio() else null,
         )
 
+    /**
+     * Runs [block] with the local media opened so far, without opening anything; both are null once
+     * released. It runs under the same lock as [release], so the media it gets is never disposed meanwhile.
+     */
+    @Synchronized
+    fun withOpenedLocalMedia(block: (LocalMedia<V, A>) -> Unit) {
+        block(LocalMedia(video = localVideo, audio = localAudio))
+    }
+
     /** Returns the sink for [peerId]'s remote video, creating it the first time. */
     @Synchronized
     fun remoteSink(peerId: String): S = remoteSinks.getOrPut(peerId) { newRemoteSink() }

@@ -118,6 +118,38 @@ class ConferenceMediaTest {
         assertThat(media.localAudio()).isNull()
     }
 
+    @Test
+    fun givenNothingOpened_whenTheOpenedMediaIsUsed_thenNothingIsOpenedAndBothAreNull() {
+        var seen: LocalMedia<FakeLocalVideo, FakeLocalAudio>? = null
+
+        media.withOpenedLocalMedia { seen = it }
+
+        assertThat(seen).isEqualTo(LocalMedia<FakeLocalVideo, FakeLocalAudio>(video = null, audio = null))
+        assertThat(openedVideos).isEmpty()
+        assertThat(openedAudios).isEmpty()
+    }
+
+    @Test
+    fun givenOpenedMedia_whenTheOpenedMediaIsUsed_thenTheSharedInstancesAreGiven() {
+        val opened = media.localMedia(MediaRequest(audio = true, video = true))
+        var seen: LocalMedia<FakeLocalVideo, FakeLocalAudio>? = null
+
+        media.withOpenedLocalMedia { seen = it }
+
+        assertThat(seen).isEqualTo(opened)
+    }
+
+    @Test
+    fun givenReleasedMedia_whenTheOpenedMediaIsUsed_thenBothAreNull() {
+        media.localMedia(MediaRequest(audio = true, video = true))
+        media.release()
+        var seen: LocalMedia<FakeLocalVideo, FakeLocalAudio>? = null
+
+        media.withOpenedLocalMedia { seen = it }
+
+        assertThat(seen).isEqualTo(LocalMedia<FakeLocalVideo, FakeLocalAudio>(video = null, audio = null))
+    }
+
     private class FakeLocalAudio : LocalAudio {
         var disposals = 0
 
