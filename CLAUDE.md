@@ -12,8 +12,8 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the multiplatform-settings `Settings` key-value store (provided in `app` over the `"preferences"` SharedPreferences file). Defines the `ENDPOINT` build config per flavor. |
 | `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login, Register and You (profile) are Compose screens built on `designsystem`; their Roborazzi baselines live in `user/src/test/screenshots/`. |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). The contacts home (`ContactsScreen`) and the Add contact sheet (`AddContactSheet`) are Compose screens built on `designsystem`, hosted by `ContactFragment`, with `ContactViewModel` (home) and `AddContactViewModel` (sheet); their Roborazzi baselines live in `contact/src/test/screenshots/`. |
-| `call` | Call creation/confirmation. Has its own `CallComponent` subcomponent. |
-| `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, hosted by `ConferenceActivity`; only its permission logic and that screen's Roborazzi baselines (`conference/src/test/screenshots/`) are tested. |
+| `call` | Call creation API (`CallRepository`, `PUT /call/`) and incoming-call push (`CallMessageProcessor`); no UI. |
+| `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. The call screen (`CallScreen`) is Compose on `designsystem`, always dark, hosted by `ConferenceActivity`; its Roborazzi baselines (`conference/src/test/screenshots/`) cover ringing, in call, controls hidden, mic+camera off, failed and three-party. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, also hosted by `ConferenceActivity`; only its permission logic and that screen's baselines are tested. |
 | `designsystem` | Viv Compose design system (`cat.xlagunas.designsystem`): theme, brand and platform pieces. Roborazzi screenshot baselines for the design system live in `designsystem/src/test/screenshots/`. |
 | `push` | Firebase push token registration. |
 | `signaling` | Socket.IO signaling client used by the conference. |
@@ -53,7 +53,7 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :designsystem:recordRoborazziDevelopmentDebug  # re-record the designsystem screenshot baselines (plain tests verify them)
 ./gradlew :user:recordRoborazziDevelopmentDebug  # re-record the user screen (Login, Register, You) screenshot baselines (plain tests verify them)
 ./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
-./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
+./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the call and permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
 ```
 
@@ -98,9 +98,9 @@ Requirements and caveats:
 **Dependency injection (Dagger 2, KSP).** There is one `@Singleton` `ApplicationComponent`
 in `app` (`cat.xlagunas.viv.dagger`). Feature modules expose Dagger `@Module`s (`UserModule`,
 `ContactModule`, `PushModule`, …) that are installed in that component, so `app` depends on
-them with `api` (required by the `conference` dynamic feature). Some features use their
-own component: `CallComponent` is a subcomponent, and `ConferenceComponent` takes
-`ApplicationComponent` as a dependency.
+them with `api` (required by the `conference` dynamic feature). `CallRepository` is provided by
+`ApplicationComponent` through `CallDataModule`, and `ConferenceComponent` takes
+`ApplicationComponent` as a dependency (so it gets `CallRepository` from there).
 
 **ViewModels.** ViewModels extend `ViewModel` and launch work in
 `viewModelScope` (e.g. `ContactViewModel`, `CallViewModel`). ViewModels get constructor-injected with `@Inject`, and are
