@@ -99,6 +99,15 @@ class ConferenceActivity : AppCompatActivity() {
         if (savedInstanceState == null && !decision.needsConfirmation) checkPermissions(CALL_MEDIA)
     }
 
+    /**
+     * Single top: a second call while this one runs (a double tap on the call button, another link)
+     * is delivered here and dropped, so it never starts a second call.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        log.w("Ignoring a new conference intent while a call is on screen")
+    }
+
     /** "Join call?" answered Join: from here on, as an in-app entry. */
     private fun onJoinConfirmed() {
         if (!joinConfirmationPending.compareAndSet(expect = true, update = false)) return

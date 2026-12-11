@@ -34,6 +34,8 @@ class AndroidNavigator
             val intent =
                 Intent()
                     .setClassName(activity, ConferenceEntry.IN_APP_ENTRY_CLASS)
+                    // With the activity's singleTop, a second tap while the call opens reuses it.
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_ID, contactId)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_NAME, contactName)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME, contactUsername)

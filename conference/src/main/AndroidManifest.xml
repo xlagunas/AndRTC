@@ -31,7 +31,8 @@
         <activity
                 android:name="cat.xlagunas.conference.ui.ConferenceActivity"
                 android:exported="true"
-                android:label="@string/title_activity_main">
+                android:label="@string/title_activity_main"
+                android:launchMode="singleTop">
             <!-- Exported for the room link only: an external entry asks "Join call?" first and its
                  contact extras are ignored. In-app entries go through InAppConferenceEntry below. -->
             <tools:validation testUrl="http://viv.xlagunas.dev/conference?roomId=123" />
