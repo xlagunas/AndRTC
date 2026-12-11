@@ -40,6 +40,11 @@ class FakeConferenceRepository(
     var loggedOut = false
         private set
 
+    /** How many times the room was left (peers closed and local media released). */
+    val logouts: Int
+        get() = _logouts.get()
+    private val _logouts = AtomicInteger()
+
     /** Every microphone toggle, in order. */
     val microphoneEnabled: List<Boolean>
         get() = _microphoneEnabled
@@ -108,6 +113,7 @@ class FakeConferenceRepository(
 
     override fun logoutRoom() {
         loggedOut = true
+        _logouts.incrementAndGet()
     }
 
     override fun createPeerConnection(

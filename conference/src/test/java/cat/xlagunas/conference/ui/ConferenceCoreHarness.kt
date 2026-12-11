@@ -48,6 +48,8 @@ class ConferenceCoreHarness(
             target = target,
             callRepository = callRepository,
             dispatchers = rule.dispatchers,
+            mediaControls = repository,
+            clock = clock,
         )
 
     fun close() {

@@ -9,6 +9,7 @@ import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.EndReason
+import cat.xlagunas.conference.domain.LocalMediaControls
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
@@ -37,7 +38,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private val log = Logger.withTag("ConferenceViewModel")
 
@@ -51,6 +57,8 @@ class ConferenceViewModel
         private val target: CallTarget,
         private val callRepository: CallRepository,
         private val dispatchers: CoroutineDispatchers,
+        private val mediaControls: LocalMediaControls,
+        private val clock: Clock,
     ) : ViewModel() {
         private val _state =
             MutableStateFlow(
@@ -67,7 +75,23 @@ class ConferenceViewModel
         private var started = false
 
         /** Creates the outgoing call and joins its room; kept to stop it when the user hangs up. */
+        @Volatile
         private var callCreation: Job? = null
+
+        /** Set once by the first transition to [CallPhase.Ended], which is terminal. */
+        private val ended = AtomicBoolean(false)
+
+        /** Every remote peer id seen in this call: only a call that ever had a single peer closes when it leaves. */
+        private val seenPeers = ConcurrentHashMap.newKeySet<String>()
+
+        private val _elapsed = MutableStateFlow(Duration.ZERO)
+
+        /** How long the call has been [CallPhase.InCall]: zero before, frozen once it ends. */
+        val elapsed: StateFlow<Duration> = _elapsed.asStateFlow()
+
+        /** Updates [elapsed] every second while in call. */
+        @Volatile
+        private var elapsedTicker: Job? = null
 
         private val _remoteParticipants = MutableStateFlow<List<RemoteParticipant>>(emptyList())
 
@@ -136,11 +160,97 @@ class ConferenceViewModel
                     throw e
                 } catch (e: Exception) {
                     log.e("Could not create the call with ${contact.id}", e)
-                    _state.update { it.copy(phase = CallPhase.Ended(EndReason.Failed)) }
+                    endCall(EndReason.Failed)
                     return
                 }
-            _state.update { it.copy(phase = CallPhase.Ringing) }
-            conferenceRepository.joinRoom(call.id)
+            var ringing = false
+            _state.update { current ->
+                ringing = current.phase == CallPhase.Creating && !ended.get()
+                if (ringing) current.copy(phase = CallPhase.Ringing) else current
+            }
+            // Hung up while the call was being created: the room must not be joined.
+            if (ringing) conferenceRepository.joinRoom(call.id)
+        }
+
+        /** Mutes or unmutes the local microphone; local only, the peers keep the track. */
+        fun toggleMicrophone() {
+            val enabled = updateUnlessEnded { it.copy(micOn = !it.micOn) }?.micOn ?: return
+            mediaControls.setMicrophoneEnabled(enabled)
+        }
+
+        /** Turns the local camera off or on; local only, the peers keep the track. */
+        fun toggleCamera() {
+            val enabled = updateUnlessEnded { it.copy(cameraOn = !it.cameraOn) }?.cameraOn ?: return
+            mediaControls.setCameraEnabled(enabled)
+        }
+
+        /** Switches between the front and back cameras. */
+        fun flipCamera() {
+            if (ended.get()) return
+            mediaControls.switchCamera()
+        }
+
+        /** Shows or hides the call controls. */
+        fun toggleControls() {
+            _state.update { it.copy(controlsVisible = !it.controlsVisible) }
+        }
+
+        /** Stops creating the call, leaves the room and ends the call; hanging up again does nothing. */
+        fun hangUp() {
+            endCall(EndReason.HungUp)
+        }
+
+        /** Applies [transform] unless the call ended; returns the new state, or null when it ended. */
+        private inline fun updateUnlessEnded(transform: (CallUiState) -> CallUiState): CallUiState? {
+            while (true) {
+                val current = _state.value
+                if (ended.get()) return null
+                val next = transform(current)
+                if (_state.compareAndSet(current, next)) return next
+            }
+        }
+
+        /**
+         * The single way into [CallPhase.Ended]: the first call wins. It stops the call creation and the
+         * elapsed time, and leaves the room (closes the peers and releases the local media) before the
+         * screen sees the end.
+         */
+        private fun endCall(reason: EndReason) {
+            if (!ended.compareAndSet(false, true)) return
+            log.d("Ending the call: $reason")
+            callCreation?.cancel()
+            elapsedTicker?.cancel()
+            conferenceRepository.logoutRoom()
+            _state.update { it.copy(phase = CallPhase.Ended(reason)) }
+        }
+
+        /** The first remote peer starts the call. */
+        private fun onPeerJoined(peerId: String) {
+            seenPeers += peerId
+            val now = clock.now()
+            var started = false
+            _state.update { current ->
+                started = (current.phase == CallPhase.Ringing || current.phase == CallPhase.Creating) && !ended.get()
+                if (started) current.copy(phase = CallPhase.InCall(now)) else current
+            }
+            if (started) startElapsedTicker(now)
+        }
+
+        private fun startElapsedTicker(startedAt: Instant) {
+            elapsedTicker =
+                viewModelScope.launch(dispatchers.default) {
+                    while (true) {
+                        _elapsed.value = clock.now() - startedAt
+                        delay(1.seconds)
+                    }
+                }
+            // The call may have ended while the ticker was starting.
+            if (ended.get()) elapsedTicker?.cancel()
+        }
+
+        /** A 1:1 call ends when its only peer leaves; a multi-party call stays open even when empty. */
+        private fun onPeerRemoved(remaining: List<RemoteParticipant>) {
+            if (remaining.isEmpty() && seenPeers.size == 1) endCall(EndReason.PeerLeft)
         }
 
         private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaRequest) {
@@ -209,6 +319,7 @@ class ConferenceViewModel
             _remoteParticipants.update { participants ->
                 participants.filterNot { it.sessionId == session.getId() } + participant
             }
+            onPeerJoined(session.getId())
         }
 
         /**
@@ -237,13 +348,15 @@ class ConferenceViewModel
         private fun removePeer(session: Session) {
             disconnectionTimeouts.remove(session.getId())?.cancel()
             var removed = false
+            var remaining = emptyList<RemoteParticipant>()
             _remoteParticipants.update { participants ->
-                val remaining = participants.filterNot { it.sessionId == session.getId() }
+                remaining = participants.filterNot { it.sessionId == session.getId() }
                 removed = remaining.size != participants.size
                 remaining
             }
             if (removed) {
                 conferenceRepository.removePeer(session)
+                onPeerRemoved(remaining)
             }
         }
 

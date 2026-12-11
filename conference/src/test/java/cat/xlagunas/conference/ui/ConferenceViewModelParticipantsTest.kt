@@ -73,6 +73,8 @@ class ConferenceViewModelParticipantsTest {
                 assertThat(awaitItem()).containsExactly("joiner", "caller")
             }
             awaitAttendees(2)
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
@@ -97,6 +99,8 @@ class ConferenceViewModelParticipantsTest {
                 assertThat(awaitItem()).isEqualTo(0)
             }
             assertThat(viewModel.remoteParticipants.value).isEmpty()
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
@@ -129,6 +133,8 @@ class ConferenceViewModelParticipantsTest {
             }
             assertThat(repository.removedPeers).containsExactly("caller")
             awaitAttendees(2)
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
@@ -174,6 +180,8 @@ class ConferenceViewModelParticipantsTest {
 
             assertThat(viewModel.remoteParticipants.value.map { it.sessionId }).containsExactly("joiner")
             assertThat(repository.removedPeers).isEmpty()
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
