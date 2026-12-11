@@ -5,18 +5,10 @@ import cat.xlagunas.core.di.ViewModelKey
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.IntoMap
-import io.ktor.client.HttpClient
 
+/** The call confirmation screen; the repository comes from [CallDataModule] in the parent graph. */
 @Module
 class CallModule {
-    @Provides
-    fun provideCallRepository(callRepository: CallRepositoryImpl): CallRepository {
-        return callRepository
-    }
-
-    @Provides
-    fun provideCallApi(client: HttpClient): CallApi = CallApi(client)
-
     @Provides
     @IntoMap
     @ViewModelKey(CallViewModel::class)

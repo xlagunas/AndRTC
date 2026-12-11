@@ -21,7 +21,9 @@ import cat.xlagunas.conference.R
 import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
+import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
+import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.viv.dagger.VivApplication
 import co.touchlab.kermit.Logger
@@ -72,7 +74,7 @@ class ConferenceActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        parseRoomFromUriOrFinish(intent.data, this::injectComponent)
+        parseTargetOrFinish(this::injectComponent)
         super.onCreate(savedInstanceState)
         permissionsRequestInFlight =
             savedInstanceState?.getBoolean(KEY_PERMISSIONS_REQUEST_IN_FLIGHT) ?: false
@@ -164,11 +166,11 @@ class ConferenceActivity : AppCompatActivity() {
             null
         }
 
-    private fun injectComponent(roomId: String) {
+    private fun injectComponent(target: CallTarget) {
         component =
             DaggerConferenceComponent.builder()
                 .parent(VivApplication.appComponent(this@ConferenceActivity))
-                .roomId(roomId)
+                .target(target)
                 .activity(this@ConferenceActivity)
                 .build().apply {
                     inject(this@ConferenceActivity)
@@ -257,16 +259,20 @@ class ConferenceActivity : AppCompatActivity() {
         }
     }
 
-    private fun parseRoomFromUriOrFinish(
-        data: Uri?,
-        block: (String) -> Unit,
-    ) {
-        val roomId = data?.getQueryParameter("roomId")
+    /** An incoming call's deep link carries the room; an outgoing call carries the contact in extras. */
+    private fun parseTargetOrFinish(block: (CallTarget) -> Unit) {
+        val target =
+            callTargetFrom(
+                roomId = intent.data?.getQueryParameter("roomId"),
+                contactId = intent.getLongExtra(ConferenceEntry.EXTRA_CONTACT_ID, -1).takeIf { it >= 0 },
+                contactName = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_NAME),
+                contactUsername = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME),
+            )
 
-        if (roomId != null) {
-            block(roomId)
+        if (target != null) {
+            block(target)
         } else {
-            log.w("Room can't be parsed from uri, closing activity")
+            log.w("Neither a room nor a contact to call in the intent, closing activity")
             finish()
         }
     }

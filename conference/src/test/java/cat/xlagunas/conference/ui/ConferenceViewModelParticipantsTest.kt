@@ -7,6 +7,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
+import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.data.UserSession
@@ -14,32 +15,34 @@ import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.http.FakeBackend
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
-import org.webrtc.EglBase
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConferenceViewModelParticipantsTest {
     @get:Rule
     val rule = CoreTestRule()
 
-    private val signaling = FakeSignaling()
-    private val repository = FakeConferenceRepository(signaling.newSession.flow())
-    private val viewModel =
-        ConferenceViewModel(
-            conferenceRepository = repository,
-            renderers = repository,
-            eglContext = EglBase.Context { 0L },
-            signaling = signaling,
-            roomId = "room",
-            dispatchers = rule.dispatchers,
-        )
+    @get:Rule
+    val backend = FakeBackend()
+
+    private val harness = ConferenceCoreHarness(backend, rule)
+    private val signaling = harness.signaling
+    private val repository = harness.repository
+    private val viewModel = harness.viewModel(CallTarget.Incoming("room"))
+
+    @After
+    fun tearDown() {
+        harness.close()
+    }
 
     private val joiner = UserSession("joiner")
     private val caller = UserSession("caller")

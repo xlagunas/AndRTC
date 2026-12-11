@@ -2,8 +2,13 @@ package cat.xlagunas.conference.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cat.xlagunas.call.CallRepository
 import cat.xlagunas.conference.data.ConferenceRenderers
+import cat.xlagunas.conference.domain.CallContact
+import cat.xlagunas.conference.domain.CallPhase
+import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.EndReason
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
@@ -12,6 +17,7 @@ import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Session
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -42,9 +48,27 @@ class ConferenceViewModel
         private val renderers: ConferenceRenderers,
         private val eglContext: EglBase.Context,
         private val signaling: cat.xlagunas.signaling.Signaling,
-        private val roomId: String,
+        private val target: CallTarget,
+        private val callRepository: CallRepository,
         private val dispatchers: CoroutineDispatchers,
     ) : ViewModel() {
+        private val _state =
+            MutableStateFlow(
+                when (target) {
+                    is CallTarget.Outgoing -> CallUiState(phase = CallPhase.Creating, contact = target.contact)
+                    is CallTarget.Incoming -> CallUiState(phase = CallPhase.Ringing, contact = null)
+                },
+            )
+
+        /** The call screen: the call's phase, who is called and the local controls. */
+        val state: StateFlow<CallUiState> = _state.asStateFlow()
+
+        /** Set by the first [onStart]: the permissions result or a recreation must not start the call twice. */
+        private var started = false
+
+        /** Creates the outgoing call and joins its room; kept to stop it when the user hangs up. */
+        private var callCreation: Job? = null
+
         private val _remoteParticipants = MutableStateFlow<List<RemoteParticipant>>(emptyList())
 
         /** The remote peers with a peer connection, in the order they joined. */
@@ -78,6 +102,8 @@ class ConferenceViewModel
         private val iceCandidateChannel = Channel<Pair<Session, IceCandidate>>(0)
 
         fun onStart(userConstraints: MediaRequest) {
+            if (started) return
+            started = true
             conferenceRepository.startLocalMedia(userConstraints)
             viewModelScope.launch(dispatchers.io) {
                 // Listen to remote candidates and send local ones from the start, once for every peer:
@@ -92,10 +118,29 @@ class ConferenceViewModel
 
                 handleIncomingUsers(userConstraints)
 
-                conferenceRepository.joinRoom(roomId)
+                if (target is CallTarget.Incoming) conferenceRepository.joinRoom(target.roomId)
+            }
+            if (target is CallTarget.Outgoing) {
+                callCreation = viewModelScope.launch(dispatchers.io) { createCallAndJoin(target.contact) }
             }
 
             _localVideo.value = LocalVideoState.Ready(renderers.getLocalRenderer())
+        }
+
+        /** Creates the call with [contact] on the backend, then joins its room; any failure ends the call. */
+        private suspend fun createCallAndJoin(contact: CallContact) {
+            val call =
+                try {
+                    callRepository.createCall(listOf(contact.id))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log.e("Could not create the call with ${contact.id}", e)
+                    _state.update { it.copy(phase = CallPhase.Ended(EndReason.Failed)) }
+                    return
+                }
+            _state.update { it.copy(phase = CallPhase.Ringing) }
+            conferenceRepository.joinRoom(call.id)
         }
 
         private fun CoroutineScope.handleIncomingUsers(userConstraints: MediaRequest) {

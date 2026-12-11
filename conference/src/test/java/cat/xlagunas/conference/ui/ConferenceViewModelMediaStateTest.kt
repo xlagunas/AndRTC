@@ -4,28 +4,31 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.http.FakeBackend
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
-import org.webrtc.EglBase
 
 class ConferenceViewModelMediaStateTest {
     @get:Rule
     val rule = CoreTestRule()
 
-    private val signaling = FakeSignaling()
-    private val repository = FakeConferenceRepository(signaling.newSession.flow())
-    private val viewModel =
-        ConferenceViewModel(
-            conferenceRepository = repository,
-            renderers = repository,
-            eglContext = EglBase.Context { 0L },
-            signaling = signaling,
-            roomId = "room",
-            dispatchers = rule.dispatchers,
-        )
+    @get:Rule
+    val backend = FakeBackend()
+
+    private val harness = ConferenceCoreHarness(backend, rule)
+    private val signaling = harness.signaling
+    private val repository = harness.repository
+    private val viewModel = harness.viewModel(CallTarget.Incoming("room"))
+
+    @After
+    fun tearDown() {
+        harness.close()
+    }
 
     @Test
     fun givenNoRequest_thenRequestedMediaIsNone() =
