@@ -2,6 +2,7 @@ package cat.xlagunas.conference.domain
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isNull
@@ -10,9 +11,11 @@ import org.junit.Test
 
 class ConferenceMediaTest {
     private val openedVideos = mutableListOf<FakeLocalVideo>()
+    private val openedAudios = mutableListOf<FakeLocalAudio>()
     private val media =
         ConferenceMedia(
             openLocalVideo = { FakeLocalVideo().also { openedVideos += it } },
+            openLocalAudio = { FakeLocalAudio().also { openedAudios += it } },
             newRemoteSink = ::FakeRemoteSink,
         )
 
@@ -30,7 +33,12 @@ class ConferenceMediaTest {
     @Test
     fun givenNoCamera_whenPeersAskForTheLocalVideo_thenItIsNullAndNotOpenedAgain() {
         var attempts = 0
-        val withoutCamera = ConferenceMedia<FakeLocalVideo, FakeRemoteSink>({ null.also { attempts++ } }, ::FakeRemoteSink)
+        val withoutCamera =
+            ConferenceMedia<FakeLocalVideo, FakeLocalAudio, FakeRemoteSink>(
+                openLocalVideo = { null.also { attempts++ } },
+                openLocalAudio = ::FakeLocalAudio,
+                newRemoteSink = ::FakeRemoteSink,
+            )
 
         assertThat(withoutCamera.localVideo()).isNull()
         assertThat(withoutCamera.localVideo()).isNull()
@@ -81,6 +89,73 @@ class ConferenceMediaTest {
 
         assertThat(first.detachments).isEqualTo(1)
         assertThat(second.detachments).isEqualTo(1)
+    }
+
+    @Test
+    fun givenAudioRequested_whenPeersAskForTheLocalMedia_thenTheMicrophoneIsOpenedOnceAndSentToEveryPeer() {
+        val forFirstPeer = media.localMedia(MediaRequest(audio = true, video = true))
+        val forSecondPeer = media.localMedia(MediaRequest(audio = true, video = true))
+
+        assertThat(openedAudios).containsExactly(forFirstPeer.audio)
+        assertThat(forSecondPeer.audio).isSameInstanceAs(forFirstPeer.audio)
+        assertThat(forSecondPeer.video).isSameInstanceAs(forFirstPeer.video)
+    }
+
+    @Test
+    fun givenAudioNotRequested_whenAPeerAsksForTheLocalMedia_thenNoMicrophoneIsOpened() {
+        assertThat(media.localMedia(MediaRequest(audio = false, video = true)).audio).isNull()
+        assertThat(openedAudios).isEmpty()
+    }
+
+    @Test
+    fun givenTheConferenceEnds_whenReleased_thenTheLocalAudioIsDisposedOnceAndNotReopened() {
+        val audio = media.localAudio()
+
+        media.release()
+        media.release()
+
+        assertThat(audio?.disposals).isEqualTo(1)
+        assertThat(media.localAudio()).isNull()
+    }
+
+    @Test
+    fun givenNothingOpened_whenTheOpenedMediaIsUsed_thenNothingIsOpenedAndBothAreNull() {
+        var seen: LocalMedia<FakeLocalVideo, FakeLocalAudio>? = null
+
+        media.withOpenedLocalMedia { seen = it }
+
+        assertThat(seen).isEqualTo(LocalMedia<FakeLocalVideo, FakeLocalAudio>(video = null, audio = null))
+        assertThat(openedVideos).isEmpty()
+        assertThat(openedAudios).isEmpty()
+    }
+
+    @Test
+    fun givenOpenedMedia_whenTheOpenedMediaIsUsed_thenTheSharedInstancesAreGiven() {
+        val opened = media.localMedia(MediaRequest(audio = true, video = true))
+        var seen: LocalMedia<FakeLocalVideo, FakeLocalAudio>? = null
+
+        media.withOpenedLocalMedia { seen = it }
+
+        assertThat(seen).isEqualTo(opened)
+    }
+
+    @Test
+    fun givenReleasedMedia_whenTheOpenedMediaIsUsed_thenBothAreNull() {
+        media.localMedia(MediaRequest(audio = true, video = true))
+        media.release()
+        var seen: LocalMedia<FakeLocalVideo, FakeLocalAudio>? = null
+
+        media.withOpenedLocalMedia { seen = it }
+
+        assertThat(seen).isEqualTo(LocalMedia<FakeLocalVideo, FakeLocalAudio>(video = null, audio = null))
+    }
+
+    private class FakeLocalAudio : LocalAudio {
+        var disposals = 0
+
+        override fun dispose() {
+            disposals++
+        }
     }
 
     private class FakeLocalVideo : LocalVideo {

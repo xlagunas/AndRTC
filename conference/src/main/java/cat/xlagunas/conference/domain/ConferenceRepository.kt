@@ -8,6 +8,12 @@ import kotlinx.coroutines.flow.Flow
 interface ConferenceRepository {
     fun joinRoom(roomId: String)
 
+    /**
+     * Remembers [request] as the media every peer connection sends, and opens it now, so the own
+     * camera shows before any peer joins.
+     */
+    fun startLocalMedia(request: MediaRequest)
+
     suspend fun registerUser()
 
     fun onNewUser(): Flow<Session>
@@ -16,7 +22,7 @@ interface ConferenceRepository {
     fun logoutRoom()
 
     /**
-     * Creates [user]'s peer connection, sending the shared local video to it.
+     * Creates [user]'s peer connection, sending it the shared local media started with [startLocalMedia].
      * [onStatusChanged] is called on the WebRTC signaling thread. Returns false when the peer
      * connection could not be created.
      */

@@ -7,6 +7,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
+import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.data.UserSession
@@ -14,32 +15,34 @@ import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.http.FakeBackend
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
-import org.webrtc.EglBase
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConferenceViewModelParticipantsTest {
     @get:Rule
     val rule = CoreTestRule()
 
-    private val signaling = FakeSignaling()
-    private val repository = FakeConferenceRepository(signaling.newSession.flow())
-    private val viewModel =
-        ConferenceViewModel(
-            conferenceRepository = repository,
-            renderers = repository,
-            eglContext = EglBase.Context { 0L },
-            signaling = signaling,
-            roomId = "room",
-            dispatchers = rule.dispatchers,
-        )
+    @get:Rule
+    val backend = FakeBackend()
+
+    private val harness = ConferenceCoreHarness(backend, rule)
+    private val signaling = harness.signaling
+    private val repository = harness.repository
+    private val viewModel = harness.viewModel(CallTarget.Incoming("room"))
+
+    @After
+    fun tearDown() {
+        harness.close()
+    }
 
     private val joiner = UserSession("joiner")
     private val caller = UserSession("caller")
@@ -70,6 +73,8 @@ class ConferenceViewModelParticipantsTest {
                 assertThat(awaitItem()).containsExactly("joiner", "caller")
             }
             awaitAttendees(2)
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
@@ -94,6 +99,8 @@ class ConferenceViewModelParticipantsTest {
                 assertThat(awaitItem()).isEqualTo(0)
             }
             assertThat(viewModel.remoteParticipants.value).isEmpty()
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
@@ -126,6 +133,8 @@ class ConferenceViewModelParticipantsTest {
             }
             assertThat(repository.removedPeers).containsExactly("caller")
             awaitAttendees(2)
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
@@ -171,19 +180,24 @@ class ConferenceViewModelParticipantsTest {
 
             assertThat(viewModel.remoteParticipants.value.map { it.sessionId }).containsExactly("joiner")
             assertThat(repository.removedPeers).isEmpty()
+            // The call is still on: hang up to stop its elapsed-time ticker, or runTest never idles.
+            viewModel.hangUp()
         }
 
     @Test
     fun givenAParticipantThatLeft_whenItJoinsAgain_thenItGetsANewParticipant() {
         viewModel.onStart(MediaRequest(audio = false, video = false))
+        // Multi-party, so the call stays open when one peer leaves (a 1:1 call would end).
+        signaling.newSession.receive(third)
         signaling.newSession.receive(joiner)
-        val firstSink = viewModel.remoteParticipants.value.single().videoSink
+        val firstSink = viewModel.remoteParticipants.value.single { it.sessionId == "joiner" }.videoSink
 
         repository.reportStatus(joiner, PeerStatus.FAILED)
         signaling.newSession.receive(joiner)
 
-        val rejoined = viewModel.remoteParticipants.value.single()
-        assertThat(rejoined.sessionId).isEqualTo("joiner")
+        val rejoined = viewModel.remoteParticipants.value.single { it.sessionId == "joiner" }
         assertThat(rejoined.videoSink).isNotSameInstanceAs(firstSink)
+        assertThat(viewModel.remoteParticipants.value.map { it.sessionId }).containsExactly("third", "joiner")
+        viewModel.hangUp()
     }
 }

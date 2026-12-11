@@ -1,12 +1,11 @@
 package cat.xlagunas.core.navigation
 
 interface Navigator {
-    fun requestCall(
-        userId: Long,
+    fun startCall(
+        contactId: Long,
         contactName: String,
+        contactUsername: String,
     )
-
-    fun startCall(roomId: String)
 
     fun navigateToContacts()
 

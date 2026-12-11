@@ -7,6 +7,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
 import cat.xlagunas.conference.domain.ConferenceMedia
+import cat.xlagunas.conference.domain.LocalAudio
 import cat.xlagunas.conference.domain.LocalVideo
 import org.junit.Test
 import org.webrtc.VideoFrame
@@ -16,6 +17,7 @@ class ConferenceMediaRenderingTest {
     private val media =
         ConferenceMedia(
             openLocalVideo = { FakeLocalVideo() },
+            openLocalAudio = { FakeLocalAudio() },
             newRemoteSink = ::ProxyVideoSink,
         )
 
@@ -53,6 +55,10 @@ class ConferenceMediaRenderingTest {
     private fun videoFrame() = VideoFrame(FakeBuffer(), 0, 0L)
 
     private class FakeLocalVideo : LocalVideo {
+        override fun dispose() = Unit
+    }
+
+    private class FakeLocalAudio : LocalAudio {
         override fun dispose() = Unit
     }
 

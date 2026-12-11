@@ -3,6 +3,7 @@ package cat.xlagunas.conference.ui
 import cat.xlagunas.conference.data.ConferenceRenderers
 import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.domain.ConferenceRepository
+import cat.xlagunas.conference.domain.LocalMediaControls
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.signaling.domain.IceCandidate
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Stands in for the WebRTC edge, which needs native code and cannot run on the JVM. Answers are
@@ -23,14 +25,40 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class FakeConferenceRepository(
     private val newSessions: Flow<Session>,
-) : ConferenceRepository, ConferenceRenderers {
+) : ConferenceRepository, ConferenceRenderers, LocalMediaControls {
     val joinedRooms = CopyOnWriteArrayList<String>()
+
+    /** The media starts and room joins, in the order they happened. */
+    val events = CopyOnWriteArrayList<String>()
+    val startedMedia: List<MediaRequest>
+        get() = _startedMedia
+    private val _startedMedia = CopyOnWriteArrayList<MediaRequest>()
     val addedIceCandidates = CopyOnWriteArrayList<Pair<String, String>>()
     val appliedRemoteAnswers = CopyOnWriteArrayList<String>()
     val removedPeers = CopyOnWriteArrayList<String>()
     val remoteSinks = ConcurrentHashMap<String, ProxyVideoSink>()
     var loggedOut = false
         private set
+
+    /** How many times the room was left (peers closed and local media released). */
+    val logouts: Int
+        get() = _logouts.get()
+    private val _logouts = AtomicInteger()
+
+    /** Every microphone toggle, in order. */
+    val microphoneEnabled: List<Boolean>
+        get() = _microphoneEnabled
+    private val _microphoneEnabled = CopyOnWriteArrayList<Boolean>()
+
+    /** Every camera toggle, in order. */
+    val cameraEnabled: List<Boolean>
+        get() = _cameraEnabled
+    private val _cameraEnabled = CopyOnWriteArrayList<Boolean>()
+
+    /** How many times the camera was flipped. */
+    val cameraSwitches: Int
+        get() = _cameraSwitches.get()
+    private val _cameraSwitches = AtomicInteger()
 
     private val pendingAnswers = ConcurrentHashMap<String, CompletableDeferred<Sdp>>()
     private val localCandidateCallbacks = ConcurrentHashMap<String, (Pair<Session, IceCandidate>) -> Unit>()
@@ -59,6 +87,24 @@ class FakeConferenceRepository(
 
     override fun joinRoom(roomId: String) {
         joinedRooms += roomId
+        events += "joinRoom:$roomId"
+    }
+
+    override fun startLocalMedia(request: MediaRequest) {
+        _startedMedia += request
+        events += "startLocalMedia:audio=${request.audio},video=${request.video}"
+    }
+
+    override fun setMicrophoneEnabled(enabled: Boolean) {
+        _microphoneEnabled += enabled
+    }
+
+    override fun setCameraEnabled(enabled: Boolean) {
+        _cameraEnabled += enabled
+    }
+
+    override fun switchCamera() {
+        _cameraSwitches.incrementAndGet()
     }
 
     override suspend fun registerUser() = Unit
@@ -67,6 +113,7 @@ class FakeConferenceRepository(
 
     override fun logoutRoom() {
         loggedOut = true
+        _logouts.incrementAndGet()
     }
 
     override fun createPeerConnection(

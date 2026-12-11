@@ -1,45 +1,33 @@
 package cat.xlagunas.conference.ui
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
-import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.lifecycle.Lifecycle
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import cat.xlagunas.conference.R
-import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
+import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
+import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.viv.dagger.VivApplication
 import co.touchlab.kermit.Logger
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import org.webrtc.RendererCommon
-import org.webrtc.SurfaceViewRenderer
 import javax.inject.Inject
 
 private val log = Logger.withTag("ConferenceActivity")
 
 class ConferenceActivity : AppCompatActivity() {
     private lateinit var component: ConferenceComponent
-    private lateinit var container: ConstraintLayout
-    private lateinit var localSurfaceViewRenderer: SurfaceViewRenderer
-    private val remoteRenderers = LinkedHashMap<String, RemoteRenderer>()
 
     @Inject
     internal lateinit var viewModelFactory: ConferenceViewModelFactory
@@ -47,8 +35,6 @@ class ConferenceActivity : AppCompatActivity() {
 
     private var pendingRequest: MediaRequest? = null
 
-    /** The user picked the media: only then do the attendees and the local video show. Never goes back to false. */
-    private val mediaRequested = MutableStateFlow(false)
     private var requestedPermissions: Array<String> = emptyArray()
     private var permissionsRequestInFlight = false
 
@@ -56,10 +42,11 @@ class ConferenceActivity : AppCompatActivity() {
     private val screenMode = MutableStateFlow<PermissionsScreenMode?>(null)
 
     /**
-     * The attendees count last shown. Not saved: the Snackbar does not survive a recreation, so a new
-     * activity shows a non-zero count again.
+     * True while an external link waits for "Join call?": until then no media starts and no room is
+     * joined. Saved across recreations.
      */
-    private var shownAttendees = 0
+    private val joinConfirmationPending = MutableStateFlow(false)
+
     private val permissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions(), ::onPermissionsResult)
     private val settingsLauncher =
@@ -72,76 +59,59 @@ class ConferenceActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        parseRoomFromUriOrFinish(intent.data, this::injectComponent)
+        val decision = entryDecisionOrFinish()
+        decision?.target?.let(::injectComponent)
         super.onCreate(savedInstanceState)
+        // Finishing: nothing was injected, so there is no call to set up.
+        if (decision == null) return
         permissionsRequestInFlight =
             savedInstanceState?.getBoolean(KEY_PERMISSIONS_REQUEST_IN_FLIGHT) ?: false
         // The request was handled before a recreation: a permissions result may still be on its way.
         savedInstanceState?.restorePendingRequest()?.let { request ->
             pendingRequest = request
             requestedPermissions = requiredPermissions(request)
-            mediaRequested.value = true
         }
         // The permissions screen survives a recreation in the mode it had, without asking again.
         screenMode.value = permissionsScreenModeFromSaved(savedInstanceState?.getString(KEY_PERMISSIONS_SCREEN))
-        setContentView(R.layout.activity_conference)
-        // On top of the call layout; while the mode is null nothing is composed, so touches reach the call.
-        addContentView(
+        joinConfirmationPending.value =
+            savedInstanceState?.getBoolean(KEY_JOIN_CONFIRMATION_PENDING) ?: decision.needsConfirmation
+        conference =
+            ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
+        setContentView(
             ComposeView(this).apply {
                 setContent {
-                    VivTheme {
-                        val mode by screenMode.collectAsStateWithLifecycle()
-                        mode?.let { PermissionsScreen(it, ::onAllowAccess, ::finish) }
+                    Box {
+                        CallScreen(conference, ::finish)
+                        // On top of the call in the system theme; while the mode is null nothing is
+                        // composed, so touches reach the call.
+                        VivTheme {
+                            val mode by screenMode.collectAsStateWithLifecycle()
+                            mode?.let { PermissionsScreen(it, ::onAllowAccess, ::finish) }
+                        }
+                        val confirmationPending by joinConfirmationPending.collectAsStateWithLifecycle()
+                        if (confirmationPending) JoinCallScreen(onJoin = ::onJoinConfirmed, onCancel = ::finish)
                     }
                 }
             },
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
-
-        conference =
-            ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
-        // Once: a recreation restores the sheet if it is open, and must not ask again after the pick.
-        showOnFirstCreation(supportFragmentManager, savedInstanceState, MEDIA_SELECTOR_TAG, ::MediaSelectorFragment)
-        initLocalRenderer()
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { conference.remoteParticipants.collect(::showParticipants) }
-                launch {
-                    conference.requestedMedia.collect { state ->
-                        if (state is MediaRequestState.Requested) {
-                            checkPermissions(state.request)
-                            conference.onMediaRequestHandled()
-                        }
-                    }
-                }
-                launch {
-                    mediaRequested.first { it }
-                    conference.conferenceAttendees.collect { attendees ->
-                        // Show nothing before the first join, nor an unchanged count on return.
-                        if (attendees != shownAttendees) {
-                            shownAttendees = attendees
-                            showAttendees(attendees)
-                        }
-                    }
-                }
-                launch {
-                    mediaRequested.first { it }
-                    conference.localVideo.collect { localVideo ->
-                        if (localVideo is LocalVideoState.Ready) localVideo.sink.setTarget(localSurfaceViewRenderer)
-                    }
-                }
-            }
-        }
+        // Once: a recreation restores the pending request from the saved state instead. An external link
+        // waits for the user to join.
+        if (savedInstanceState == null && !decision.needsConfirmation) checkPermissions(CALL_MEDIA)
     }
 
-    override fun onDestroy() {
-        remoteRenderers.values.forEach { it.release() }
-        remoteRenderers.clear()
-        if (::localSurfaceViewRenderer.isInitialized) {
-            (conference.localVideo.value as? LocalVideoState.Ready)?.sink?.setTarget(null)
-            localSurfaceViewRenderer.release()
-        }
-        super.onDestroy()
+    /**
+     * Single top: a second call while this one runs (a double tap on the call button, another link)
+     * is delivered here and dropped, so it never starts a second call.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        log.w("Ignoring a new conference intent while a call is on screen")
+    }
+
+    /** "Join call?" answered Join: from here on, as an in-app entry. */
+    private fun onJoinConfirmed() {
+        if (!joinConfirmationPending.compareAndSet(expect = true, update = false)) return
+        checkPermissions(CALL_MEDIA)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -152,6 +122,7 @@ class ConferenceActivity : AppCompatActivity() {
             outState.putBoolean(KEY_PENDING_REQUEST_VIDEO, request.video)
         }
         screenMode.value?.let { outState.putString(KEY_PERMISSIONS_SCREEN, it.savedValue) }
+        outState.putBoolean(KEY_JOIN_CONFIRMATION_PENDING, joinConfirmationPending.value)
     }
 
     private fun Bundle.restorePendingRequest(): MediaRequest? =
@@ -164,131 +135,54 @@ class ConferenceActivity : AppCompatActivity() {
             null
         }
 
-    private fun injectComponent(roomId: String) {
+    private fun injectComponent(target: CallTarget) {
         component =
             DaggerConferenceComponent.builder()
                 .parent(VivApplication.appComponent(this@ConferenceActivity))
-                .roomId(roomId)
+                .target(target)
                 .activity(this@ConferenceActivity)
                 .build().apply {
                     inject(this@ConferenceActivity)
                 }
     }
 
-    private fun initLocalRenderer() {
-        container = findViewById(R.id.conference_container)
-        localSurfaceViewRenderer =
-            findViewById<SurfaceViewRenderer>(R.id.local_renderer).apply {
-                init(conference.getEGLContext(), null)
-                setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                // Drawn above the remote videos when it is a picture-in-picture.
-                setZOrderMediaOverlay(true)
-                setEnableHardwareScaler(true)
-            }
-        applyLayout(emptyList())
-    }
-
-    /** Adds a renderer for each new participant, releases the ones that left and lays them all out. */
-    private fun showParticipants(participants: List<RemoteParticipant>) {
-        val sessionIds = participants.map { it.sessionId }.toSet()
-        remoteRenderers.keys.filterNot { it in sessionIds }.forEach { sessionId ->
-            remoteRenderers.remove(sessionId)?.let { removed ->
-                removed.release()
-                container.removeView(removed.view)
-            }
-        }
-        participants.filterNot { it.sessionId in remoteRenderers }.forEach { participant ->
-            val view =
-                SurfaceViewRenderer(this).apply {
-                    id = View.generateViewId()
-                    init(conference.getEGLContext(), null)
-                    setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                    setEnableHardwareScaler(true)
-                }
-            // Below the local renderer, which stays the last child.
-            container.addView(view, 0)
-            participant.videoSink.setTarget(view)
-            remoteRenderers[participant.sessionId] = RemoteRenderer(view, participant.videoSink)
-        }
-        applyLayout(participants.map { remoteRenderers.getValue(it.sessionId).view })
-    }
-
-    private fun applyLayout(remoteViews: List<View>) {
-        val layout = conferenceLayout(remoteViews.size)
-        remoteViews.zip(layout.remotes).forEach { (view, cell) -> place(view, cell) }
-        val localCell = layout.local
-        if (localCell == null) {
-            localSurfaceViewRenderer.visibility = View.GONE
-        } else {
-            localSurfaceViewRenderer.visibility = View.VISIBLE
-            place(localSurfaceViewRenderer, localCell)
-        }
-    }
-
-    private fun place(
-        view: View,
-        cell: Cell,
-    ) {
-        view.layoutParams =
-            ConstraintLayout.LayoutParams(0, 0).apply {
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-                matchConstraintDefaultWidth = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
-                matchConstraintDefaultHeight = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
-                matchConstraintPercentWidth = cell.width
-                matchConstraintPercentHeight = cell.height
-                // The bias places the view within the space it leaves free in the parent.
-                horizontalBias = bias(cell.left, cell.width)
-                verticalBias = bias(cell.top, cell.height)
-            }
-    }
-
-    private fun bias(
-        offset: Float,
-        size: Float,
-    ): Float = if (size >= 1f) 0f else offset / (1f - size)
-
-    private class RemoteRenderer(val view: SurfaceViewRenderer, private val sink: ProxyVideoSink) {
-        fun release() {
-            sink.setTarget(null)
-            view.release()
-        }
-    }
-
-    private fun parseRoomFromUriOrFinish(
-        data: Uri?,
-        block: (String) -> Unit,
-    ) {
-        val roomId = data?.getQueryParameter("roomId")
-
-        if (roomId != null) {
-            block(roomId)
-        } else {
-            log.w("Room can't be parsed from uri, closing activity")
+    /**
+     * What this intent opens (see [conferenceEntryDecision]): the contact extras count only through the
+     * in-app entry, an external room link asks first. Returns null, after finishing the activity, when
+     * there is nothing to open.
+     */
+    private fun entryDecisionOrFinish(): ConferenceEntryDecision? {
+        val kind = conferenceEntryKind(intent.component?.className)
+        val decision =
+            conferenceEntryDecision(
+                kind = kind,
+                roomId = intent.data?.getQueryParameter("roomId"),
+                contactId = intent.getLongExtra(ConferenceEntry.EXTRA_CONTACT_ID, -1).takeIf { it >= 0 },
+                contactName = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_NAME),
+                contactUsername = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME),
+            )
+        if (decision == null) {
+            log.w("Nothing to open for this $kind intent, closing activity")
             finish()
         }
-    }
-
-    private fun showAttendees(attendees: Int) {
-        Snackbar.make(
-            findViewById<FrameLayout>(android.R.id.content),
-            "Joined room with other $attendees attendants",
-            Snackbar.LENGTH_INDEFINITE,
-        ).show()
+        return decision
     }
 
     private fun checkPermissions(mediaRequest: MediaRequest) {
         pendingRequest = mediaRequest
         requestedPermissions = requiredPermissions(mediaRequest)
-        mediaRequested.value = true
+        val allGranted =
+            requestedPermissions.all {
+                ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+            }
 
-        if (requestedPermissions.isEmpty()) {
+        // Already granted: straight to the call. Otherwise explain first; the system request starts
+        // from the screen's primary button.
+        val mode = initialPermissionsScreenMode(allGranted)
+        if (mode == null) {
             conference.onStart(mediaRequest)
         } else if (!permissionsRequestInFlight) {
-            // Explain first; the system request starts from the screen's primary button.
-            screenMode.value = PermissionsScreenMode.Explain
+            screenMode.value = mode
         }
     }
 
@@ -313,7 +207,7 @@ class ConferenceActivity : AppCompatActivity() {
             permissionsOutcome(
                 requested = requestedPermissions,
                 result = result,
-                // Null when no media was picked yet; the picked media survives recreations in the
+                // Null when no media was requested yet; the requested media survives recreations in the
                 // saved state, so a result that arrives after one still starts the conference.
                 hasPendingRequest = pendingRequest != null,
                 shouldShowRationale = ::shouldShowRequestPermissionRationale,
@@ -344,6 +238,6 @@ class ConferenceActivity : AppCompatActivity() {
         const val KEY_PENDING_REQUEST_AUDIO = "pending_request_audio"
         const val KEY_PENDING_REQUEST_VIDEO = "pending_request_video"
         const val KEY_PERMISSIONS_SCREEN = "permissions_screen"
-        const val MEDIA_SELECTOR_TAG = "MediaSelector"
+        const val KEY_JOIN_CONFIRMATION_PENDING = "join_confirmation_pending"
     }
 }

@@ -31,18 +31,18 @@ class ContactCallCoreTest {
     }
 
     @Test
-    fun givenFriends_whenCreateCall_thenRequestsCallToFirstFriend() {
+    fun givenFriends_whenCreateCall_thenStartsCallToFirstFriend() {
         harness.contactViewModel().createCall(listOf(jordi, marta))
 
-        assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.RequestCall(10, "jordi"))
+        assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.StartCall(10, "Jordi", "jordi"))
         assertThat(backend.requests).isEmpty()
     }
 
     @Test
-    fun givenOneFriend_whenCreateCall_thenRequestsCallToIt() {
+    fun givenOneFriend_whenCreateCall_thenStartsCallToIt() {
         harness.contactViewModel().createCall(listOf(marta))
 
-        assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.RequestCall(11, "marta"))
+        assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.StartCall(11, "Marta", "marta"))
         assertThat(backend.requests).isEmpty()
     }
 

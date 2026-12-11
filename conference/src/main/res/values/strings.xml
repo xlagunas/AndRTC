@@ -5,4 +5,17 @@
     <string name="conference_permissions_allow">Allow access</string>
     <string name="conference_permissions_open_settings">Open settings</string>
     <string name="conference_permissions_not_now">Not now</string>
+    <string name="call_calling">Calling…</string>
+    <string name="call_connecting">Connecting…</string>
+    <string name="call_failed">Couldn\'t start the call</string>
+    <string name="call_mic">Microphone</string>
+    <string name="call_camera">Camera</string>
+    <string name="call_flip_camera">Flip camera</string>
+    <string name="call_hang_up">Hang up</string>
+    <string name="call_on">On</string>
+    <string name="call_off">Off</string>
+    <string name="join_call_title">Join call?</string>
+    <string name="join_call_body">You opened a link to a Viv call. Your camera and microphone turn on when you join.</string>
+    <string name="join_call_join">Join</string>
+    <string name="join_call_cancel">Cancel</string>
 </resources>

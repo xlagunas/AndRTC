@@ -25,5 +25,11 @@ class ProxyVideoSink : VideoSink, RemoteVideoSink {
         this.target = target
     }
 
+    /** Stops rendering to [expected] unless another target replaced it already. */
+    @Synchronized
+    fun clearTarget(expected: VideoSink) {
+        if (target === expected) target = null
+    }
+
     override fun detach() = setTarget(null)
 }

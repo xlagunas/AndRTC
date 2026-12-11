@@ -165,8 +165,8 @@ jobs:
         # google-services plugin happy for any variant it configures.
         run: cp .github/ci/google-services.placeholder.json app/google-services.json
 
-      - name: Build the e2e APK and the fake backend
-        run: ./gradlew :app:assembleE2eDebug :e2e-backend:installDist
+      - name: Build the e2e APKs (app and conference split) and the fake backend
+        run: ./gradlew :app:assembleE2eDebug :conference:assembleE2eDebug :e2e-backend:installDist
 
       - name: Start the fake backend
         run: |
@@ -220,7 +220,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            adb install -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk
+            adb install-multiple -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk conference/build/outputs/apk/e2e/debug/conference-e2e-debug.apk
             maestro test e2e/ --format junit --output build/maestro/report.xml --test-output-dir build/maestro; status=$?; adb logcat -d > build/maestro/logcat.txt || true; exit $status
 
       - name: Upload the Maestro report

@@ -3,6 +3,9 @@ package cat.xlagunas.conference.ui
 import android.Manifest
 import cat.xlagunas.conference.domain.MediaRequest
 
+/** Every call starts with the camera and the microphone. */
+internal val CALL_MEDIA = MediaRequest(audio = true, video = true)
+
 /**
  * Runtime permissions needed for the media in [request]: CAMERA for video, then RECORD_AUDIO
  * for audio.

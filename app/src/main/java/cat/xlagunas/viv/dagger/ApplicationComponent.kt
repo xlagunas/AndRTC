@@ -5,8 +5,8 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModelProvider
 import app.cash.sqldelight.db.SqlDriver
-import cat.xlagunas.call.CallComponent
-import cat.xlagunas.call.CallModule
+import cat.xlagunas.call.CallDataModule
+import cat.xlagunas.call.CallRepository
 import cat.xlagunas.contact.data.FriendConverter
 import cat.xlagunas.contact.di.ContactModule
 import cat.xlagunas.contact.domain.TimeProvider
@@ -41,6 +41,7 @@ import javax.inject.Singleton
         VariantModule::class,
         ContactModule::class,
         PushMessageProcessorsModule::class,
+        CallDataModule::class,
     ],
 )
 @Singleton
@@ -79,6 +80,8 @@ interface ApplicationComponent {
 
     fun pushMessageRouter(): PushMessageRouter
 
+    fun callRepository(): CallRepository
+
     @Component.Builder
     interface Builder {
         @BindsInstance
@@ -88,8 +91,6 @@ interface ApplicationComponent {
 
         fun build(): ApplicationComponent
     }
-
-    fun callComponent(callModule: CallModule): CallComponent
 
     fun inject(pushMessageHandler: PushMessageHandler)
 }

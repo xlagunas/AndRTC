@@ -9,13 +9,11 @@ class RecordingNavigatorTest {
         val navigator = RecordingNavigator()
 
         navigator.navigateToProfile()
-        navigator.startCall("r1")
-        navigator.requestCall(5L, "Anna")
+        navigator.startCall(5L, "Anna", "anna")
 
         assertThat(navigator.calls.values).containsExactly(
             NavigationCall.ToProfile,
-            NavigationCall.StartCall("r1"),
-            NavigationCall.RequestCall(5L, "Anna"),
+            NavigationCall.StartCall(5L, "Anna", "anna"),
         )
     }
 }

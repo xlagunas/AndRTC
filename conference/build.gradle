@@ -111,7 +111,6 @@ dependencies {
     testImplementation libs.roborazzi.junit.rule
 
     implementation project(':core')
-    implementation libs.androidx.constraintlayout
 }
 
 // The Roborazzi Gradle plugin registers no per-variant tasks for a dynamic feature module, so this

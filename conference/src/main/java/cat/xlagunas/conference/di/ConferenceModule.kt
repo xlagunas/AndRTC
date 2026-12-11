@@ -26,6 +26,7 @@ import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 
 @Module
 class ConferenceModule {
@@ -173,6 +174,10 @@ class ConferenceModule {
                 .createIceServer(),
         )
     }
+
+    /** The wall clock the call screen measures the call time with. */
+    @Provides
+    fun provideClock(): Clock = Clock.System
 
     // TODO PROBABLY THIS NEEDS TO GO UP IN THE APP GRAPH
     @Provides

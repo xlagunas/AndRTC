@@ -31,15 +31,33 @@ appId: cat.xlagunas.viv.e2e.dev
     timeout: 10000
 - tapOn:
     id: call_friend_button
-- assertVisible: Do you want to call Jordi\?
-- tapOn: "Yes"
+# The call starts without a confirmation dialog and opens the call screen. launchApp grants every
+# permission, so the permissions explanation page is skipped; the conditional tap only covers a
+# device where camera or microphone are not granted yet.
+- runFlow:
+    when:
+      visible:
+        id: permissions_allow_button
+    commands:
+      - tapOn:
+          id: permissions_allow_button
+# No signaling server runs in E2E, so the call stays ringing and never reaches "in call".
 - extendedWaitUntil:
-    notVisible: Do you want to call Jordi\?
+    visible:
+      id: call_ringing
     timeout: 10000
-# The app then opens the conference screen, which is not asserted at this layer.
+- assertVisible: Jordi
 - runScript:
     file: ../scripts/assert_request.js
     env:
       BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
       METHOD: PUT
       PATH: /call/
+      BODY_CONTAINS: participants
+# Hanging up closes the call screen and returns to the contacts home.
+- tapOn:
+    id: call_hang_up_button
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000

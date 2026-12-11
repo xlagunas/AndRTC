@@ -21,3 +21,10 @@ internal fun PermissionsOutcome.nextScreenMode(current: PermissionsScreenMode?):
 /** The mode stored under [value], or null when [value] is absent or unknown. */
 internal fun permissionsScreenModeFromSaved(value: String?): PermissionsScreenMode? =
     PermissionsScreenMode.entries.firstOrNull { it.savedValue == value }
+
+/**
+ * The permissions screen mode when the call starts: none when [allGranted] (the call starts at
+ * once), otherwise the explanation before the system request.
+ */
+internal fun initialPermissionsScreenMode(allGranted: Boolean): PermissionsScreenMode? =
+    if (allGranted) null else PermissionsScreenMode.Explain
