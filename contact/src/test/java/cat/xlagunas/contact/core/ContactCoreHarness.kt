@@ -1,5 +1,8 @@
 package cat.xlagunas.contact.core
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.contact.data.ContactCacheImpl
 import cat.xlagunas.contact.data.ContactRepositoryImpl
@@ -27,6 +30,7 @@ import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The contact feature wired by hand with its production classes. Only HTTP ([FakeBackend]),
@@ -63,9 +67,22 @@ class ContactCoreHarness(
     private val cache = ContactCacheImpl(settings, time)
     private val repository = ContactRepositoryImpl(local, remote, cache, rule.dispatchers)
 
-    fun contactViewModel() = ContactViewModel(repository, dataStore, userDao, navigator, appMessages)
+    // ViewModels live in a store so that close() cancels their viewModelScope. Otherwise their
+    // sharing coroutines outlive the test and can touch Dispatchers.Main after CoreTestRule reset it.
+    private val viewModelStore = ViewModelStore()
+    private val viewModelCount = AtomicInteger(0)
 
-    fun addContactViewModel() = AddContactViewModel(repository)
+    fun contactViewModel() = viewModel { ContactViewModel(repository, dataStore, userDao, navigator, appMessages) }
+
+    fun addContactViewModel() = viewModel { AddContactViewModel(repository) }
+
+    private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {
+        val factory =
+            object : ViewModelProvider.Factory {
+                override fun <V : ViewModel> create(modelClass: Class<V>): V = modelClass.cast(create())!!
+            }
+        return ViewModelProvider(viewModelStore, factory)["viewModel-${viewModelCount.incrementAndGet()}", T::class.java]
+    }
 
     fun givenLoggedInUser(
         id: Long = 3,
@@ -117,6 +134,7 @@ class ContactCoreHarness(
     }
 
     fun close() {
+        viewModelStore.clear()
         ktorClient.close()
         driver.close()
     }
