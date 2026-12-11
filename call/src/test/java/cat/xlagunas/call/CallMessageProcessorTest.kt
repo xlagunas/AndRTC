@@ -12,6 +12,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.MessageType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,6 +112,18 @@ class CallMessageProcessorTest {
         val savedIntent = shadowOf(pendingIntent).savedIntent
         assertThat(savedIntent.action).isEqualTo(Intent.ACTION_VIEW)
         assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
+    }
+
+    @Test
+    fun givenCallMessage_whenProcessed_thenActionOpensTheInAppConferenceEntry() {
+        processor.processMessage(callMessage())
+
+        scope.advanceUntilIdle()
+
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().actions.single().actionIntent
+        val component = shadowOf(pendingIntent).savedIntent.component
+        assertThat(component?.packageName).isEqualTo(context.packageName)
+        assertThat(component?.className).isEqualTo(ConferenceEntry.IN_APP_ENTRY_CLASS)
     }
 
     private fun callMessage() = CallMessage(MessageType.CREATE_CALL, """{"content":{"callId":"room-1"}}""")

@@ -32,6 +32,8 @@
                 android:name="cat.xlagunas.conference.ui.ConferenceActivity"
                 android:exported="true"
                 android:label="@string/title_activity_main">
+            <!-- Exported for the room link only: an external entry asks "Join call?" first and its
+                 contact extras are ignored. In-app entries go through InAppConferenceEntry below. -->
             <tools:validation testUrl="http://viv.xlagunas.dev/conference?roomId=123" />
             <tools:validation testUrl="https://viv.xlagunas.dev/conference?roomId=123" />
 
@@ -48,6 +50,13 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
+        <!-- The in-app entry (contact call button, notification Accept action; ConferenceEntry in core).
+             Not exported, so no other app can start it: the activity trusts its contact extras and joins
+             without asking only when the intent's component is this alias. -->
+        <activity-alias
+                android:name="cat.xlagunas.conference.ui.InAppConferenceEntry"
+                android:exported="false"
+                android:targetActivity="cat.xlagunas.conference.ui.ConferenceActivity" />
     </application>
 
 </manifest>

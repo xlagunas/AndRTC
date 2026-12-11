@@ -41,6 +41,12 @@ class ConferenceActivity : AppCompatActivity() {
     /** The permissions screen on top of the call, or null when it is hidden. Saved across recreations. */
     private val screenMode = MutableStateFlow<PermissionsScreenMode?>(null)
 
+    /**
+     * True while an external link waits for "Join call?": until then no media starts and no room is
+     * joined. Saved across recreations.
+     */
+    private val joinConfirmationPending = MutableStateFlow(false)
+
     private val permissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions(), ::onPermissionsResult)
     private val settingsLauncher =
@@ -53,10 +59,11 @@ class ConferenceActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val hasTarget = parseTargetOrFinish(this::injectComponent)
+        val decision = entryDecisionOrFinish()
+        decision?.target?.let(::injectComponent)
         super.onCreate(savedInstanceState)
         // Finishing: nothing was injected, so there is no call to set up.
-        if (!hasTarget) return
+        if (decision == null) return
         permissionsRequestInFlight =
             savedInstanceState?.getBoolean(KEY_PERMISSIONS_REQUEST_IN_FLIGHT) ?: false
         // The request was handled before a recreation: a permissions result may still be on its way.
@@ -66,6 +73,8 @@ class ConferenceActivity : AppCompatActivity() {
         }
         // The permissions screen survives a recreation in the mode it had, without asking again.
         screenMode.value = permissionsScreenModeFromSaved(savedInstanceState?.getString(KEY_PERMISSIONS_SCREEN))
+        joinConfirmationPending.value =
+            savedInstanceState?.getBoolean(KEY_JOIN_CONFIRMATION_PENDING) ?: decision.needsConfirmation
         conference =
             ViewModelProvider(this, viewModelFactory).get(ConferenceViewModel::class.java)
         setContentView(
@@ -79,12 +88,21 @@ class ConferenceActivity : AppCompatActivity() {
                             val mode by screenMode.collectAsStateWithLifecycle()
                             mode?.let { PermissionsScreen(it, ::onAllowAccess, ::finish) }
                         }
+                        val confirmationPending by joinConfirmationPending.collectAsStateWithLifecycle()
+                        if (confirmationPending) JoinCallScreen(onJoin = ::onJoinConfirmed, onCancel = ::finish)
                     }
                 }
             },
         )
-        // Once: a recreation restores the pending request from the saved state instead.
-        if (savedInstanceState == null) checkPermissions(CALL_MEDIA)
+        // Once: a recreation restores the pending request from the saved state instead. An external link
+        // waits for the user to join.
+        if (savedInstanceState == null && !decision.needsConfirmation) checkPermissions(CALL_MEDIA)
+    }
+
+    /** "Join call?" answered Join: from here on, as an in-app entry. */
+    private fun onJoinConfirmed() {
+        if (!joinConfirmationPending.compareAndSet(expect = true, update = false)) return
+        checkPermissions(CALL_MEDIA)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -95,6 +113,7 @@ class ConferenceActivity : AppCompatActivity() {
             outState.putBoolean(KEY_PENDING_REQUEST_VIDEO, request.video)
         }
         screenMode.value?.let { outState.putString(KEY_PERMISSIONS_SCREEN, it.savedValue) }
+        outState.putBoolean(KEY_JOIN_CONFIRMATION_PENDING, joinConfirmationPending.value)
     }
 
     private fun Bundle.restorePendingRequest(): MediaRequest? =
@@ -119,25 +138,25 @@ class ConferenceActivity : AppCompatActivity() {
     }
 
     /**
-     * An incoming call's deep link carries the room; an outgoing call carries the contact in extras.
-     * Returns false, after finishing the activity, when the intent has neither.
+     * What this intent opens (see [conferenceEntryDecision]): the contact extras count only through the
+     * in-app entry, an external room link asks first. Returns null, after finishing the activity, when
+     * there is nothing to open.
      */
-    private fun parseTargetOrFinish(block: (CallTarget) -> Unit): Boolean {
-        val target =
-            callTargetFrom(
+    private fun entryDecisionOrFinish(): ConferenceEntryDecision? {
+        val kind = conferenceEntryKind(intent.component?.className)
+        val decision =
+            conferenceEntryDecision(
+                kind = kind,
                 roomId = intent.data?.getQueryParameter("roomId"),
                 contactId = intent.getLongExtra(ConferenceEntry.EXTRA_CONTACT_ID, -1).takeIf { it >= 0 },
                 contactName = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_NAME),
                 contactUsername = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME),
             )
-
-        if (target != null) {
-            block(target)
-            return true
+        if (decision == null) {
+            log.w("Nothing to open for this $kind intent, closing activity")
+            finish()
         }
-        log.w("Neither a room nor a contact to call in the intent, closing activity")
-        finish()
-        return false
+        return decision
     }
 
     private fun checkPermissions(mediaRequest: MediaRequest) {
@@ -210,5 +229,6 @@ class ConferenceActivity : AppCompatActivity() {
         const val KEY_PENDING_REQUEST_AUDIO = "pending_request_audio"
         const val KEY_PENDING_REQUEST_VIDEO = "pending_request_video"
         const val KEY_PERMISSIONS_SCREEN = "permissions_screen"
+        const val KEY_JOIN_CONFIRMATION_PENDING = "join_confirmation_pending"
     }
 }

@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import cat.xlagunas.core.di.ApplicationScope
+import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.ChannelId
@@ -78,7 +79,11 @@ class CallMessageProcessor
                         .appendQueryParameter("roomId", callId)
                         .build(),
                 )
-            return intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // Through the non-exported in-app entry: Accept is the user's consent, so the call joins
+            // without the "Join call?" step that an external link gets.
+            return intent
+                .setClassName(context, ConferenceEntry.IN_APP_ENTRY_CLASS)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 
         private fun extractRoomId(jsonString: String): String {

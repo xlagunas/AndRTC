@@ -33,7 +33,7 @@ class AndroidNavigator
                 }
             val intent =
                 Intent()
-                    .setClassName(activity, ConferenceEntry.ACTIVITY_CLASS)
+                    .setClassName(activity, ConferenceEntry.IN_APP_ENTRY_CLASS)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_ID, contactId)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_NAME, contactName)
                     .putExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME, contactUsername)

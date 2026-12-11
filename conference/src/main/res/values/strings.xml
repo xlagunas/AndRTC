@@ -14,4 +14,8 @@
     <string name="call_hang_up">Hang up</string>
     <string name="call_on">On</string>
     <string name="call_off">Off</string>
+    <string name="join_call_title">Join call?</string>
+    <string name="join_call_body">You opened a link to a Viv call. Your camera and microphone turn on when you join.</string>
+    <string name="join_call_join">Join</string>
+    <string name="join_call_cancel">Cancel</string>
 </resources>
