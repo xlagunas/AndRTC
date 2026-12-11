@@ -17,7 +17,9 @@ import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.FakeResponse
+import cat.xlagunas.test.utils.http.ResponseGate
 import cat.xlagunas.test.utils.http.disconnect
+import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
@@ -52,15 +54,18 @@ class LoginCoreTest {
 
     @Test
     fun givenLoginCalledTwiceQuickly_whenLogin_thenOnlyOneAuthRequestIsSent() {
-        givenBackendAcceptsLogin()
+        // The first request is held so that the second login() call always finds the first one in flight.
+        val gate = ResponseGate()
+        givenBackendAcceptsLogin(authGate = gate)
 
         runTest {
             val viewModel = harness.loginViewModel()
             viewModel.loginState.test {
                 assertThat(awaitItem()).isEqualTo(LoginState.Idle)
                 viewModel.login("anna", "secret")
-                viewModel.login("anna", "secret")
                 assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+                viewModel.login("anna", "secret")
+                gate.release()
                 assertThat(awaitItem()).isEqualTo(SuccessLoginState)
                 harness.awaitHttpIdle()
                 assertThat(backend.requests.filter { it.method == "POST" && it.path == "/auth" }.size).isEqualTo(1)
@@ -405,8 +410,9 @@ class LoginCoreTest {
         assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToRegistration)
     }
 
-    private fun givenBackendAcceptsLogin() {
-        backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
+    private fun givenBackendAcceptsLogin(authGate: ResponseGate? = null) {
+        val authResponse = ok("user/auth_token.json")
+        backend.respondTo("POST", "/auth", authGate?.let { authResponse.heldBy(it) } ?: authResponse)
         backend.respondTo("GET", "/user/", ok("user/user_anna.json"))
         backend.respondTo("PUT", "/token/", ok())
     }
