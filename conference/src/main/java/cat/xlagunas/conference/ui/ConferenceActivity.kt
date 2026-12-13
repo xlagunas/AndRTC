@@ -17,6 +17,7 @@ import cat.xlagunas.conference.di.ConferenceComponent
 import cat.xlagunas.conference.di.DaggerConferenceComponent
 import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
+import cat.xlagunas.core.call.dismissIncomingCallNotification
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.viv.dagger.VivApplication
@@ -59,6 +60,7 @@ class ConferenceActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        dismissIncomingCallIfInApp(intent)
         val decision = entryDecisionOrFinish()
         decision?.target?.let(::injectComponent)
         super.onCreate(savedInstanceState)
@@ -105,7 +107,18 @@ class ConferenceActivity : AppCompatActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        dismissIncomingCallIfInApp(intent)
         log.w("Ignoring a new conference intent while a call is on screen")
+    }
+
+    /**
+     * Tapping a notification action does not dismiss the notification, so an in-app entry does. The
+     * exported room link never does: another app can start it.
+     */
+    private fun dismissIncomingCallIfInApp(intent: Intent) {
+        if (conferenceEntryKind(intent.component?.className) == ConferenceEntryKind.InApp) {
+            dismissIncomingCallNotification(this)
+        }
     }
 
     /** "Join call?" answered Join: from here on, as an in-app entry. */

@@ -1,11 +1,15 @@
 package cat.xlagunas.call
 
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.SqlDriver
@@ -16,6 +20,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import cat.xlagunas.core.call.RingingCall
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.core.persistence.db.FriendDao
@@ -91,7 +96,7 @@ class CallMessageProcessorTest {
     }
 
     @Test
-    fun givenCallMessage_whenProcessed_thenNotificationWithAcceptAction() {
+    fun givenCallMessage_whenProcessed_thenNotificationWithDeclineAndAnswerActions() {
         processor.processMessage(callMessage())
 
         scope.advanceUntilIdle()
@@ -99,7 +104,69 @@ class CallMessageProcessorTest {
         val notifications = shadowOf(notificationManager).allNotifications
         assertThat(notifications).hasSize(1)
         assertThat(notifications.single().actions.map { it.title.toString() })
-            .containsExactly(context.getString(R.string.notification_action_btn))
+            .containsExactly("Decline", "Answer")
+    }
+
+    @Test
+    fun givenCallMessage_whenProcessed_thenAnswerTitleIsRed() {
+        processor.processMessage(callMessage())
+
+        scope.advanceUntilIdle()
+
+        val title = shadowOf(notificationManager).allNotifications.single().answer().title as Spanned
+        val spans = title.getSpans(0, title.length, ForegroundColorSpan::class.java)
+        assertThat(spans.map { it.foregroundColor })
+            .containsExactly(context.getColor(cat.xlagunas.core.R.color.viv_rec))
+    }
+
+    @Test
+    fun givenCallMessage_whenProcessed_thenNotificationExpiresWithTheRinging() {
+        processor.processMessage(callMessage())
+
+        scope.advanceUntilIdle()
+
+        val notification = shadowOf(notificationManager).allNotifications.single()
+        assertThat(notification.timeoutAfter).isEqualTo(45_000L)
+        assertThat(notification.timeoutAfter).isEqualTo(RingingCall.TIMEOUT.inWholeMilliseconds)
+    }
+
+    @Test
+    fun givenShownNotification_whenDeclined_thenDismissedAndNothingStarted() {
+        processor.processMessage(callMessage())
+        scope.advanceUntilIdle()
+        val decline = shadowOf(notificationManager).allNotifications.single().actions[0].actionIntent
+
+        decline.send()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertThat(shadowOf(notificationManager).allNotifications).isEmpty()
+        assertThat(shadowOf(context as Application).nextStartedActivity).isNull()
+    }
+
+    @Test
+    fun givenCallMessage_whenProcessed_thenDeclineIsAnImmutableBroadcastToTheReceiver() {
+        processor.processMessage(callMessage())
+
+        scope.advanceUntilIdle()
+
+        val decline = shadowOf(shadowOf(notificationManager).allNotifications.single().actions[0].actionIntent)
+        assertThat(decline.isBroadcastIntent).isTrue()
+        assertThat(decline.requestCode).isEqualTo(1001)
+        assertThat(decline.flags and PendingIntent.FLAG_IMMUTABLE).isEqualTo(PendingIntent.FLAG_IMMUTABLE)
+        assertThat(decline.savedIntent.component?.className).isEqualTo(DeclineCallReceiver::class.java.name)
+    }
+
+    @Test
+    fun givenSecondCallPush_whenProcessed_thenAnswerOpensNewestRoom() {
+        processor.processMessage(callMessage())
+        scope.advanceUntilIdle()
+
+        processor.processMessage(CallMessage(MessageType.CREATE_CALL, """{"content":{"callId":"room-2"}}"""))
+        scope.advanceUntilIdle()
+
+        val answer = shadowOf(notificationManager).allNotifications.single().answer()
+        assertThat(shadowOf(answer.actionIntent).savedIntent.data.toString())
+            .isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-2")
     }
 
     @Test
@@ -108,7 +175,7 @@ class CallMessageProcessorTest {
 
         scope.advanceUntilIdle()
 
-        val pendingIntent = shadowOf(notificationManager).allNotifications.single().actions.single().actionIntent
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().answer().actionIntent
         assertThat(shadowOf(pendingIntent).flags and PendingIntent.FLAG_IMMUTABLE)
             .isEqualTo(PendingIntent.FLAG_IMMUTABLE)
         assertThat(shadowOf(pendingIntent).flags and PendingIntent.FLAG_ONE_SHOT)
@@ -121,7 +188,7 @@ class CallMessageProcessorTest {
 
         scope.advanceUntilIdle()
 
-        val pendingIntent = shadowOf(notificationManager).allNotifications.single().actions.single().actionIntent
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().answer().actionIntent
         val savedIntent = shadowOf(pendingIntent).savedIntent
         assertThat(savedIntent.action).isEqualTo(Intent.ACTION_VIEW)
         assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
@@ -135,7 +202,7 @@ class CallMessageProcessorTest {
 
         scope.advanceUntilIdle()
 
-        val pendingIntent = shadowOf(notificationManager).allNotifications.single().actions.single().actionIntent
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().answer().actionIntent
         val savedIntent = shadowOf(pendingIntent).savedIntent
         assertThat(savedIntent.action).isEqualTo(Intent.ACTION_VIEW)
         assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
@@ -147,7 +214,7 @@ class CallMessageProcessorTest {
 
         scope.advanceUntilIdle()
 
-        val pendingIntent = shadowOf(notificationManager).allNotifications.single().actions.single().actionIntent
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().answer().actionIntent
         val component = shadowOf(pendingIntent).savedIntent.component
         assertThat(component?.packageName).isEqualTo(context.packageName)
         assertThat(component?.className).isEqualTo(ConferenceEntry.IN_APP_ENTRY_CLASS)
@@ -237,9 +304,11 @@ class CallMessageProcessorTest {
     }
 
     private fun assertOpensRoom(notification: Notification) {
-        val savedIntent = shadowOf(notification.actions.single().actionIntent).savedIntent
+        val savedIntent = shadowOf(notification.answer().actionIntent).savedIntent
         assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
     }
+
+    private fun Notification.answer(): Notification.Action = actions.single { it.title.toString() == "Answer" }
 
     private fun Notification.title(): String? = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
 

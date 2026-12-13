@@ -5,6 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -74,7 +77,9 @@ class CallMessageProcessor
                     .setSmallIcon(R.drawable.ic_notification_viv)
                     .setColor(ContextCompat.getColor(context, R.color.viv_rec))
                     .setCategory(NotificationCompat.CATEGORY_CALL)
-                    .addAction(generateAcceptAction(callId))
+                    .setTimeoutAfter(RingingCall.TIMEOUT.inWholeMilliseconds)
+                    .addAction(generateDeclineAction())
+                    .addAction(generateAnswerAction(callId))
             if (caller == null) {
                 builder.setContentTitle(incomingCall)
             } else {
@@ -86,12 +91,38 @@ class CallMessageProcessor
             notificationManager.notify(RingingCall.NOTIFICATION_ID, builder.build())
         }
 
-        private fun generateAcceptAction(callId: String) =
+        private fun generateDeclineAction() =
+            NotificationCompat.Action(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                context.getString(R.string.notification_decline),
+                getDeclineIntent(),
+            )
+
+        private fun getDeclineIntent() =
+            PendingIntent.getBroadcast(
+                context,
+                1001,
+                Intent(context, DeclineCallReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        private fun generateAnswerAction(callId: String) =
             NotificationCompat.Action(
                 android.R.drawable.ic_menu_call,
-                context.getString(R.string.notification_action_btn),
+                answerTitle(),
                 getConferenceIntent(callId),
             )
+
+        /** "Answer" in the brand red. */
+        private fun answerTitle(): CharSequence =
+            SpannableString(context.getString(R.string.notification_answer)).apply {
+                setSpan(
+                    ForegroundColorSpan(ContextCompat.getColor(context, R.color.viv_rec)),
+                    0,
+                    length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
 
         private fun getConferenceIntent(callId: String) =
             PendingIntent.getActivity(
@@ -110,7 +141,7 @@ class CallMessageProcessor
                         .appendQueryParameter("roomId", callId)
                         .build(),
                 )
-            // Through the non-exported in-app entry: Accept is the user's consent, so the call joins
+            // Through the non-exported in-app entry: Answer is the user's consent, so the call joins
             // without the "Join call?" step that an external link gets.
             return intent
                 .setClassName(context, ConferenceEntry.IN_APP_ENTRY_CLASS)
