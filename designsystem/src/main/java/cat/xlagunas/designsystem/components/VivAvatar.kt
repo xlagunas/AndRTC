@@ -49,7 +49,7 @@ fun avatarColor(key: String): Color {
  * Up to two upper-cased initials: the first code point of each of the first two words of [name], or
  * the first code point of [fallbackKey] when [name] is blank. Empty when both are blank.
  */
-internal fun initials(
+fun initials(
     name: String,
     fallbackKey: String,
 ): String {

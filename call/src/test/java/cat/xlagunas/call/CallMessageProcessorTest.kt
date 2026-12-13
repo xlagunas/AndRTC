@@ -1,5 +1,6 @@
 package cat.xlagunas.call
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,19 +8,33 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.db.SqlDriver
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import cat.xlagunas.core.call.RingingCall
 import cat.xlagunas.core.navigation.ConferenceEntry
+import cat.xlagunas.core.persistence.db.FriendDao
+import cat.xlagunas.core.persistence.db.FriendEntity
+import cat.xlagunas.core.persistence.db.UserDao
+import cat.xlagunas.core.persistence.db.UserEntity
+import cat.xlagunas.core.persistence.db.androidSqlDriver
+import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.MessageType
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +47,12 @@ class CallMessageProcessorTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val notificationManager = context.getSystemService(NotificationManager::class.java)
     private val scope = TestScope(StandardTestDispatcher())
+
+    private val testDispatcher = StandardTestDispatcher(scope.testScheduler)
+    private val dispatchers = CoroutineDispatchers(testDispatcher, testDispatcher, testDispatcher)
+    private val driver: SqlDriver = androidSqlDriver(context, null)
+    private val database = createVivDatabase(driver)
+    private val friendDao = FriendDao(database, dispatchers)
 
     private lateinit var processor: CallMessageProcessor
 
@@ -46,7 +67,13 @@ class CallMessageProcessorTest {
                 NotificationManagerCompat.from(context),
                 CHANNEL_ID,
                 scope,
+                friendDao,
             )
+    }
+
+    @After
+    fun tearDown() {
+        driver.close()
     }
 
     @Test
@@ -125,6 +152,98 @@ class CallMessageProcessorTest {
         assertThat(component?.packageName).isEqualTo(context.packageName)
         assertThat(component?.className).isEqualTo(ConferenceEntry.IN_APP_ENTRY_CLASS)
     }
+
+    @Test
+    fun givenSenderIdOfFriend_whenProcessed_thenNotificationShowsCaller() {
+        givenFriend(id = 2, username = "bob", name = "Bob Builder")
+
+        val notification = process(senderId = "2")
+
+        assertThat(notification.title()).isEqualTo("Bob Builder")
+        assertThat(notification.text()).isEqualTo(context.getString(R.string.notification_incoming_call))
+        assertThat(notification.getLargeIcon()).isNotNull()
+        assertThat(notification.smallIcon.resId).isEqualTo(R.drawable.ic_notification_viv)
+        assertThat(notification.category).isEqualTo(Notification.CATEGORY_CALL)
+        assertThat(notification.color).isEqualTo(context.getColor(cat.xlagunas.core.R.color.viv_rec))
+        assertThat(shadowOf(notificationManager).getNotification(RingingCall.NOTIFICATION_ID)).isNotNull()
+        assertOpensRoom(notification)
+    }
+
+    @Test
+    fun givenNoSenderId_whenProcessed_thenNotificationWithoutCaller() {
+        givenFriend(id = 2, username = "bob", name = "Bob Builder")
+
+        assertFallback(process(senderId = null))
+    }
+
+    @Test
+    fun givenUnknownSenderId_whenProcessed_thenNotificationWithoutCaller() {
+        givenFriend(id = 2, username = "bob", name = "Bob Builder")
+
+        assertFallback(process(senderId = "99"))
+    }
+
+    @Test
+    fun givenObjectSenderId_whenProcessed_thenNotificationWithoutCaller() {
+        assertFallback(process(senderId = """{"a":1}"""))
+    }
+
+    @Test
+    fun givenNonNumericSenderId_whenProcessed_thenNotificationWithoutCaller() {
+        assertFallback(process(senderId = "\"x\""))
+    }
+
+    @Test
+    fun givenFailingLookup_whenProcessed_thenNotificationWithoutCaller() {
+        driver.execute(null, "DROP TABLE friend", 0)
+
+        assertFallback(process(senderId = "2"))
+    }
+
+    @Test
+    fun givenFriendWithBlankName_whenProcessed_thenTitleIsUsername() {
+        givenFriend(id = 2, username = "bob", name = "  ")
+
+        assertThat(process(senderId = "2").title()).isEqualTo("bob")
+    }
+
+    private fun givenFriend(
+        id: Long,
+        username: String,
+        name: String,
+    ) = runBlocking {
+        // runBlocking cannot drive the test dispatcher, so seed through unconfined DAOs.
+        val seeding = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
+        UserDao(database, seeding).insert(UserEntity(3, "anna", "Anna", "Puig", "anna@example.com", null))
+        FriendDao(database, seeding).insert(
+            FriendEntity(id, 3, username, name, "$username@example.com", "", "ACCEPTED"),
+        )
+    }
+
+    private fun process(senderId: String?): Notification {
+        val sender = senderId?.let { ""","senderId":$it""" }.orEmpty()
+        processor.processMessage(
+            CallMessage(MessageType.CREATE_CALL, """{"content":{"callId":"room-1","date":1765584000000}$sender}"""),
+        )
+        scope.advanceUntilIdle()
+        return shadowOf(notificationManager).allNotifications.single()
+    }
+
+    private fun assertFallback(notification: Notification) {
+        assertThat(notification.title()).isEqualTo(context.getString(R.string.notification_incoming_call))
+        assertThat(notification.text()).isNull()
+        assertThat(notification.getLargeIcon()).isNull()
+        assertOpensRoom(notification)
+    }
+
+    private fun assertOpensRoom(notification: Notification) {
+        val savedIntent = shadowOf(notification.actions.single().actionIntent).savedIntent
+        assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
+    }
+
+    private fun Notification.title(): String? = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    private fun Notification.text(): String? = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
 
     private fun callMessage() = CallMessage(MessageType.CREATE_CALL, """{"content":{"callId":"room-1"}}""")
 

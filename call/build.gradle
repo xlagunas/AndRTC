@@ -45,6 +45,9 @@ android {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
+    implementation project(path: ':designsystem')
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
 
     ksp libs.dagger.compiler
     implementation libs.dagger
