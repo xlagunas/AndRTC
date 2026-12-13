@@ -94,6 +94,7 @@ private fun EmptyStatePreviewContent() {
         title = "No contacts yet",
         // hardcoded-ok: preview sample
         message = "Add someone by name or username to start calling.",
+        // hardcoded-ok: preview sample
         actionText = "Add a contact",
         onAction = {},
     )
