@@ -60,7 +60,8 @@ class ConferenceActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        dismissIncomingCallIfInApp(intent)
+        // Not on a recreation: it would remove a newer call's notification.
+        if (savedInstanceState == null) dismissIncomingCallIfInApp(intent)
         val decision = entryDecisionOrFinish()
         decision?.target?.let(::injectComponent)
         super.onCreate(savedInstanceState)
