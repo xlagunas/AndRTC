@@ -108,6 +108,8 @@ kover {
     }
 }
 
+apply from: 'gradle/hardcoded-strings.gradle'
+
 // Domain packages stay platform-free so they can move to common code.
 tasks.register('checkDomainPurity') {
     group = 'verification'

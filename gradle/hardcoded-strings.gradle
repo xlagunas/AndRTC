@@ -1,0 +1,319 @@
+// User-facing text belongs in string resources. Android lint's HardcodedText sees neither
+// Compose/Kotlin nor manifests, so this scans the sources itself.
+
+class HardcodedStrings {
+
+    // Calls whose first argument is shown to the user.
+    static final CALLS = /\b(?:Text|displayMessage|setContentTitle|setContentText|setTitle)\s*\(\s*(?=")/
+
+    // Named arguments (and property assignments) shown to the user; declarations are not.
+    static final NAMED =
+            /(?<!\bva[lr] )\b(?:text|title|subtitle|label|placeholder|message|contentDescription|supportingText)\s*=\s*(?=")/
+
+    // Calls where one later argument is shown to the user: position and parameter name.
+    static final POSITIONAL = [
+            [call: /\bNotificationChannel\s*\(/, index: 1, name: 'name'],
+            [call: /\bToast\s*\.\s*makeText\s*\(/, index: 1, name: 'text'],
+    ]
+
+    static final PREVIEW = /@(?![\w.]*PreviewParameter)(?:\w+:)?[\w.]*Preview\w*/
+
+    // At the end of the literal's line, or alone on the line above where ktlint forbids a trailing comment.
+    static final MARKER = /\/\/\s*hardcoded-ok:\s*\S.*$/
+
+    static final XML_ATTRIBUTE =
+            /(?<![\w:.])((?:android:(?:text|hint|title|label|contentDescription|summary))|(?:app|dist):title)\s*=\s*(?:"([^"]*)"|'([^']*)')/
+
+    /** Line numbers of the hardcoded literals in a Kotlin source. */
+    static List<Integer> kotlinViolations(String source) {
+        def code = new StringBuilder(source)
+        Map<Integer, String> literals = [:]
+        scanCode(source, 0, false, code, literals)
+        String masked = code.toString()
+
+        def candidates = new TreeSet<Integer>()
+        [CALLS, NAMED].each { pattern ->
+            def matcher = masked =~ pattern
+            while (matcher.find()) candidates << matcher.end()
+        }
+        POSITIONAL.each { rule ->
+            def matcher = masked =~ rule.call
+            while (matcher.find()) {
+                arguments(masked, matcher.end()).eachWithIndex { start, index ->
+                    def named = masked.substring(start) =~ /^(\w+)\s*=\s*/
+                    boolean isNamed = named.find()
+                    if (isNamed ? named.group(1) == rule.name : index == rule.index) {
+                        candidates << (isNamed ? start + named.end() : start)
+                    }
+                }
+            }
+        }
+
+        def previews = previewRanges(masked)
+        def lines = source.split('\n', -1)
+        candidates.findAll { offset ->
+            literals[offset] != null && literals[offset] =~ /\p{L}/ && !previews.any { it.containsWithinBounds(offset) }
+        }.collect { offset -> lineOf(source, offset) }
+                .findAll { line ->
+                    String above = line > 1 ? lines[line - 2].trim() : ''
+                    !(lines[line - 1].trim() =~ MARKER) && !(above.startsWith('//') && above =~ MARKER)
+                }
+    }
+
+    /** "line: attribute" for each literal user-facing attribute in an XML file. */
+    static List<String> xmlViolations(String source) {
+        // Blank comments, keeping offsets and line numbers.
+        String code = source.replaceAll(/(?s)<!--.*?-->/) { String comment -> comment.replaceAll(/[^\n]/, ' ') }
+        def violations = []
+        def matcher = code =~ XML_ATTRIBUTE
+        while (matcher.find()) {
+            String value = matcher.group(2) != null ? matcher.group(2) : matcher.group(3)
+            if (!value.isEmpty() && !['@', '?', '${'].any { value.startsWith(it) }) {
+                violations << "${lineOf(source, matcher.start())}: ${matcher.group()}".toString()
+            }
+        }
+        violations
+    }
+
+    private static int lineOf(String source, int offset) {
+        source.substring(0, offset).count('\n') + 1
+    }
+
+    // Blanks comments and literal contents in `code` (newlines kept) so the patterns only see code,
+    // and records each literal's text, without escapes and interpolations, by its opening quote.
+    private static int scanCode(String s, int from, boolean inTemplate, StringBuilder code, Map literals) {
+        int i = from
+        int depth = 0
+        while (i < s.length()) {
+            if (s.startsWith('//', i)) {
+                int end = s.indexOf('\n', i)
+                end = end < 0 ? s.length() : end
+                blank(code, i, end)
+                i = end
+            } else if (s.startsWith('/*', i)) {
+                int end = i + 2
+                int nesting = 1
+                while (end < s.length() && nesting > 0) {
+                    if (s.startsWith('/*', end)) {
+                        nesting++
+                        end += 2
+                    } else if (s.startsWith('*/', end)) {
+                        nesting--
+                        end += 2
+                    } else {
+                        end++
+                    }
+                }
+                blank(code, i, end)
+                i = end
+            } else if (s[i] == '"') {
+                i = scanString(s, i, code, literals)
+            } else if (s[i] == "'") {
+                int end = i + 1
+                while (end < s.length() && s[end] != "'") end += s[end] == '\\' ? 2 : 1
+                blank(code, i + 1, end)
+                i = end + 1
+            } else {
+                if (s[i] == '{') depth++
+                if (s[i] == '}') {
+                    if (inTemplate && depth == 0) return i
+                    depth--
+                }
+                i++
+            }
+        }
+        i
+    }
+
+    private static int scanString(String s, int start, StringBuilder code, Map literals) {
+        String quote = s.startsWith('"""', start) ? '"""' : '"'
+        boolean raw = quote.length() == 3
+        def text = new StringBuilder()
+        int i = start + quote.length()
+        while (i < s.length() && !(s.startsWith(quote, i) && !(raw && s.startsWith(quote, i + 1)))) {
+            if (!raw && s[i] == '\\') {
+                i += s.startsWith('u', i + 1) ? 6 : 2
+            } else if (s.startsWith('${', i)) {
+                i = scanCode(s, i + 2, true, code, literals) + 1
+            } else if (s[i] == '$' && i + 1 < s.length() && s[i + 1] ==~ /[\p{L}_]/) {
+                i++
+                while (i < s.length() && s[i] ==~ /[\p{L}\p{N}_]/) i++
+            } else {
+                text << s[i]
+                i++
+            }
+        }
+        literals[start] = text.toString()
+        blank(code, start + 1, i)
+        i + quote.length()
+    }
+
+    private static void blank(StringBuilder code, int from, int to) {
+        for (int i = from; i < Math.min(to, code.length()); i++) {
+            if (code.charAt(i) != '\n' as char) code.setCharAt(i, '_' as char)
+        }
+    }
+
+    // Start offset of each argument of the call whose "(" ends right before `from`.
+    private static List<Integer> arguments(String code, int from) {
+        def starts = [from]
+        int depth = 0
+        for (int i = from; i < code.length(); i++) {
+            String c = code[i]
+            if (c in ['(', '[', '{']) depth++
+            if (c in [')', ']', '}']) {
+                if (depth == 0) break
+                depth--
+            }
+            if (c == ',' && depth == 0) starts << i + 1
+        }
+        starts.collect { int start ->
+            while (start < code.length() && Character.isWhitespace(code.charAt(start))) start++
+            start
+        }
+    }
+
+    // Source ranges of the functions annotated as previews.
+    private static List<IntRange> previewRanges(String code) {
+        def ranges = []
+        def matcher = code =~ PREVIEW
+        while (matcher.find()) {
+            int i = skipSpace(code, matcher.end())
+            if (i < code.length() && code[i] == '(') i = skipSpace(code, closing(code, i) + 1)
+            // Further annotations and modifiers, up to `fun`.
+            while (i < code.length()) {
+                def word = code.substring(i) =~ /^@?[\w.:]+/
+                if (!word.find() || word.group() == 'fun') break
+                i = skipSpace(code, i + word.end())
+                if (i < code.length() && code[i] == '(') i = skipSpace(code, closing(code, i) + 1)
+            }
+            if (!code.startsWith('fun', i)) continue
+            int parameters = code.indexOf('(', i)
+            if (parameters < 0) continue
+            int body = closing(code, parameters) + 1
+            while (body < code.length() && code[body] != '{' && code[body] != '=') body++
+            if (body >= code.length()) continue
+            ranges << (matcher.start()..(code[body] == '{' ? closing(code, body) : expressionEnd(code, body + 1)))
+        }
+        ranges
+    }
+
+    private static int skipSpace(String code, int from) {
+        int i = from
+        while (i < code.length() && Character.isWhitespace(code.charAt(i))) i++
+        i
+    }
+
+    // Offset of the bracket closing the one at `open`.
+    private static int closing(String code, int open) {
+        int depth = 0
+        for (int i = open; i < code.length(); i++) {
+            if (code[i] in ['(', '[', '{']) depth++
+            if (code[i] in [')', ']', '}'] && --depth == 0) return i
+        }
+        code.length() - 1
+    }
+
+    // An expression body ends at the first line break outside brackets that no `.` or `{` continues.
+    private static int expressionEnd(String code, int from) {
+        int i = skipSpace(code, from)
+        while (i < code.length()) {
+            if (code[i] in ['(', '[', '{']) {
+                i = closing(code, i) + 1
+                continue
+            }
+            if (code[i] == '\n') {
+                int next = skipSpace(code, i)
+                if (next >= code.length() || !(code[next] in ['.', '{'])) return i
+                i = next
+                continue
+            }
+            i++
+        }
+        code.length() - 1
+    }
+
+    // Each sample with the number of violations the matcher must find in it.
+    static final KOTLIN_SAMPLES = [
+            ['Text("Hello")', 1],
+            ['Text(\n    "Hello",\n)', 1],
+            ['Text(text = "Hello")', 1],
+            ['Text("Hello $name")', 1],
+            ['Text("""Hello""")', 1],
+            ['displayMessage("Saved")', 1],
+            ['builder.setContentTitle("Call")\n    .setContentText("Incoming")', 2],
+            ['dialog.setTitle("Title")', 1],
+            ['NotificationChannel(CHANNEL_ID, "Calls", IMPORTANCE_HIGH)', 1],
+            ['NotificationChannel(\n    id(a, b),\n    name = "Calls",\n    IMPORTANCE_HIGH,\n)', 1],
+            ['Toast.makeText(context, "Done", Toast.LENGTH_SHORT)', 1],
+            ['Field(placeholder = "Search", supportingText = "Required")', 2],
+            ['Modifier.semantics { contentDescription = "Avatar" }', 1],
+            ['@Preview\n@Composable\nprivate fun P() {\n    Text("Sample")\n}\n\nfun Q() = Text("Real")', 1],
+            ['@PreviewLightDark\n@Composable\nfun P() = Theme {\n    Text("Sample")\n}', 0],
+            ['fun Q(@PreviewParameter(P::class) name: String) {\n    Text("Real")\n}', 1],
+            ['Text(stringResource(R.string.hello))', 0],
+            ['Text("@$username")\nText("${count}+")\nText("99+")\nText("\\n")', 0],
+            ['Logger.withTag("Tag").e(error) { "Call failed" }', 0],
+            ['Box(Modifier.testTag("contacts_empty"))', 0],
+            ['val message = "internal"\nif (text == "a") return', 0],
+            ['// Text("Commented")\n/* Text("Commented") */', 0],
+            ['animateFloat(label = "pulse") // hardcoded-ok: animation inspector name', 0],
+            ['animateFloat(label = "pulse") // hardcoded-ok:', 1],
+            ['animateFloat(\n    // hardcoded-ok: animation inspector name\n    label = "pulse",\n)', 0],
+            ['Text("A") // hardcoded-ok: sample\nText("B")', 1],
+    ]
+
+    static final XML_SAMPLES = [
+            ['<TextView android:text="Hello" />', 1],
+            ['<activity\n    android:label\n        = "Planted" />', 1],
+            ['<item app:title="Add" dist:title="Call" />', 2],
+            ['<TextView android:text="@string/a" android:hint="?attr/b" android:label="${c}" android:title="" />', 0],
+            ['<TextView tools:text="Sample" />\n<!-- <TextView android:text="Commented" /> -->', 0],
+    ]
+
+    static void selfCheck() {
+        def wrong = KOTLIN_SAMPLES.findAll { kotlinViolations(it[0]).size() != it[1] } +
+                XML_SAMPLES.findAll { xmlViolations(it[0]).size() != it[1] }
+        if (!wrong.isEmpty()) {
+            throw new GradleException('checkHardcodedStrings misclassifies its own samples:\n' +
+                    wrong.collect { "expected ${it[1]} violation(s) in: ${it[0]}" }.join('\n'))
+        }
+    }
+}
+
+tasks.register('checkHardcodedStrings') {
+    group = 'verification'
+    description = 'Fails on literal user-facing text in Kotlin, layout XML and manifests. ' +
+            'Known limit: a literal passed through a variable is not detected.'
+    def shippedSources = fileTree(rootDir) {
+        include '*/src/*/java/**/*.kt'
+        include '*/src/*/kotlin/**/*.kt'
+        include '*/src/*/res/layout*/**/*.xml'
+        include '*/src/*/res/menu*/**/*.xml'
+        include '*/src/*/res/navigation*/**/*.xml'
+        include '*/src/*/res/xml*/**/*.xml'
+        include '*/src/*/AndroidManifest.xml'
+        // Tests and the E2E fakes never ship.
+        exclude '*/src/test*/**', '*/src/androidTest*/**', '*/src/e2e/**'
+        exclude 'test-utils/**', 'test-utils-jvm/**', 'e2e-backend/**'
+        exclude '**/build/**', '.claude/**'
+    }
+    inputs.files(shippedSources).withPropertyName('shippedSources')
+    def rootPath = rootDir.toPath()
+    doLast {
+        HardcodedStrings.selfCheck()
+        def violations = []
+        shippedSources.files.sort().each { file ->
+            def found = file.name.endsWith('.kt') ?
+                    HardcodedStrings.kotlinViolations(file.getText('UTF-8'))
+                            .collect { line -> "${line}: ${file.readLines('UTF-8')[line - 1].trim()}" } :
+                    HardcodedStrings.xmlViolations(file.getText('UTF-8'))
+            found.each { violations << "${rootPath.relativize(file.toPath())}:${it}" }
+        }
+        if (!violations.isEmpty()) {
+            throw new GradleException('Hardcoded user-facing strings found. Move them to string resources, ' +
+                    'or end the line with "// hardcoded-ok: <reason>" if the user never sees the text:\n' +
+                    violations.join('\n'))
+        }
+    }
+}

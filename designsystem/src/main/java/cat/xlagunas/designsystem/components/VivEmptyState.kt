@@ -90,7 +90,9 @@ private fun VivEmptyStatePreviewDark() {
 private fun EmptyStatePreviewContent() {
     VivEmptyState(
         icon = VivIcons.PersonAdd,
+        // hardcoded-ok: preview sample
         title = "No contacts yet",
+        // hardcoded-ok: preview sample
         message = "Add someone by name or username to start calling.",
         actionText = "Add a contact",
         onAction = {},

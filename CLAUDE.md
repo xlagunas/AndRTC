@@ -55,11 +55,13 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the call and permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
+./gradlew checkHardcodedStrings                  # no literal user-facing text in Kotlin, layout XML or manifests (CI runs it)
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
-`testDevelopmentDebugUnitTest`, `checkDomainPurity` and `:app:checkE2eIsolation :app:testE2eDebugUnitTest` (the
-latter because `assembleDevelopmentDebug` does not compile `src/e2e`). All must pass.
+`testDevelopmentDebugUnitTest`, `checkDomainPurity`, `checkHardcodedStrings` and
+`:app:checkE2eIsolation :app:testE2eDebugUnitTest` (the latter because `assembleDevelopmentDebug` does not
+compile `src/e2e`). All must pass.
 
 Coverage: Kover is applied from the root `build.gradle` to the modules in its
 `coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered), using the `developmentDebug` variant.
@@ -127,6 +129,8 @@ implements it. Feature modules never reference each other's screens directly.
 `MessageProcessor` implementations registered in `PushMessageProcessorsModule`.
 
 **Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` imports); map platform types in `data`. Enforced by `checkDomainPurity`.
+
+**User-facing text.** It lives in Android string resources; raw exception or server text is only logged. Enforced by `checkHardcodedStrings` (`gradle/hardcoded-strings.gradle`; a literal passed through a variable is not detected). Text the user never sees (preview samples, animation labels) takes `// hardcoded-ok: <reason>` at the end of the line, or alone on the line above where ktlint forbids a trailing comment.
 
 **Persistence.** SQLDelight lives in `core`: tables and queries are in `core/src/main/sqldelight/cat/xlagunas/core/persistence/sql/*.sq` and generate `VivDatabase` in `cat.xlagunas.core.persistence.sql`. Callers use the hand-written `UserDao` / `FriendDao` (`cat.xlagunas.core.persistence.db`); every DAO function is `suspend` or returns `Flow`, on the injected `CoroutineDispatchers`. `createVivDatabase(driver)` is platform-free; `androidSqlDriver(context, name)` is the only Android file and turns foreign keys on (`name = null` gives an in-memory database). The schema of every version is exported to `core/src/main/sqldelight/databases/<version>.db` (`./gradlew :core:generateDevelopmentDebugVivDatabaseSchema`) and must be committed; `verifyMigrations` checks it (`./gradlew :core:verifySqlDelightMigration`; run the two tasks as separate invocations, one combined invocation fails). Changing the schema needs a migration file `core/src/main/sqldelight/migrations/<from-version>.sqm` plus the newly exported `.db`; do not use destructive migrations (never drop and recreate tables to lose data).
 
@@ -204,7 +208,7 @@ Every PR that adds or changes behaviour follows these rules:
   (`feature/…`, `fix/…`, `chore/…`, `docs/…`) and open a PR against `main`.
 - Commit messages are short imperative sentences (`Add ViewModel unit tests and fix their
   error handling`). Reference the GitHub issue in the PR body (`Closes #82`).
-- CI (`.github/workflows/android.yml`) runs `spotlessCheck`, `assembleDevelopmentDebug` and
+- CI (`.github/workflows/android.yml`) runs `spotlessCheck`, `checkHardcodedStrings`, `assembleDevelopmentDebug` and
   `testDevelopmentDebugUnitTest` on every PR to `main`; the `unit-tests` job also runs
   `:app:checkE2eIsolation` and `:app:testE2eDebugUnitTest`. GitHub Actions is the only CI.
 - The `e2e` job (`E2E (Maestro)`) builds the e2e APK and `e2e-backend`, boots an emulator and

@@ -35,11 +35,12 @@ internal fun RecDot(
     val haloSize = dotSize * 2
     val pulse =
         if (pulsing && animate) {
-            val transition = rememberInfiniteTransition(label = "recDot")
+            val transition = rememberInfiniteTransition(label = "recDot") // hardcoded-ok: animation inspector label
             val value by transition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(tween(PULSE_MILLIS, easing = LinearEasing), RepeatMode.Reverse),
+                // hardcoded-ok: animation inspector label
                 label = "recDotPulse",
             )
             value

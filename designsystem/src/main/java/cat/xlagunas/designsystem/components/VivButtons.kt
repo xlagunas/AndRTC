@@ -93,9 +93,9 @@ private fun VivButtonsPreviewDark() {
 @Composable
 private fun ButtonsPreviewColumn() {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        VivPrimaryButton(text = "Log in", onClick = {})
-        VivPrimaryButton(text = "Add a contact", onClick = {}, live = true)
-        VivSecondaryButton(text = "Not now", onClick = {})
-        VivPrimaryButton(text = "Log in", onClick = {}, enabled = false)
+        VivPrimaryButton(text = "Log in", onClick = {}) // hardcoded-ok: preview sample
+        VivPrimaryButton(text = "Add a contact", onClick = {}, live = true) // hardcoded-ok: preview sample
+        VivSecondaryButton(text = "Not now", onClick = {}) // hardcoded-ok: preview sample
+        VivPrimaryButton(text = "Log in", onClick = {}, enabled = false) // hardcoded-ok: preview sample
     }
 }

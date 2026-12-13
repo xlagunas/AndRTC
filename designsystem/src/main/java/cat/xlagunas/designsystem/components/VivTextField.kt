@@ -61,7 +61,9 @@ private fun VivTextFieldPreviewDark() {
 @Composable
 private fun TextFieldPreviewColumn() {
     Column(Modifier.padding(16.dp)) {
+        // hardcoded-ok: preview sample
         VivTextField("", {}, label = "Username", modifier = Modifier.fillMaxWidth())
+        // hardcoded-ok: preview sample
         VivTextField("ada", {}, label = "Username", error = "Username is taken", modifier = Modifier.fillMaxWidth())
     }
 }
