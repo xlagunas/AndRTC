@@ -1,0 +1,4 @@
+<resources>
+    <string name="viv_username_handle">\@%s</string>
+    <string name="viv_badge_overflow">99+</string>
+</resources>

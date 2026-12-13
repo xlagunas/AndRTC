@@ -19,6 +19,7 @@ import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
+import cat.xlagunas.viv.R
 import cat.xlagunas.viv.TopActivityProvider
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
@@ -95,7 +96,7 @@ class ApplicationModule {
         val callNotificationChannel =
             NotificationChannel(
                 channelId,
-                "Call notifications",
+                context.getString(R.string.call_notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             )
         notificationManager.createNotificationChannel(callNotificationChannel)

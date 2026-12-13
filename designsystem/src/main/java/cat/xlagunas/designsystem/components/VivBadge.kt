@@ -12,12 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cat.xlagunas.designsystem.R
 import cat.xlagunas.designsystem.theme.VivTheme
 
 /** Red count pill for pending items. Renders nothing when [count] is not positive; shows "99+" above 99. */
@@ -27,7 +29,7 @@ fun VivBadge(
     modifier: Modifier = Modifier,
 ) {
     if (count <= 0) return
-    val text = if (count > 99) "99+" else count.toString()
+    val text = if (count > 99) stringResource(R.string.viv_badge_overflow) else count.toString()
     Text(
         text = text,
         modifier =

@@ -15,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cat.xlagunas.designsystem.R
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.theme.VivTheme
 
@@ -59,7 +61,7 @@ fun VivRequestCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "@$username",
+                        text = stringResource(R.string.viv_username_handle, username),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
