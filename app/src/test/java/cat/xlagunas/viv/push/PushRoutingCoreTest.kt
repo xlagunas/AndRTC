@@ -10,6 +10,7 @@ import cat.xlagunas.core.push.MessageType
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
+import cat.xlagunas.test.utils.http.fixture
 import cat.xlagunas.test.utils.http.ok
 import com.google.firebase.messaging.RemoteMessage
 import org.junit.After
@@ -63,7 +64,7 @@ class PushRoutingCoreTest {
     @Test
     fun givenCreateCallPush_whenRouted_thenCallNotificationPosted() {
         harness.router.route(
-            remoteMessage(mapOf("eventType" to "CREATE_CALL", "params" to """{"content":{"callId":"room-1"}}""")),
+            remoteMessage(mapOf("eventType" to "CREATE_CALL", "params" to fixture("push/incoming_call_params.json"))),
         )
 
         // The router dispatches to exactly one processor, so the call notification already

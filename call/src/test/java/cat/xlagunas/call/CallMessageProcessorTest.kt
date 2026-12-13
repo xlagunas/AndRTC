@@ -32,6 +32,7 @@ import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.MessageType
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
+import cat.xlagunas.test.utils.http.fixture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.job
@@ -199,6 +200,18 @@ class CallMessageProcessorTest {
         processor.processMessage(
             CallMessage(MessageType.CREATE_CALL, """{"content":{"callId":"room-1","from":"x"},"other":1}"""),
         )
+
+        scope.advanceUntilIdle()
+
+        val pendingIntent = shadowOf(notificationManager).allNotifications.single().answer().actionIntent
+        val savedIntent = shadowOf(pendingIntent).savedIntent
+        assertThat(savedIntent.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(savedIntent.data.toString()).isEqualTo("https://viv.xlagunas.dev/conference?roomId=room-1")
+    }
+
+    @Test
+    fun givenCallMessageWithSenderId_whenProcessed_thenActionOpensConferenceDeepLink() {
+        processor.processMessage(CallMessage(MessageType.CREATE_CALL, fixture("push/incoming_call_params.json")))
 
         scope.advanceUntilIdle()
 
