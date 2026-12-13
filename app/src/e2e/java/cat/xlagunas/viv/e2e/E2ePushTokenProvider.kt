@@ -1,13 +1,13 @@
 package cat.xlagunas.viv.e2e
 
+import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.push.PushTokenProvider
-import com.russhwolf.settings.Settings
 import javax.inject.Inject
 
 /** Push token provider that needs neither Google Play services nor Firebase. */
 class E2ePushTokenProvider
     @Inject
-    constructor(private val settings: Settings) : PushTokenProvider {
+    constructor(private val settings: KeyValueStore) : PushTokenProvider {
         override fun getPushToken(): String = PUSH_TOKEN
 
         override fun isTokenRegistered() = settings.getBoolean(PUSH_TOKEN_REGISTERED, false)

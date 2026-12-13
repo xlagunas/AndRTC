@@ -1,13 +1,13 @@
 package cat.xlagunas.push
 
+import cat.xlagunas.core.persistence.KeyValueStore
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.messaging.FirebaseMessaging
-import com.russhwolf.settings.Settings
 import javax.inject.Inject
 
 class PushTokenProviderImpl
     @Inject
-    constructor(private val settings: Settings) : PushTokenProvider {
+    constructor(private val settings: KeyValueStore) : PushTokenProvider {
         companion object {
             const val PUSH_TOKEN_REGISTERED = "pushTokenRegistered"
         }

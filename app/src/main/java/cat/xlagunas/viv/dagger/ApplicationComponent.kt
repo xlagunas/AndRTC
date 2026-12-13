@@ -11,6 +11,7 @@ import cat.xlagunas.contact.data.FriendConverter
 import cat.xlagunas.contact.di.ContactModule
 import cat.xlagunas.contact.domain.TimeProvider
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.sql.VivDatabase
@@ -21,7 +22,6 @@ import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.UserModule
 import cat.xlagunas.viv.push.PushMessageHandler
 import cat.xlagunas.viv.push.PushMessageProcessorsModule
-import com.russhwolf.settings.Settings
 import dagger.BindsInstance
 import dagger.Component
 import io.ktor.client.HttpClient
@@ -60,7 +60,7 @@ interface ApplicationComponent {
 
     fun sqlDriver(): SqlDriver
 
-    fun settings(): Settings
+    fun keyValueStore(): KeyValueStore
 
     fun friendConverter(): FriendConverter
 

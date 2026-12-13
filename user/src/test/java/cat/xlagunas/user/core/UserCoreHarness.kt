@@ -7,6 +7,7 @@ import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.message.AppMessages
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
@@ -16,6 +17,7 @@ import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakePushTokenProvider
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -27,8 +29,6 @@ import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
-import com.russhwolf.settings.MapSettings
-import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicInteger
@@ -56,7 +56,7 @@ class UserCoreHarness(
     val pushTokenProvider = FakePushTokenProvider()
     val appMessages = AppMessages()
 
-    val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    val settings: KeyValueStore = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.

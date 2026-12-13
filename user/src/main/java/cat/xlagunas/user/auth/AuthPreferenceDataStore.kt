@@ -1,7 +1,7 @@
 package cat.xlagunas.user.auth
 
 import cat.xlagunas.core.persistence.AuthDataStore
-import com.russhwolf.settings.Settings
+import cat.xlagunas.core.persistence.KeyValueStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,7 +10,7 @@ import javax.inject.Inject
 class AuthPreferenceDataStore
     @Inject
     constructor(
-        private val settings: Settings,
+        private val settings: KeyValueStore,
     ) : AuthDataStore {
         private val currentUserId = MutableStateFlow(getCurrentUserId())
 
@@ -19,9 +19,9 @@ class AuthPreferenceDataStore
             private const val USER_ID = "current_user_preference"
         }
 
-        override fun authToken(): String? = settings.getStringOrNull(TOKEN)
+        override fun authToken(): String? = settings.getString(TOKEN)
 
-        override fun isAuthTokenAvailable(): Boolean = settings.hasKey(TOKEN)
+        override fun isAuthTokenAvailable(): Boolean = settings.contains(TOKEN)
 
         override fun insertAuthToken(token: String) = settings.putString(TOKEN, token)
 

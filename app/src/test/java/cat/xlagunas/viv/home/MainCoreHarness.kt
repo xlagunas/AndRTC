@@ -6,12 +6,14 @@ import androidx.lifecycle.ViewModelStore
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.UserConverter
@@ -19,8 +21,6 @@ import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
-import com.russhwolf.settings.MapSettings
-import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
 
@@ -38,7 +38,7 @@ class MainCoreHarness(
     val navigator = RecordingNavigator()
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
-    private val settings: Settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    private val settings: KeyValueStore = InMemoryKeyValueStore()
     private val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.

@@ -43,7 +43,7 @@ class LegacyPreferencesCompatibilityTest {
     fun givenLegacyPreferencesFile_whenStoresRead_thenValuesAreKept() =
         runTest {
             writeLegacyFile()
-            val settings = ApplicationModule().provideSettings(context)
+            val settings = ApplicationModule().provideKeyValueStore(context)
 
             val auth = AuthPreferenceDataStore(settings)
             val push = PushTokenProviderImpl(settings)
@@ -59,7 +59,7 @@ class LegacyPreferencesCompatibilityTest {
     @Test
     fun givenStoresWrite_whenReadRaw_thenTypesMatchLegacy() =
         runTest {
-            val settings = ApplicationModule().provideSettings(context)
+            val settings = ApplicationModule().provideKeyValueStore(context)
             val auth = AuthPreferenceDataStore(settings)
             val push = PushTokenProviderImpl(settings)
             val cache = ContactCacheImpl(settings, timeProvider)
@@ -79,7 +79,7 @@ class LegacyPreferencesCompatibilityTest {
     fun givenLegacyValues_whenSettingsCleared_thenAllKeysAreGone() {
         writeLegacyFile()
 
-        ApplicationModule().provideSettings(context).clear()
+        ApplicationModule().provideKeyValueStore(context).clear()
 
         assertThat(rawPreferences.all.keys).isEmpty()
     }
