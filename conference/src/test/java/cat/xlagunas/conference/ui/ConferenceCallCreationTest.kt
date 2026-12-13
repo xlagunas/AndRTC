@@ -178,6 +178,8 @@ class ConferenceCallCreationTest {
                 assertThat(backend.requests).hasSize(1)
                 assertThat(harness.repository.startedMedia).containsExactly(media)
                 assertThat(harness.repository.joinedRooms).containsExactly("room-1")
+                // Virtual time may now run into the ringing timeout.
+                cancelAndIgnoreRemainingEvents()
             }
         }
     }
@@ -235,6 +237,8 @@ class ConferenceCallCreationTest {
             viewModel.state.test {
                 viewModel.onStart(media)
                 block()
+                // A call left ringing: virtual time may now run into the ringing timeout.
+                cancelAndIgnoreRemainingEvents()
             }
         }
 }

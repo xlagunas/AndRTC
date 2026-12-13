@@ -8,6 +8,7 @@
     <string name="call_calling">Calling…</string>
     <string name="call_connecting">Connecting…</string>
     <string name="call_failed">Couldn\'t start the call</string>
+    <string name="call_no_answer">No answer</string>
     <string name="call_mic">Microphone</string>
     <string name="call_camera">Camera</string>
     <string name="call_flip_camera">Flip camera</string>

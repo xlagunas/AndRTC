@@ -8,6 +8,7 @@ internal val callScreenTestTexts =
         calling = "Calling…",
         connecting = "Connecting…",
         failed = "Couldn't start the call",
+        noAnswer = "No answer",
         controls =
             VivCallControlLabels(
                 mic = "Microphone",

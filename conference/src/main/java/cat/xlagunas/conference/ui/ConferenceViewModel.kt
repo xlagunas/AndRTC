@@ -12,6 +12,7 @@ import cat.xlagunas.conference.domain.EndReason
 import cat.xlagunas.conference.domain.LocalMediaControls
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
+import cat.xlagunas.core.call.RingingCall
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidate
@@ -81,7 +82,10 @@ class ConferenceViewModel
         /** Set once by the first transition to [CallPhase.Ended], which is terminal. */
         private val ended = AtomicBoolean(false)
 
-        /** Held while joining a room and while ending, so a room is never joined after the call ended. */
+        /**
+         * Held while joining a room and while ending, so a room is never joined after the call ended,
+         * and while a peer starts the call, so it is not ended as unanswered at the same time.
+         */
         private val joinLock = Any()
 
         /** Listens to signaling for the whole call; cancelled when the call ends. */
@@ -99,6 +103,10 @@ class ConferenceViewModel
         /** Updates [elapsed] every second while in call. */
         @Volatile
         private var elapsedTicker: Job? = null
+
+        /** Ends an outgoing call that nobody answers within [RingingCall.TIMEOUT]. */
+        @Volatile
+        private var ringTimeout: Job? = null
 
         private val _remoteParticipants = MutableStateFlow<List<RemoteParticipant>>(emptyList())
 
@@ -168,7 +176,20 @@ class ConferenceViewModel
                 if (ringing) current.copy(phase = CallPhase.Ringing) else current
             }
             // Hung up while the call was being created: the room must not be joined.
-            if (ringing) joinRoomUnlessEnded(call.id)
+            if (ringing) {
+                startRingTimeout()
+                joinRoomUnlessEnded(call.id)
+            }
+        }
+
+        private fun startRingTimeout() {
+            ringTimeout =
+                viewModelScope.launch(dispatchers.default) {
+                    delay(RingingCall.TIMEOUT)
+                    endCall(EndReason.NoAnswer) { _state.value.phase == CallPhase.Ringing }
+                }
+            // The call may have ended while the timeout was starting.
+            if (ended.get()) ringTimeout?.cancel()
         }
 
         /**
@@ -220,16 +241,20 @@ class ConferenceViewModel
         }
 
         /**
-         * The single way into [CallPhase.Ended]: the first call wins. It stops the call creation, the
-         * elapsed time and the signaling listeners, and leaves the room (closes the peers and releases the local media) before the
+         * The single way into [CallPhase.Ended]: the first call for which [onlyIf] holds wins. It stops
+         * the call creation, the ringing timeout, the elapsed time and the signaling listeners, and leaves the room (closes the peers and releases the local media) before the
          * screen sees the end.
          */
-        private fun endCall(reason: EndReason) {
+        private fun endCall(
+            reason: EndReason,
+            onlyIf: () -> Boolean = { true },
+        ) {
             synchronized(joinLock) {
-                if (!ended.compareAndSet(false, true)) return
+                if (!onlyIf() || !ended.compareAndSet(false, true)) return
             }
             log.d("Ending the call: $reason")
             callCreation?.cancel()
+            ringTimeout?.cancel()
             elapsedTicker?.cancel()
             // No peer connection is created or answered once the call ended and the media is released.
             signalingJob?.cancel()
@@ -242,10 +267,13 @@ class ConferenceViewModel
             seenPeers += peerId
             val now = clock.now()
             var started = false
-            _state.update { current ->
-                started = (current.phase == CallPhase.Ringing || current.phase == CallPhase.Creating) && !ended.get()
-                if (started) current.copy(phase = CallPhase.InCall(now)) else current
+            synchronized(joinLock) {
+                _state.update { current ->
+                    started = (current.phase == CallPhase.Ringing || current.phase == CallPhase.Creating) && !ended.get()
+                    if (started) current.copy(phase = CallPhase.InCall(now)) else current
+                }
             }
+            ringTimeout?.cancel()
             if (started) startElapsedTicker(now)
         }
 

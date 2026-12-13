@@ -18,6 +18,7 @@ import cat.xlagunas.signaling.domain.SdpType
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.httpError
+import cat.xlagunas.test.utils.http.ok
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -233,6 +234,76 @@ class ConferenceCallLifecycleTest {
             assertThat(repository.joinedRooms).isEmpty()
             assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ringing)
         }
+
+    @Test
+    fun givenRingingCall_whenNobodyJoinsFor45Seconds_thenEndsWithNoAnswer() =
+        runTest(rule.testDispatcher) {
+            val viewModel = ringingOutgoingCall()
+
+            advanceTimeBy(44_999)
+            runCurrent()
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ringing)
+
+            advanceTimeBy(1)
+            runCurrent()
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ended(EndReason.NoAnswer))
+            assertThat(repository.logouts).isEqualTo(1)
+        }
+
+    @Test
+    fun givenRingingCall_whenPeerJoinsBeforeTimeout_thenCallStaysUp() =
+        runTest(rule.testDispatcher) {
+            val viewModel = ringingOutgoingCall()
+
+            advanceTimeBy(44_000)
+            signaling.newSession.receive(joiner)
+            advanceTimeBy(16_000)
+            runCurrent()
+
+            assertThat(viewModel.state.value.phase)
+                .isEqualTo(CallPhase.InCall(Instant.fromEpochMilliseconds(44_000)))
+            assertThat(repository.logouts).isEqualTo(0)
+            viewModel.hangUp()
+        }
+
+    @Test
+    fun givenRingingCall_whenHungUpBeforeTimeout_thenEndReasonStaysHungUp() =
+        runTest(rule.testDispatcher) {
+            val viewModel = ringingOutgoingCall()
+
+            advanceTimeBy(10_000)
+            viewModel.hangUp()
+            advanceTimeBy(50_000)
+            runCurrent()
+
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ended(EndReason.HungUp))
+            assertThat(repository.logouts).isEqualTo(1)
+        }
+
+    @Test
+    fun givenIncomingCall_whenNobodyJoinsFor45Seconds_thenStillRinging() =
+        runTest(rule.testDispatcher) {
+            viewModel.onStart(media)
+
+            advanceTimeBy(45_000)
+            runCurrent()
+
+            assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ringing)
+            assertThat(repository.logouts).isEqualTo(0)
+            viewModel.hangUp()
+        }
+
+    /** An outgoing call, created on the backend and ringing in its room, at virtual time zero. */
+    private fun ringingOutgoingCall(): ConferenceViewModel {
+        backend.respondTo("PUT", "/call/", ok("call/call_created.json"))
+        val viewModel = harness.viewModel(CallTarget.Outgoing(CallContact(10, "Jordi", "jordi")))
+        viewModel.onStart(media)
+        backend.awaitRequest()
+        backend.awaitIdle()
+        assertThat(viewModel.state.value.phase).isEqualTo(CallPhase.Ringing)
+        assertThat(repository.joinedRooms).containsExactly("room-1")
+        return viewModel
+    }
 
     @Test
     fun givenCallCreationFails_whenEnded_thenLeavesTheRoom() =
