@@ -61,7 +61,7 @@ class ConferenceActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Not on a recreation: it would remove a newer call's notification.
-        if (savedInstanceState == null) dismissIncomingCallIfInApp(intent)
+        if (savedInstanceState == null) dismissIncomingCallIfAnswered(intent)
         val decision = entryDecisionOrFinish()
         decision?.target?.let(::injectComponent)
         super.onCreate(savedInstanceState)
@@ -108,16 +108,18 @@ class ConferenceActivity : AppCompatActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        dismissIncomingCallIfInApp(intent)
+        dismissIncomingCallIfAnswered(intent)
         log.w("Ignoring a new conference intent while a call is on screen")
     }
 
     /**
-     * Tapping a notification action does not dismiss the notification, so an in-app entry does. The
-     * exported room link never does: another app can start it.
+     * Tapping a notification action does not dismiss the notification, so answering does: an in-app
+     * entry with a room id. The contact call button (an outgoing call, no room id) leaves it, and so
+     * does the exported room link: another app can start it.
      */
-    private fun dismissIncomingCallIfInApp(intent: Intent) {
-        if (conferenceEntryKind(intent.component?.className) == ConferenceEntryKind.InApp) {
+    private fun dismissIncomingCallIfAnswered(intent: Intent) {
+        val inApp = conferenceEntryKind(intent.component?.className) == ConferenceEntryKind.InApp
+        if (inApp && intent.data?.getQueryParameter("roomId") != null) {
             dismissIncomingCallNotification(this)
         }
     }

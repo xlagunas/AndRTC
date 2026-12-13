@@ -177,8 +177,9 @@ class ConferenceViewModel
             }
             // Hung up while the call was being created: the room must not be joined.
             if (ringing) {
-                startRingTimeout()
                 joinRoomUnlessEnded(call.id)
+                // Only once the room is joined, so the timeout can never end the call before it is.
+                startRingTimeout()
             }
         }
 
