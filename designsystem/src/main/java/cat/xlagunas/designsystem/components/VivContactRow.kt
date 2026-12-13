@@ -13,9 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cat.xlagunas.designsystem.R
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.platform.VivListRow
 import cat.xlagunas.designsystem.theme.VivTheme
@@ -38,7 +40,7 @@ fun VivContactRow(
 ) {
     VivListRow(
         headline = name,
-        supporting = if (pending) pendingText else "@$username",
+        supporting = if (pending) pendingText else stringResource(R.string.viv_username_handle, username),
         modifier = (if (pending) modifier.alpha(0.5f) else modifier).semantics(mergeDescendants = true) {},
         leading = { VivAvatar(name, username) },
         trailing =

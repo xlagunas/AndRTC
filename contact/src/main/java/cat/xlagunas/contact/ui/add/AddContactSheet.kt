@@ -36,6 +36,7 @@ import cat.xlagunas.designsystem.components.VivSecondaryButton
 import cat.xlagunas.designsystem.platform.VivListRow
 import cat.xlagunas.designsystem.platform.VivSheet
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.designsystem.R as DesignSystemR
 
 /**
  * The Add contact sheet: a search by name or username (run with the keyboard's search action) and
@@ -114,7 +115,7 @@ private fun ResultRow(
     val friend = result.friend
     VivListRow(
         headline = friend.name,
-        supporting = "@${friend.username}",
+        supporting = stringResource(DesignSystemR.string.viv_username_handle, friend.username),
         leading = { VivAvatar(friend.name, friend.username) },
         modifier = Modifier.testTag("add_result_${friend.username}"),
         trailing = {
