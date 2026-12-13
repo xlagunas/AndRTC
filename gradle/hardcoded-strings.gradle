@@ -1,5 +1,7 @@
 // User-facing text belongs in string resources. Android lint's HardcodedText sees neither
-// Compose/Kotlin nor manifests, so this scans the sources itself.
+// Compose/Kotlin nor manifests, so this scans the sources itself. In Kotlin it flags any literal with
+// a letter at a known UI call or argument, and any literal that reads as prose (PROSE) anywhere
+// except in logs, exceptions, preconditions, test tags, annotations, indexes, comparisons and previews.
 
 class HardcodedStrings {
 
@@ -18,6 +20,15 @@ class HardcodedStrings {
             [call: /\bToast\s*\.\s*makeText\s*\(/, index: 1, name: 'text'],
             [call: /\bSnackbar\s*\.\s*make\s*\(/, index: 1, name: 'text'],
     ]
+
+    // Text that reads as words for a person: two words, or one capitalised word ("Hang up", "Mic").
+    static final PROSE = /\p{L}{2,}\s+\p{L}{2,}|^\W*\p{Lu}\p{Ll}+\W*$/
+
+    // Calls, annotations and lambdas whose literals never reach the screen: logs, exceptions,
+    // preconditions, test tags.
+    static final NON_UI = ~(/(?:\b(?:log|logger|Logger|Log)\s*\.\s*\w+|\.\s*(?:[vdiwea]|verbose|debug|info|warn)|/ +
+            /\b(?:\p{Lu}\w*)?(?:Exception|Error)|\b(?:error|require|requireNotNull|check|checkNotNull|TODO|testTag)|/ +
+            /@[\w.:]+)\s*$/)
 
     static final PREVIEW = /@(?![\w.]*PreviewParameter)(?:\w+:)?[\w.]*Preview\w*/
 
@@ -58,6 +69,11 @@ class HardcodedStrings {
             }
         }
 
+        // Prose anywhere else, also through `val`s, `if`, `when` and elvis, unless compared or in a non-UI call.
+        literals.each { offset, text ->
+            if (text =~ PROSE && !isCompared(masked, offset) && !inNonUiCall(masked, offset)) candidates << offset
+        }
+
         def previews = previewRanges(masked)
         def lines = source.split('\n', -1)
         candidates.findAll { offset ->
@@ -82,10 +98,7 @@ class HardcodedStrings {
                 String quote = code.startsWith('"""', i) ? '"""' : '"'
                 int end = code.indexOf(quote, i + quote.length())
                 end = end < 0 ? code.length() : end + quote.length()
-                int next = skipSpace(code, end)
-                boolean compared = ['->', '==', '!='].any { code.startsWith(it, next) } ||
-                        code.substring(Math.max(0, i - 4), i).trim() ==~ /.*[=!]=/
-                if (!compared) found << i
+                if (!isCompared(code, i)) found << i
                 i = end
                 continue
             }
@@ -123,6 +136,45 @@ class HardcodedStrings {
             i++
         }
         found
+    }
+
+    // Whether the literal at `quote` is a comparison operand or a `when` branch key.
+    private static boolean isCompared(String code, int quote) {
+        String q = code.startsWith('"""', quote) ? '"""' : '"'
+        int end = code.indexOf(q, quote + q.length())
+        int next = skipSpace(code, end < 0 ? code.length() : end + q.length())
+        ['->', '==', '!='].any { code.startsWith(it, next) } ||
+                code.substring(Math.max(0, quote - 4), quote).trim() ==~ /.*[=!]=/
+    }
+
+    // Whether any bracket open at `offset` is an index, or belongs to a NON_UI call or its trailing lambda.
+    private static boolean inNonUiCall(String code, int offset) {
+        int depth = 0
+        for (int i = offset - 1; i >= 0; i--) {
+            String c = code[i]
+            if (c in [')', ']', '}']) depth++
+            if (!(c in ['(', '[', '{']) || depth-- > 0) continue
+            depth = 0
+            if (c == '[') return true
+            int callee = i
+            if (c == '{') {
+                int before = i - 1
+                while (before >= 0 && Character.isWhitespace(code.charAt(before))) before--
+                if (before >= 0 && code[before] == ')') callee = opening(code, before)
+            }
+            if (code.substring(Math.max(0, callee - 80), callee) =~ NON_UI) return true
+        }
+        false
+    }
+
+    // Offset of the bracket opening the one at `close`.
+    private static int opening(String code, int close) {
+        int depth = 0
+        for (int i = close; i >= 0; i--) {
+            if (code[i] in [')', ']', '}']) depth++
+            if (code[i] in ['(', '[', '{'] && --depth == 0) return i
+        }
+        0
     }
 
     // Whether the innermost bracket still open at `offset` is a parenthesis.
@@ -264,15 +316,22 @@ class HardcodedStrings {
                 i = skipSpace(code, i + word.end())
                 if (i < code.length() && code[i] == '(') i = skipSpace(code, closing(code, i) + 1)
             }
-            if (!code.startsWith('fun', i)) continue
-            int parameters = code.indexOf('(', i)
-            if (parameters < 0) continue
-            int body = closing(code, parameters) + 1
-            while (body < code.length() && code[body] != '{' && code[body] != '=') body++
-            if (body >= code.length()) continue
-            ranges << (matcher.start()..(code[body] == '{' ? closing(code, body) : expressionEnd(code, body + 1)))
+            if (code.startsWith('fun', i)) ranges << (matcher.start()..functionEnd(code, i))
         }
+        // Sample helpers that only previews call are named after them (`ButtonsPreviewColumn`).
+        def helpers = code =~ /\bfun\s+\w*Preview\w*\s*\(/
+        while (helpers.find()) ranges << (helpers.start()..functionEnd(code, helpers.start()))
         ranges
+    }
+
+    // Offset where the function declared at `fun` ends (its block or expression body).
+    private static int functionEnd(String code, int fun) {
+        int parameters = code.indexOf('(', fun)
+        if (parameters < 0) return fun
+        int body = closing(code, parameters) + 1
+        while (body < code.length() && code[body] != '{' && code[body] != '=') body++
+        if (body >= code.length()) return fun
+        code[body] == '{' ? closing(code, body) : expressionEnd(code, body + 1)
     }
 
     private static int skipSpace(String code, int from) {
@@ -354,6 +413,20 @@ class HardcodedStrings {
             ['Field(text = map.getValue("key"), error = errorFor("field"), body = payload)', 0],
             ['Text(\n    // note\n    "Hello",\n)\nText(/* n */ "Hello")', 2],
             ['@Preview\nannotation class Previews\n\nfun Q() {\n    Text("Real")\n}', 1],
+            // Prose outside the listed calls, also through `val`s, `if`, `when` and elvis.
+            ['NotificationCompat.Action(icon, "Decline", intent)\nchannel.description = "Incoming calls"', 2],
+            ['builder.setMessage("Are you sure?").setPositiveButton("Delete it", null)', 2],
+            ['VivSheet("Add contact")\nVivSearchField(q, {}, "Search contacts", "Clear")', 3],
+            ['CallScreen(calling = "Calling", on = "On")\ndisplayMessage(R.string.saved, "Undo")', 3],
+            ['val label = when (phase) {\n    Ringing -> "Ringing"\n    else -> "Hang up"\n}', 2],
+            ['val text = if (x) "Yes" else name ?: "Unknown"', 2],
+            ['log.e(t) { "Call failed" }\nLogger.withTag("Tag").w("Ignoring call")\nrequire(x) { "Must be set" }', 0],
+            ['throw IllegalStateException("Bad state")\nclass E : Exception("Token not found")\nerror("Not here")', 0],
+            ['Modifier.testTag("Contacts list")\n@Suppress("Some Thing")\nTODO("not implemented")', 0],
+            ['when (x) {\n    "Raw Text" -> 1\n}\nif (a == "Hello") b\nmap["Some Key"]', 0],
+            ['val key = "contact_id"\nclient.get("/contact/list")\nicon("ArrowBack", "M12 9c-1.6 0-3.15.25-4.6.72")', 0],
+            ['@Composable\nprivate fun ButtonsPreviewColumn() {\n    VivPrimaryButton("Log in", {})\n    Sample("Ada Lovelace")\n}', 0],
+            ['val text = "on"\nTextOf("99+")', 0],
     ]
 
     static final XML_SAMPLES = [
@@ -377,7 +450,7 @@ class HardcodedStrings {
 tasks.register('checkHardcodedStrings') {
     group = 'verification'
     description = 'Fails on literal user-facing text in Kotlin, layout XML and manifests. ' +
-            'Known limit: a literal passed through a variable is not detected.'
+            'Known limits: text with no prose shape (one lowercase word, no letters) outside the listed calls.'
     def shippedSources = fileTree(rootDir) {
         include '*/src/*/java/**/*.kt'
         include '*/src/*/kotlin/**/*.kt'

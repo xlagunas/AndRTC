@@ -108,13 +108,21 @@ class ContactViewModel
         }
 
         fun acceptContactRequest(friend: Friend) {
-            runAction(ContactAction.Accept(friend), success = "Added new contact", failure = "AddContact error") {
+            runAction(
+                ContactAction.Accept(friend),
+                success = "Added new contact",
+                failure = "AddContact error",
+            ) { // hardcoded-ok: log messages
                 contactRepository.addContact(friend)
             }
         }
 
         fun rejectContactRequest(friend: Friend) {
-            runAction(ContactAction.Reject(friend), success = "Rejected contact", failure = "RejectContact error") {
+            runAction(
+                ContactAction.Reject(friend),
+                success = "Rejected contact",
+                failure = "RejectContact error",
+            ) { // hardcoded-ok: log messages
                 contactRepository.rejectContact(friend)
             }
         }

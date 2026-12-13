@@ -85,9 +85,7 @@ private fun VivContactRowPreviewDark() {
 @Composable
 private fun ContactRowPreviewColumn() {
     Column {
-        // hardcoded-ok: preview sample
         VivContactRow("Ada Lovelace", "ada", {}, "Call Ada Lovelace")
-        // hardcoded-ok: preview sample
         VivContactRow("Grace Hopper", "grace", {}, "Call Grace Hopper", pending = true, pendingText = "Waiting for reply")
     }
 }

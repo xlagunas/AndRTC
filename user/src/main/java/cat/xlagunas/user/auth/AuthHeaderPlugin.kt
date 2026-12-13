@@ -4,8 +4,9 @@ import cat.xlagunas.core.persistence.AuthDataStore
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 
-const val AUTH_HEADER = "Authorization"
+const val AUTH_HEADER = HttpHeaders.Authorization
 
 /** Adds the stored token unless the request already has an `Authorization` header. */
 @Suppress("FunctionName")

@@ -105,9 +105,7 @@ private fun VivAvatarPreviewDark() {
 @Composable
 private fun AvatarPreviewRow() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // hardcoded-ok: preview sample
         VivAvatar("Ada Lovelace", "ada")
-        // hardcoded-ok: preview sample
         VivAvatar("bob", "bob", size = 56.dp)
     }
 }

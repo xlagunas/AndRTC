@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 object VivIcons {
     val Videocam: ImageVector by lazy {
         icon(
+            // hardcoded-ok: vector name
             "Videocam",
             "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z",
         )
@@ -24,6 +25,7 @@ object VivIcons {
     }
     val Mic: ImageVector by lazy {
         icon(
+            // hardcoded-ok: vector name
             "Mic",
             "M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 " +
                 "3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 " +
@@ -62,6 +64,7 @@ object VivIcons {
     }
     val Close: ImageVector by lazy {
         icon(
+            // hardcoded-ok: vector name
             "Close",
             "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
         )
@@ -83,6 +86,7 @@ object VivIcons {
     }
     val Search: ImageVector by lazy {
         icon(
+            // hardcoded-ok: vector name
             "Search",
             "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 " +
                 "9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 " +
