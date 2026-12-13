@@ -22,11 +22,11 @@ import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
-import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -44,7 +44,7 @@ class ContactCoreHarness(
     val time = FakeTimeProvider()
     val appMessages = AppMessages()
 
-    val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    val settings = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.
@@ -121,7 +121,7 @@ class ContactCoreHarness(
     }
 
     fun cacheTimestamp(): Long? =
-        settings.takeIf { it.hasKey(ContactCacheImpl.LAST_MODIFIED_DATE) }
+        settings.takeIf { it.contains(ContactCacheImpl.LAST_MODIFIED_DATE) }
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
     /**

@@ -2,13 +2,13 @@ package cat.xlagunas.contact.data
 
 import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.TimeProvider
-import com.russhwolf.settings.Settings
+import cat.xlagunas.core.persistence.KeyValueStore
 import javax.inject.Inject
 
 class ContactCacheImpl
     @Inject
     constructor(
-        private val settings: Settings,
+        private val settings: KeyValueStore,
         private val timeProvider: TimeProvider,
     ) : ContactCache {
         override suspend fun invalidateCache() {

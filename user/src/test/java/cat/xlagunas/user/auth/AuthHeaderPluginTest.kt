@@ -5,10 +5,10 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import cat.xlagunas.core.network.HttpClientFactory
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.ReceivedRequest
 import cat.xlagunas.test.utils.http.ok
-import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -21,7 +21,7 @@ class AuthHeaderPluginTest {
     @get:Rule
     val backend = FakeBackend()
 
-    private val store = AuthPreferenceDataStore(MapSettings())
+    private val store = AuthPreferenceDataStore(InMemoryKeyValueStore())
     private var ktor: HttpClient? = null
 
     @After

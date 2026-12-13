@@ -32,10 +32,10 @@ import cat.xlagunas.push.PushTokenPresenter
 import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakePushTokenProvider
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
-import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -56,7 +56,7 @@ class PushCoreHarness(
 
     val pushTokenProvider = FakePushTokenProvider()
 
-    val settings = MapSettings(java.util.concurrent.ConcurrentHashMap())
+    val settings = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
     // In-memory database on the Android driver (foreign keys on), shared by both DAOs.
@@ -133,7 +133,7 @@ class PushCoreHarness(
     }
 
     fun cacheTimestamp(): Long? =
-        settings.takeIf { it.hasKey(ContactCacheImpl.LAST_MODIFIED_DATE) }
+        settings.takeIf { it.contains(ContactCacheImpl.LAST_MODIFIED_DATE) }
             ?.getLong(ContactCacheImpl.LAST_MODIFIED_DATE, 0L)
 
     fun close() {

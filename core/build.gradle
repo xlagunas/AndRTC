@@ -79,7 +79,6 @@ dependencies {
     implementation libs.material
 
     api libs.coroutines.core
-    api libs.multiplatform.settings
     api libs.ktor.client.core
     api libs.ktor.client.content.negotiation
     api libs.ktor.serialization.kotlinx.json

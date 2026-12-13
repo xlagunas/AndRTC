@@ -4,7 +4,7 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import cat.xlagunas.test.utils.CoreTestRule
-import com.russhwolf.settings.MapSettings
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -13,7 +13,7 @@ class AuthPreferenceDataStoreTest {
     @get:Rule
     val coreRule = CoreTestRule()
 
-    private val settings = MapSettings()
+    private val settings = InMemoryKeyValueStore()
 
     @Test
     fun givenNoStoredUser_whenObservingCurrentUserId_thenEmitsMinusOne() =

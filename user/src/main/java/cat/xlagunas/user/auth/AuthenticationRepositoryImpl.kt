@@ -1,12 +1,12 @@
 package cat.xlagunas.user.auth
 
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.user.User
 import cat.xlagunas.user.UserConverter
 import co.touchlab.kermit.Logger
-import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -23,7 +23,7 @@ class AuthenticationRepositoryImpl
         private val userConverter: UserConverter,
         private val dispatchers: CoroutineDispatchers,
         private val dataStore: AuthDataStore,
-        private val settings: Settings,
+        private val settings: KeyValueStore,
     ) : AuthenticationRepository {
         override suspend fun findUser(): User? = userDao.findUser()?.let(userConverter::toUser)
 

@@ -7,13 +7,12 @@ import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
-import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
 import org.webrtc.EglBase
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The conference screen wired by hand with the real call creation core underneath. Only the edges
@@ -28,7 +27,7 @@ class ConferenceCoreHarness(
     val repository = FakeConferenceRepository(signaling.newSession.flow())
     val clock = TestClock(rule.testDispatcher.scheduler)
 
-    private val dataStore: AuthDataStore = AuthPreferenceDataStore(MapSettings(ConcurrentHashMap()))
+    private val dataStore: AuthDataStore = AuthPreferenceDataStore(InMemoryKeyValueStore())
 
     private val ktorClient: HttpClient =
         HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }

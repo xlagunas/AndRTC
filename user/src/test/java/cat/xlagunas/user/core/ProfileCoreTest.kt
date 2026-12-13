@@ -106,8 +106,8 @@ class ProfileCoreTest {
                 assertThat(awaitItem()).isEqualTo(LogoutState.InProgress)
                 expectNoEvents()
             }
-            assertThat(harness.settings.hasKey("LAST_MODIFIED_DATE")).isFalse()
-            assertThat(harness.settings.hasKey("pushTokenRegistered")).isFalse()
+            assertThat(harness.settings.contains("LAST_MODIFIED_DATE")).isFalse()
+            assertThat(harness.settings.contains("pushTokenRegistered")).isFalse()
         }
 
     @Test

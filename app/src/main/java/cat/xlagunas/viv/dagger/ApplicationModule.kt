@@ -14,14 +14,14 @@ import cat.xlagunas.contact.domain.TimeProvider
 import cat.xlagunas.core.di.ApplicationScope
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.core.persistence.AuthDataStore
+import cat.xlagunas.core.persistence.KeyValueStore
+import cat.xlagunas.core.persistence.SharedPreferencesKeyValueStore
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.TopActivityProvider
-import com.russhwolf.settings.Settings
-import com.russhwolf.settings.SharedPreferencesSettings
 import dagger.Module
 import dagger.Provides
 import kotlinx.coroutines.CoroutineScope
@@ -36,8 +36,8 @@ class ApplicationModule {
 
     @Provides
     @Singleton
-    fun provideSettings(context: Context): Settings =
-        SharedPreferencesSettings(context.getSharedPreferences("preferences", Context.MODE_PRIVATE))
+    fun provideKeyValueStore(context: Context): KeyValueStore =
+        SharedPreferencesKeyValueStore(context.getSharedPreferences("preferences", Context.MODE_PRIVATE))
 
     @Provides
     fun provideCoroutineDispatchers() = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)
@@ -55,7 +55,7 @@ class ApplicationModule {
 
     @Provides
     @Singleton
-    fun provideAuthDataStore(settings: Settings): AuthDataStore = AuthPreferenceDataStore(settings)
+    fun provideAuthDataStore(settings: KeyValueStore): AuthDataStore = AuthPreferenceDataStore(settings)
 
     @Provides
     fun provideTimeProvider(): TimeProvider = SystemTimeProvider()
