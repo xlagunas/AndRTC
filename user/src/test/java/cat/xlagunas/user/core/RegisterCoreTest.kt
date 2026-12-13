@@ -8,9 +8,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotNull
 import assertk.assertions.isNull
-import assertk.assertions.prop
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -18,6 +16,7 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.User
+import cat.xlagunas.user.auth.AuthError
 import cat.xlagunas.user.register.RegisterForm
 import cat.xlagunas.user.register.RegisterUserConverter
 import cat.xlagunas.user.register.RegistrationError
@@ -113,72 +112,67 @@ class RegisterCoreTest {
     }
 
     @Test
-    fun givenExistingUsername_whenRegister_thenErrorAndNoNavigation() {
+    fun givenExistingUsername_whenRegister_thenAlreadyRegisteredErrorAndNoNavigation() {
         backend.respondTo("PUT", "/user/", httpError(409))
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("409") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.UserAlreadyExists))
             assertNoNavigation()
         }
     }
 
     @Test
-    fun givenForbidden_whenRegister_thenErrorAndNoNavigation() {
+    fun givenForbidden_whenRegister_thenInvalidCredentialsErrorAndNoNavigation() {
         backend.respondTo("PUT", "/user/", httpError(403))
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("403") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.InvalidCredentials))
             assertNoNavigation()
         }
     }
 
     @Test
-    fun givenUnauthorized_whenRegister_thenErrorAndNoNavigation() {
+    fun givenUnauthorized_whenRegister_thenInvalidCredentialsErrorAndNoNavigation() {
         backend.respondTo("PUT", "/user/", httpError(401))
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("401") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.InvalidCredentials))
             assertNoNavigation()
         }
     }
 
     @Test
-    fun givenNotFound_whenRegister_thenErrorAndNoNavigation() {
+    fun givenNotFound_whenRegister_thenRejectedErrorAndNoNavigation() {
         backend.respondTo("PUT", "/user/", httpError(404))
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("404") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.Rejected))
             assertNoNavigation()
         }
     }
 
     @Test
-    fun givenServerError_whenRegister_thenError() {
+    fun givenServerError_whenRegister_thenServerError() {
         backend.respondTo("PUT", "/user/", httpError(500))
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("500") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.Server))
             assertNoNavigation()
         }
     }
 
     @Test
-    fun givenDisconnect_whenRegister_thenError() {
+    fun givenDisconnect_whenRegister_thenNoConnectionError() {
         backend.respondTo("PUT", "/user/", disconnect())
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.NoConnection))
             assertNoNavigation()
         }
     }

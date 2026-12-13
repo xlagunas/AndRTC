@@ -2,6 +2,12 @@
     <string name="registration_successful">%s successfully registered, please log in</string>
     <string name="logout_error">Could not log out. Check your connection and try again.</string>
     <string name="retry">Retry</string>
+    <string name="login_error_authentication">Authentication error</string>
+    <string name="error_user_already_registered">User already registered</string>
+    <string name="error_request_rejected">The server didn’t accept the request. Check your details and try again.</string>
+    <string name="error_server">Server error. Try again later.</string>
+    <string name="error_no_connection">No connection. Check your network and try again.</string>
+    <string name="error_unknown">Something went wrong</string>
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Log in to call your contacts.</string>
     <string name="login_button">Log in</string>

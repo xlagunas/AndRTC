@@ -8,8 +8,6 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
-import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotIn
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import cat.xlagunas.core.message.AppMessage
@@ -23,6 +21,7 @@ import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
+import cat.xlagunas.user.auth.AuthError
 import cat.xlagunas.user.login.InvalidLoginState
 import cat.xlagunas.user.login.LoginState
 import cat.xlagunas.user.login.SuccessLoginState
@@ -102,7 +101,7 @@ class LoginCoreTest {
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isEqualTo(InvalidLoginState("Authentication error"))
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.InvalidCredentials))
             harness.awaitHttpIdle()
             assertThat(harness.appMessages.pending.value).isNull()
         }
@@ -153,7 +152,7 @@ class LoginCoreTest {
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isEqualTo(InvalidLoginState("Authentication error"))
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.InvalidCredentials))
             assertNoNavigation()
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
             assertThat(backend.requests.map { it.path }).containsExactly("/auth")
@@ -166,52 +165,52 @@ class LoginCoreTest {
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isEqualTo(InvalidLoginState("User already registered"))
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.UserAlreadyExists))
             assertNoNavigation()
         }
     }
 
     @Test
-    fun givenServerError_whenLogin_thenRawErrorMessageAndNoNavigation() {
+    fun givenServerError_whenLogin_thenServerErrorAndNoSession() {
         backend.respondTo("POST", "/auth", httpError(500))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertRawErrorMessage(awaitItem())
-            assertNoNavigation()
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Server))
+            assertNoSession()
         }
     }
 
     @Test
-    fun givenDisconnect_whenLogin_thenRawErrorMessageAndNoNavigation() {
+    fun givenDisconnect_whenLogin_thenNoConnectionErrorAndNoSession() {
         backend.respondTo("POST", "/auth", disconnect())
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertRawErrorMessage(awaitItem())
-            assertNoNavigation()
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.NoConnection))
+            assertNoSession()
         }
     }
 
     @Test
-    fun givenMalformedAuthResponse_whenLogin_thenErrorAndNoNavigation() {
+    fun givenMalformedAuthResponse_whenLogin_thenGenericErrorAndNoSession() {
         backend.respondTo("POST", "/auth", malformedJson())
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
-            assertNoNavigation()
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Unknown))
+            assertNoSession()
         }
     }
 
     @Test
-    fun givenUserFetchFails_whenLogin_thenErrorAndNoUserPersisted() {
+    fun givenUserFetchFails_whenLogin_thenServerErrorAndNoUserPersisted() {
         backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", httpError(500))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Server))
             assertNoNavigation()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
             assertThat(harness.userDao.loadAllByUserId(3)).isEmpty()
@@ -220,12 +219,12 @@ class LoginCoreTest {
     }
 
     @Test
-    fun givenForbidden_whenLogin_thenErrorAndNoNavigation() {
+    fun givenForbidden_whenLogin_thenAuthenticationErrorAndNoNavigation() {
         backend.respondTo("POST", "/auth", httpError(403))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.InvalidCredentials))
             assertNoNavigation()
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
         }
@@ -237,74 +236,74 @@ class LoginCoreTest {
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isEqualTo(InvalidLoginState("Authentication error"))
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.InvalidCredentials))
             assertNoSession()
         }
     }
 
     @Test
-    fun givenUserFetchDisconnects_whenLogin_thenErrorAndNoSession() {
+    fun givenUserFetchDisconnects_whenLogin_thenNoConnectionErrorAndNoSession() {
         givenUserFetchFailsWith(disconnect())
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.NoConnection))
             assertNoSession()
         }
     }
 
     @Test
-    fun givenNotFound_whenLogin_thenRawErrorMessageAndNoSession() {
+    fun givenNotFound_whenLogin_thenRejectedErrorAndNoSession() {
         backend.respondTo("POST", "/auth", httpError(404))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertRawErrorMessage(awaitItem())
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Rejected))
             assertNoSession()
         }
     }
 
     @Test
-    fun givenUserFetchForbidden_whenLogin_thenRawErrorMessageAndNoSession() {
+    fun givenUserFetchForbidden_whenLogin_thenAuthenticationErrorAndNoSession() {
         givenUserFetchFailsWith(httpError(403))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertRawErrorMessage(awaitItem())
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.InvalidCredentials))
             assertNoSession()
         }
     }
 
     @Test
-    fun givenUserFetchNotFound_whenLogin_thenRawErrorMessageAndNoSession() {
+    fun givenUserFetchNotFound_whenLogin_thenRejectedErrorAndNoSession() {
         givenUserFetchFailsWith(httpError(404))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertRawErrorMessage(awaitItem())
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Rejected))
             assertNoSession()
         }
     }
 
     @Test
-    fun givenUserResponseWithoutEmail_whenLogin_thenErrorAndNoSession() {
+    fun givenUserResponseWithoutEmail_whenLogin_thenGenericErrorAndNoSession() {
         backend.respondTo("POST", "/auth", ok("user/auth_token.json"))
         backend.respondTo("GET", "/user/", ok("user/user_anna_without_email.json"))
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Unknown))
             assertNoSession()
         }
     }
 
     @Test
-    fun givenMalformedUserResponse_whenLogin_thenErrorAndNoSession() {
+    fun givenMalformedUserResponse_whenLogin_thenGenericErrorAndNoSession() {
         givenUserFetchFailsWith(malformedJson())
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isInstanceOf(InvalidLoginState::class)
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Unknown))
             assertNoSession()
         }
     }
@@ -363,7 +362,7 @@ class LoginCoreTest {
 
         runLogin {
             assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-            assertThat(awaitItem()).isEqualTo(InvalidLoginState("Something went wrong"))
+            assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.Unknown))
             assertNoNavigation()
             assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
             assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
@@ -377,7 +376,7 @@ class LoginCoreTest {
             backend.respondTo("POST", "/auth", httpError(401))
             val viewModel = harness.loginViewModel()
             viewModel.loginState.test {
-                val error = InvalidLoginState("Authentication error")
+                val error = InvalidLoginState(AuthError.InvalidCredentials)
                 assertThat(awaitItem()).isEqualTo(LoginState.Idle)
                 viewModel.login("anna", "secret")
                 assertThat(awaitItem()).isEqualTo(LoginState.Loading)
@@ -397,7 +396,7 @@ class LoginCoreTest {
                 assertThat(awaitItem()).isEqualTo(LoginState.Idle)
                 viewModel.login("anna", "secret")
                 assertThat(awaitItem()).isEqualTo(LoginState.Loading)
-                assertThat(awaitItem()).isEqualTo(InvalidLoginState("Authentication error"))
+                assertThat(awaitItem()).isEqualTo(InvalidLoginState(AuthError.InvalidCredentials))
                 viewModel.onLoginResultHandled()
                 assertThat(awaitItem()).isEqualTo(LoginState.Idle)
             }
@@ -437,15 +436,6 @@ class LoginCoreTest {
         assertThat(harness.dataStore.isAuthTokenAvailable()).isFalse()
         assertThat(harness.dataStore.getCurrentUserId()).isEqualTo(-1L)
         assertThat(harness.userDao.loadAllByUserId(3)).isEmpty()
-    }
-
-    // Pins current behaviour, see #164 (the raw technical text reaches the user)
-    private fun assertRawErrorMessage(state: LoginState) {
-        val message =
-            assertThat(state).isInstanceOf(InvalidLoginState::class)
-                .transform { it.errorMessage }
-        message.given { assertThat(it.isNotBlank()).isTrue() }
-        message.isNotIn("Authentication error", "User already registered", "Something went wrong")
     }
 
     private fun assertNoNavigation() {

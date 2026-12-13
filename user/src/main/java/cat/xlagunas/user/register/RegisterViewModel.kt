@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.User
 import cat.xlagunas.user.auth.AuthenticationRepository
+import cat.xlagunas.user.auth.toAuthError
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,7 @@ class RegisterViewModel
                     throw e
                 } catch (e: Throwable) {
                     log.e("Error registering user", e)
-                    _registrationState.value = RegistrationError(e.message)
+                    _registrationState.value = RegistrationError(e.toAuthError())
                     return@launch
                 }
                 _registrationState.value = Success
