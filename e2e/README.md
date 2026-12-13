@@ -73,7 +73,9 @@ Compose screens (Log in, Register, You) expose their `testTag`s as view ids (`lo
 login lands on the contacts home (`search`). Its top bar avatar (`action_profile`) opens You, and
 `add_contact_button` opens the Add contact sheet (`add_contact_sheet`, search field
 `add_contact_search`, `add_friend_button`, `request_sent_label`). The list is `contacts_list`, with
-`contacts_empty`, `requests_section` and `requests_badge` for pending requests.
+`contacts_empty`, `requests_section` and `requests_badge` for pending requests, and `contact_waiting`
+for a sent request awaiting a reply. The login welcome is `contacts_snackbar`; View snackbars (Log in,
+Register) are `.*snackbar_text`. UI chrome is selected by id; only test data (names, emails) by text.
 
 The call screen lives in the `conference` dynamic feature, so it is installed as a split next to
 the app APK (`adb install-multiple`, above); without it, starting a call fails. Calling a contact

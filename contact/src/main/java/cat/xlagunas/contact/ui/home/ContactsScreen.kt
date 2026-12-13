@@ -216,6 +216,7 @@ private fun ContactList(
                 modifier = Modifier.testTag("contact_row_${item.friend.username}"),
                 pending = item.waitingForReply,
                 pendingText = stringResource(R.string.contacts_waiting_for_reply),
+                pendingTextModifier = Modifier.testTag("contact_waiting"),
                 callButtonModifier = Modifier.testTag("call_friend_button"),
             )
         }

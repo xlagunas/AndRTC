@@ -73,4 +73,5 @@ appId: cat.xlagunas.viv.e2e.dev
     timeout: 10000
 - assertVisible: Marta
 # Jordina's row is dimmed and waits for her reply.
-- assertVisible: Waiting for reply
+- assertVisible:
+    id: contact_waiting

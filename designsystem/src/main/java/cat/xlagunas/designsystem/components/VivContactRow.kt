@@ -36,11 +36,13 @@ fun VivContactRow(
     modifier: Modifier = Modifier,
     pending: Boolean = false,
     pendingText: String = "",
+    pendingTextModifier: Modifier = Modifier,
     callButtonModifier: Modifier = Modifier,
 ) {
     VivListRow(
         headline = name,
         supporting = if (pending) pendingText else stringResource(R.string.viv_username_handle, username),
+        supportingModifier = if (pending) pendingTextModifier else Modifier,
         modifier = (if (pending) modifier.alpha(0.5f) else modifier).semantics(mergeDescendants = true) {},
         leading = { VivAvatar(name, username) },
         trailing =

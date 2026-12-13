@@ -49,6 +49,7 @@ fun VivListRow(
     headline: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    supportingModifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -68,6 +69,7 @@ fun VivListRow(
                 {
                     Text(
                         text = text,
+                        modifier = supportingModifier,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

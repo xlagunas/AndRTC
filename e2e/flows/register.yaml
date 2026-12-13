@@ -96,7 +96,8 @@ appId: cat.xlagunas.viv.e2e.dev
 - tapOn:
     id: register_button
 - extendedWaitUntil:
-    visible: acme successfully registered, please log in
+    visible:
+      id: .*snackbar_text
     timeout: 10000
 # Registration returns to Log in.
 - assertVisible:
