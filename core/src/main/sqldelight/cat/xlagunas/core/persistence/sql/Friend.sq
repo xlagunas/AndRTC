@@ -13,6 +13,9 @@ CREATE TABLE friend (
 selectByUser:
 SELECT * FROM friend WHERE user_id = ?;
 
+selectById:
+SELECT * FROM friend WHERE id = ?;
+
 insertOrReplace:
 INSERT OR REPLACE INTO friend(id, user_id, username, name, email, profile_url, relationship_status) VALUES (?, ?, ?, ?, ?, ?, ?);
 
