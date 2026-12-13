@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import cat.xlagunas.conference.ComponentActivityRegistrationRule
 import cat.xlagunas.conference.domain.CallContact
 import cat.xlagunas.conference.domain.CallPhase
+import cat.xlagunas.conference.domain.EndReason
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -73,6 +75,28 @@ class CallScreenTest {
         composeRule.onNodeWithTag("call_video").performClick()
 
         assertThat(toggleControlsCalls).isEqualTo(1)
+    }
+
+    @Test
+    fun givenNoAnswer_thenShowsNoAnswerMessage() {
+        setContent(CallUiState(phase = CallPhase.Ended(EndReason.NoAnswer), contact = JORDI))
+
+        composeRule.onNodeWithText("No answer").assertExists()
+    }
+
+    @Test
+    fun givenNoAnswer_whenMessageDelayPasses_thenCloses() {
+        var closeCalls = 0
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CloseWhenEnded(phase = CallPhase.Ended(EndReason.NoAnswer), onClose = { closeCalls++ })
+        }
+
+        composeRule.mainClock.advanceTimeBy(CALL_FAILED_MESSAGE_MS - 100)
+        assertThat(closeCalls).isEqualTo(0)
+
+        composeRule.mainClock.advanceTimeBy(200)
+        assertThat(closeCalls).isEqualTo(1)
     }
 
     private companion object {

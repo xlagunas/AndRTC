@@ -16,4 +16,4 @@ sealed interface CallPhase {
     data class Ended(val reason: EndReason) : CallPhase
 }
 
-enum class EndReason { HungUp, PeerLeft, Failed }
+enum class EndReason { HungUp, PeerLeft, Failed, NoAnswer }

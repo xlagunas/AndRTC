@@ -70,7 +70,7 @@ class PushRoutingCoreTest {
         // proves the contacts processor was not used. A "no requests" check would not be
         // deterministic (Ktor client calls are async), so there is none.
         val notification = harness.notifications().single()
-        val roomIntent = shadowOf(notification.actions[0].actionIntent).savedIntent
+        val roomIntent = shadowOf(notification.actions.single { it.title.toString() == "Answer" }.actionIntent).savedIntent
         assertThat(roomIntent.data.toString()).contains("roomId=room-1")
     }
 

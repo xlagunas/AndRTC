@@ -16,6 +16,9 @@ class FriendDao(
     fun observeUserFriends(userId: Long): Flow<List<FriendEntity>> =
         queries.selectByUser(userId, ::FriendEntity).asFlow().mapToList(dispatchers.io)
 
+    suspend fun findFriend(friendId: Long): FriendEntity? =
+        withContext(dispatchers.io) { queries.selectById(friendId, ::FriendEntity).executeAsOneOrNull() }
+
     /** INSERT OR REPLACE: a friend with the same id overwrites the stored row. */
     suspend fun insert(friend: FriendEntity) {
         withContext(dispatchers.io) { insertOrReplace(friend) }

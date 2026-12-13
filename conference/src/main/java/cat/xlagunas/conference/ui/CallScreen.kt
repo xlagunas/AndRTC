@@ -56,12 +56,13 @@ import org.webrtc.EglBase
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 
-/** How long the failed call message shows before the screen closes. */
+/** How long the failed or unanswered call message shows before the screen closes. */
 internal const val CALL_FAILED_MESSAGE_MS = 2_500L
 
 /**
  * The call screen of [viewModel], with the WebRTC renderers embedded. Calls [onClose] when the
- * call ends: at once when hung up or when the peer left, after [CALL_FAILED_MESSAGE_MS] when it failed.
+ * call ends: at once when hung up or when the peer left, after [CALL_FAILED_MESSAGE_MS] when it failed
+ * or nobody answered.
  */
 @Composable
 internal fun CallScreen(
@@ -72,14 +73,8 @@ internal fun CallScreen(
     val elapsed by viewModel.elapsed.collectAsStateWithLifecycle()
     val participants by viewModel.remoteParticipants.collectAsStateWithLifecycle()
     val localVideo by viewModel.localVideo.collectAsStateWithLifecycle()
-    val currentOnClose by rememberUpdatedState(onClose)
     val phase = state.phase
-    LaunchedEffect(phase) {
-        if (phase is CallPhase.Ended) {
-            if (phase.reason == EndReason.Failed) delay(CALL_FAILED_MESSAGE_MS)
-            currentOnClose()
-        }
-    }
+    CloseWhenEnded(phase, onClose)
     // As CallScreenContent lays them out: no remote video while ringing.
     val shownRemotes = if (phase is CallPhase.InCall) participants.size else 0
     val localOverlaps = conferenceLayout(shownRemotes).localOverlaps
@@ -111,6 +106,21 @@ internal fun CallScreen(
         onFlipCamera = viewModel::flipCamera,
         onHangUp = viewModel::hangUp,
     )
+}
+
+/** Calls [onClose] once [phase] is ended: after [CALL_FAILED_MESSAGE_MS] when there is a message to read. */
+@Composable
+internal fun CloseWhenEnded(
+    phase: CallPhase,
+    onClose: () -> Unit,
+) {
+    val currentOnClose by rememberUpdatedState(onClose)
+    LaunchedEffect(phase) {
+        if (phase is CallPhase.Ended) {
+            if (phase.reason == EndReason.Failed || phase.reason == EndReason.NoAnswer) delay(CALL_FAILED_MESSAGE_MS)
+            currentOnClose()
+        }
+    }
 }
 
 /**
@@ -149,6 +159,7 @@ internal data class CallScreenTexts(
     val calling: String,
     val connecting: String,
     val failed: String,
+    val noAnswer: String,
     val controls: VivCallControlLabels,
 )
 
@@ -159,6 +170,7 @@ internal fun callScreenTexts(): CallScreenTexts =
         calling = stringResource(R.string.call_calling),
         connecting = stringResource(R.string.call_connecting),
         failed = stringResource(R.string.call_failed),
+        noAnswer = stringResource(R.string.call_no_answer),
         controls =
             VivCallControlLabels(
                 mic = stringResource(R.string.call_mic),
@@ -203,7 +215,11 @@ internal fun CallScreenContent(
         ) {
             val phase = state.phase
             if (phase is CallPhase.Ended) {
-                if (phase.reason == EndReason.Failed) CallFailed(texts.failed)
+                when (phase.reason) {
+                    EndReason.Failed -> CallFailed(texts.failed)
+                    EndReason.NoAnswer -> CallFailed(texts.noAnswer)
+                    EndReason.HungUp, EndReason.PeerLeft -> Unit
+                }
                 return@Box
             }
             val ringing = phase !is CallPhase.InCall
@@ -366,7 +382,7 @@ private fun ElapsedTimer(
     }
 }
 
-/** Why the call could not start, centred on the dark background; the host closes the screen. */
+/** Why the call did not happen, centred on the dark background; the host closes the screen. */
 @Composable
 private fun CallFailed(message: String) {
     Box(

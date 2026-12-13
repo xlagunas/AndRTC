@@ -51,7 +51,7 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
-        <!-- The in-app entry (contact call button, notification Accept action; ConferenceEntry in core).
+        <!-- The in-app entry (contact call button, notification Answer action; ConferenceEntry in core).
              Not exported, so no other app can start it: the activity trusts its contact extras and joins
              without asking only when the intent's component is this alias. -->
         <activity-alias

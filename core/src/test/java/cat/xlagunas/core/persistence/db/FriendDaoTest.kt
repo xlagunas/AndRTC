@@ -7,6 +7,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.messageContains
 import assertk.assertions.prop
 import assertk.assertions.single
@@ -136,5 +137,23 @@ class FriendDaoTest {
                 assertThat(awaitItem()).containsExactly(friend(11, 1), friend(12, 1))
                 expectNoEvents()
             }
+        }
+
+    @Test
+    fun givenStoredFriend_whenFoundById_thenReturnsIt() =
+        runTest {
+            val friendDao = friendDao()
+            friendDao.insert(listOf(friend(10, 1), friend(11, 1)))
+
+            assertThat(friendDao.findFriend(10)).isEqualTo(friend(10, 1))
+        }
+
+    @Test
+    fun givenUnknownId_whenFoundById_thenReturnsNull() =
+        runTest {
+            val friendDao = friendDao()
+            friendDao.insert(friend(10, 1))
+
+            assertThat(friendDao.findFriend(99)).isNull()
         }
 }

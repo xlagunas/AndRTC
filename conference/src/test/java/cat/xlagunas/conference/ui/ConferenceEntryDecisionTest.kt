@@ -33,7 +33,7 @@ class ConferenceEntryDecisionTest {
 
     @Test
     fun givenInAppRoom_whenDeciding_thenJoinsWithoutConfirmation() {
-        // The notification Accept action: the tap on Accept is the user's consent.
+        // The notification Answer action: the tap on Answer is the user's consent.
         assertThat(conferenceEntryDecision(ConferenceEntryKind.InApp, "room-9", null, null, null))
             .isEqualTo(ConferenceEntryDecision.Start(CallTarget.Incoming("room-9")))
     }

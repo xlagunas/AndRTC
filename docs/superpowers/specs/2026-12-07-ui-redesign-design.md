@@ -29,7 +29,7 @@ navigation an Android user (and later an iOS user) expects without thinking.
 - Chats, call history, a Calls tab, editing the profile, profile photos.
 - System call integration (Android `ConnectionService`/Telecom full-screen incoming call,
   iOS CallKit). Incoming calls stay a notification.
-- Backend changes beyond adding the caller's identity to the call push (see "Call lifecycle").
+- Backend changes beyond adding the caller's id to the call push (see "Call lifecycle").
 - A full SwiftUI or "looks made by Apple" iOS UI (Liquid Glass etc.). May be revisited later.
 
 ## Anti-goals
@@ -187,21 +187,23 @@ alerts and permission dialogs, notifications, haptics, scroll physics.
 - In a 1:1 call, when the other person leaves, the call screen closes on its own.
 - Ringing timeout: the caller's call ends with "No answer" when nobody joins in time, and the
   callee's notification expires after the same time.
-- The incoming call notification shows the caller's name and avatar from the push payload, and
-  falls back to no name when the fields are missing (layer 1 test on `CallMessageProcessor`,
-  plus the backend change in the backend's own repository).
+- The incoming call notification shows the caller's name and avatar from the app's local
+  contacts, looked up by the caller id in the push (`params.senderId`), and falls back to
+  "Incoming video call" when the id is missing or unknown (layer 1 test on
+  `CallMessageProcessor`, plus the backend change in the backend's own repository).
 
 ## Call lifecycle (user decisions)
 
 - The caller's ringing screen shows the contact's name and avatar, passed from the contact list
   when the call starts (the app already has them).
 - "Ringing" becomes "in call" when the first remote peer joins.
-- **The incoming call shows who is calling: name and avatar.** Today the call push only carries
-  the room id (`CallMessageProcessor`), so this **needs a backend change**: the call push payload
-  adds the caller's identity (at least id, full name and username; avatar URL when profile photos
-  exist). Until there are photos, the avatar is the caller's initials on their derived colour,
-  used as the notification's large icon. The app falls back to "Incoming video call" without a
-  name if the fields are missing, so app and backend can ship in either order.
+- **The incoming call shows who is calling: name and avatar.** The call push carries only the
+  caller's user id next to the room id (`params.senderId`, added by a backend change). The app
+  looks the caller up in its local contacts (`friend` table) and takes the name and avatar from
+  there; until there are photos, the avatar is the caller's initials on their derived colour,
+  used as the notification's large icon. The app falls back to "Incoming video call" when the
+  id is missing or unknown (for example, a push while logged out), so app and backend can ship
+  in either order.
 - **Decline only dismisses the notification**; the caller is not told. (`CallRepository.rejectCall`
   and `acceptCall` are `TODO()` stubs today and stay unused.)
 - **Ringing timeout (user decision): 45 s.** If no remote peer joins within it, the caller's

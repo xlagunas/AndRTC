@@ -94,6 +94,7 @@ class PushCoreHarness(
                 NotificationManagerCompat.from(context),
                 CALL_CHANNEL_ID,
                 rule.testScope,
+                friendDao,
             )
     }
 

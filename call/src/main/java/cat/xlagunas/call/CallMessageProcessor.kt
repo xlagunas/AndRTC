@@ -5,20 +5,31 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import cat.xlagunas.core.call.RingingCall
 import cat.xlagunas.core.di.ApplicationScope
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.core.network.HttpClientFactory
+import cat.xlagunas.core.persistence.db.FriendDao
+import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.push.Message
 import cat.xlagunas.core.push.MessageProcessor
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import javax.inject.Inject
 
 private val log = Logger.withTag("CallMessageProcessor")
@@ -30,37 +41,88 @@ class CallMessageProcessor
         private val notificationManager: NotificationManagerCompat,
         @ChannelId private val channelId: String,
         @ApplicationScope private val scope: CoroutineScope,
+        private val friendDao: FriendDao,
     ) :
     MessageProcessor {
         @SuppressLint("CheckResult")
         override fun processMessage(message: Message) {
             scope.launch {
-                val callId = extractRoomId((message as CallMessage).params)
+                val params = HttpClientFactory.json.parseToJsonElement((message as CallMessage).params).jsonObject
+                val callId = extractRoomId(params)
                 log.d("Processing Call push message for room $callId")
-                startConference(callId)
+                createPriorityNotification(callId, findCaller(params))
             }
         }
 
-        private fun startConference(callId: String) {
-            createPriorityNotification(callId)
+        /** The friend who is calling, or null when the push does not say or it cannot be looked up. */
+        private suspend fun findCaller(params: JsonObject): FriendEntity? {
+            val senderId = (params["senderId"] as? JsonPrimitive)?.longOrNull ?: return null
+            return try {
+                friendDao.findFriend(senderId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.w(e) { "Could not look up the caller" }
+                null
+            }
         }
 
-        private fun createPriorityNotification(callId: String) {
-            val notification =
+        private fun createPriorityNotification(
+            callId: String,
+            caller: FriendEntity?,
+        ) {
+            val incomingCall = context.getString(R.string.notification_incoming_call)
+            val builder =
                 NotificationCompat.Builder(context, channelId)
-                    .setContentText(context.getString(R.string.notification_message))
-                    .setSmallIcon(android.R.drawable.ic_menu_call)
-                    .addAction(generateAcceptAction(callId))
-                    .build()
-            notificationManager.notify(0, notification)
+                    .setSmallIcon(R.drawable.ic_notification_viv)
+                    .setColor(ContextCompat.getColor(context, R.color.viv_rec))
+                    .setCategory(NotificationCompat.CATEGORY_CALL)
+                    .setTimeoutAfter(RingingCall.TIMEOUT.inWholeMilliseconds)
+                    .addAction(generateDeclineAction())
+                    .addAction(generateAnswerAction(callId))
+            if (caller == null) {
+                builder.setContentTitle(incomingCall)
+            } else {
+                builder
+                    .setContentTitle(caller.name.ifBlank { caller.username })
+                    .setContentText(incomingCall)
+                    .setLargeIcon(callerAvatar(context, caller.name, caller.username))
+            }
+            notificationManager.notify(RingingCall.NOTIFICATION_ID, builder.build())
         }
 
-        private fun generateAcceptAction(callId: String) =
+        private fun generateDeclineAction() =
+            NotificationCompat.Action(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                context.getString(R.string.notification_decline),
+                getDeclineIntent(),
+            )
+
+        private fun getDeclineIntent() =
+            PendingIntent.getBroadcast(
+                context,
+                1001,
+                Intent(context, DeclineCallReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        private fun generateAnswerAction(callId: String) =
             NotificationCompat.Action(
                 android.R.drawable.ic_menu_call,
-                context.getString(R.string.notification_action_btn),
+                answerTitle(),
                 getConferenceIntent(callId),
             )
+
+        /** "Answer" in the brand red. */
+        private fun answerTitle(): CharSequence =
+            SpannableString(context.getString(R.string.notification_answer)).apply {
+                setSpan(
+                    ForegroundColorSpan(ContextCompat.getColor(context, R.color.viv_rec)),
+                    0,
+                    length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
 
         private fun getConferenceIntent(callId: String) =
             PendingIntent.getActivity(
@@ -79,15 +141,13 @@ class CallMessageProcessor
                         .appendQueryParameter("roomId", callId)
                         .build(),
                 )
-            // Through the non-exported in-app entry: Accept is the user's consent, so the call joins
+            // Through the non-exported in-app entry: Answer is the user's consent, so the call joins
             // without the "Join call?" step that an external link gets.
             return intent
                 .setClassName(context, ConferenceEntry.IN_APP_ENTRY_CLASS)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 
-        private fun extractRoomId(jsonString: String): String {
-            val root = HttpClientFactory.json.parseToJsonElement(jsonString).jsonObject
-            return root.getValue("content").jsonObject.getValue("callId").jsonPrimitive.content
-        }
+        private fun extractRoomId(params: JsonObject): String =
+            params.getValue("content").jsonObject.getValue("callId").jsonPrimitive.content
     }

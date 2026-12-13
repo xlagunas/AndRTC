@@ -1,4 +1,5 @@
 <resources>
-    <string name="notification_message">New call received</string>
-    <string name="notification_action_btn">Accept</string>
+    <string name="notification_incoming_call">Incoming video call</string>
+    <string name="notification_answer">Answer</string>
+    <string name="notification_decline">Decline</string>
 </resources>

@@ -100,6 +100,13 @@ class CallScreenScreenshotTest {
     }
 
     @Test
+    fun givenNoAnswer_thenMatchesBaseline() {
+        capture("call_no_answer", CallUiState(phase = CallPhase.Ended(EndReason.NoAnswer), contact = JORDI))
+
+        composeRule.onNodeWithText("No answer").assertExists()
+    }
+
+    @Test
     fun givenThreePartyCall_thenMatchesBaseline() {
         capture("call_three_party", CallUiState(phase = IN_CALL, contact = JORDI), remoteCount = 3, elapsed = "12:34")
 

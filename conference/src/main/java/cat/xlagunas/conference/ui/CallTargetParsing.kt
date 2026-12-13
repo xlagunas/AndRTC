@@ -23,7 +23,7 @@ internal fun callTargetFrom(
 
 /** How the conference screen was opened. */
 internal enum class ConferenceEntryKind {
-    /** Through the non-exported in-app entry: the contact call button or the notification Accept action. */
+    /** Through the non-exported in-app entry: the contact call button or the notification Answer action. */
     InApp,
 
     /** Through the exported activity: a room link from a browser or any other app. */
