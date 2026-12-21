@@ -34,7 +34,6 @@ import cat.xlagunas.designsystem.platform.VivTopBar
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.user.R
 import cat.xlagunas.user.User
-import cat.xlagunas.core.R as CoreR
 
 /**
  * The "You" screen: the logged-in user's avatar, name, `@username` and read-only details, with
@@ -104,9 +103,9 @@ private fun UserDetails(user: User) {
         )
     }
     VivListSection(title = stringResource(R.string.profile_details)) {
-        DetailRow(stringResource(CoreR.string.hint_user_name), user.firstName, "profile_first_name")
-        DetailRow(stringResource(CoreR.string.hint_user_last_name), user.lastName, "profile_last_name")
-        DetailRow(stringResource(CoreR.string.hint_user_email), user.email, "profile_email")
+        DetailRow(stringResource(R.string.hint_user_name), user.firstName, "profile_first_name")
+        DetailRow(stringResource(R.string.hint_user_last_name), user.lastName, "profile_last_name")
+        DetailRow(stringResource(R.string.hint_user_email), user.email, "profile_email")
     }
 }
 

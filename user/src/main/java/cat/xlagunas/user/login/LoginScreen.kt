@@ -34,7 +34,6 @@ import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivTextField
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.user.R
-import cat.xlagunas.core.R as CoreR
 
 /**
  * Log in screen. [state] is the current [LoginState]; the button is disabled while it is
@@ -65,14 +64,14 @@ fun LoginScreen(
             VivTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = stringResource(CoreR.string.hint_user_username),
+                label = stringResource(R.string.hint_user_username),
                 error = if (showErrors && username.isBlank()) stringResource(R.string.login_username_required) else null,
                 modifier = Modifier.fillMaxWidth().testTag("login_username"),
             )
             VivTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = stringResource(CoreR.string.hint_user_password),
+                label = stringResource(R.string.hint_user_password),
                 error = if (showErrors && password.isEmpty()) stringResource(R.string.login_password_required) else null,
                 isPassword = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

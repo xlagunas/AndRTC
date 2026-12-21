@@ -1,5 +1,7 @@
 package cat.xlagunas.user.register
 
+import cat.xlagunas.user.auth.AuthError
+
 sealed class RegistrationState {
     object Idle : RegistrationState()
 
@@ -8,4 +10,4 @@ sealed class RegistrationState {
 
 object Success : RegistrationState()
 
-data class RegistrationError(val message: String?) : RegistrationState()
+data class RegistrationError(val error: AuthError) : RegistrationState()

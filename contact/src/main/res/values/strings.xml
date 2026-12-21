@@ -1,4 +1,5 @@
 <resources>
+    <string name="contacts_open_profile">Open your profile</string>
     <string name="contacts_search_placeholder">Search contacts</string>
     <string name="contacts_search_clear">Clear search</string>
     <string name="contacts_requests_title">Friend requests</string>

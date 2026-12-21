@@ -36,7 +36,6 @@ import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivTextField
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.user.R
-import cat.xlagunas.core.R as CoreR
 
 /**
  * Register screen. [state] is the current [RegistrationState]; the button is disabled while it is
@@ -80,7 +79,7 @@ fun RegisterScreen(
             VivTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = stringResource(CoreR.string.hint_user_username),
+                label = stringResource(R.string.hint_user_username),
                 error = message(errors.username),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().testTag("register_username"),
@@ -88,7 +87,7 @@ fun RegisterScreen(
             VivTextField(
                 value = firstName,
                 onValueChange = { firstName = it },
-                label = stringResource(CoreR.string.hint_user_name),
+                label = stringResource(R.string.hint_user_name),
                 error = message(errors.firstName),
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
@@ -97,7 +96,7 @@ fun RegisterScreen(
             VivTextField(
                 value = lastName,
                 onValueChange = { lastName = it },
-                label = stringResource(CoreR.string.hint_user_last_name),
+                label = stringResource(R.string.hint_user_last_name),
                 error = message(errors.lastName),
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
@@ -106,7 +105,7 @@ fun RegisterScreen(
             VivTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = stringResource(CoreR.string.hint_user_email),
+                label = stringResource(R.string.hint_user_email),
                 error = message(errors.email),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().testTag("register_email"),
@@ -114,7 +113,7 @@ fun RegisterScreen(
             VivTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = stringResource(CoreR.string.hint_user_password),
+                label = stringResource(R.string.hint_user_password),
                 error = message(errors.password),
                 isPassword = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),

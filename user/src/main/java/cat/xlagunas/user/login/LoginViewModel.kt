@@ -8,8 +8,8 @@ import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationCredentials
 import cat.xlagunas.user.auth.AuthenticationRepository
+import cat.xlagunas.user.auth.toAuthError
 import co.touchlab.kermit.Logger
-import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,18 +67,7 @@ class LoginViewModel
 
         private fun handleErrorState(throwable: Throwable) {
             log.e("Error logging in user", throwable)
-            val stateError =
-                if (throwable is ResponseException) {
-                    when (throwable.response.status.value) {
-                        409 -> InvalidLoginState("User already registered")
-                        401 -> InvalidLoginState("Authentication error")
-                        else -> InvalidLoginState(throwable.message ?: "Something went wrong")
-                    }
-                } else {
-                    InvalidLoginState(throwable.message ?: "Something went wrong")
-                }
-
-            _loginState.value = stateError
+            _loginState.value = InvalidLoginState(throwable.toAuthError())
         }
 
         fun onLoginResultHandled() {

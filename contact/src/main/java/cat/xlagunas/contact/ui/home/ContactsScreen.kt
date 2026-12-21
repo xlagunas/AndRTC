@@ -99,7 +99,7 @@ fun ContactsScreen(
                 userName = currentUser?.displayName ?: "",
                 userKey = currentUser?.username ?: "",
                 onAvatarClick = onOpenProfile,
-                avatarContentDescription = stringResource(CoreR.string.action_open_profile),
+                avatarContentDescription = stringResource(R.string.contacts_open_profile),
                 avatarButtonModifier = Modifier.testTag("action_profile"),
             )
         },

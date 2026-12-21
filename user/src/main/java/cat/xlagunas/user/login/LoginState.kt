@@ -1,5 +1,7 @@
 package cat.xlagunas.user.login
 
+import cat.xlagunas.user.auth.AuthError
+
 sealed class LoginState {
     object Idle : LoginState()
 
@@ -8,4 +10,4 @@ sealed class LoginState {
 
 object SuccessLoginState : LoginState()
 
-data class InvalidLoginState(val errorMessage: String) : LoginState()
+data class InvalidLoginState(val error: AuthError) : LoginState()
