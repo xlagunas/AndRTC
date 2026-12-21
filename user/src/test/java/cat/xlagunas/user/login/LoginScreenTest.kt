@@ -9,13 +9,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.test.platform.app.InstrumentationRegistry
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.login_password_required
+import cat.xlagunas.resources.login_username_required
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +35,7 @@ class LoginScreenTest {
     private val logins = mutableListOf<Pair<String, String>>()
     private var createAccountClicks = 0
 
-    private fun string(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+    private fun string(resource: StringResource) = runBlocking { getString(resource) }
 
     private fun show(state: LoginState = LoginState.Idle) {
         composeRule.setContent {
@@ -51,8 +55,8 @@ class LoginScreenTest {
 
         composeRule.onNodeWithTag("login_button").performClick()
 
-        composeRule.onNodeWithText(string(R.string.login_username_required)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.login_password_required)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(Res.string.login_username_required)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(Res.string.login_password_required)).assertIsDisplayed()
         assertThat(logins).isEmpty()
     }
 

@@ -17,9 +17,11 @@ import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModelProviderFactory
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
-import cat.xlagunas.user.auth.messageRes
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.registration_successful
+import cat.xlagunas.user.auth.message
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 @OpenForTesting
 class RegisterFragment : Fragment() {
@@ -66,11 +68,11 @@ class RegisterFragment : Fragment() {
             }
         }
 
-    private fun handleRegistration(registrationState: RegistrationState) {
+    private suspend fun handleRegistration(registrationState: RegistrationState) {
         when (registrationState) {
-            is RegistrationError -> displayMessage(getString(registrationState.error.messageRes()))
+            is RegistrationError -> displayMessage(getString(registrationState.error.message()))
             is Success ->
-                displayMessage(requireContext().getString(R.string.registration_successful, lastUsername))
+                displayMessage(getString(Res.string.registration_successful, lastUsername))
             is RegistrationState.Idle, is RegistrationState.Loading -> return
         }
         registerViewModel.onRegistrationResultHandled()

@@ -4,7 +4,7 @@
     <string name="hint_user_email">Correo electrónico</string>
     <string name="hint_user_username">Nombre de usuario</string>
     <string name="hint_user_password">Contraseña</string>
-    <string name="registration_successful">%s se ha registrado correctamente. Inicia sesión</string>
+    <string name="registration_successful">%1$s se ha registrado correctamente. Inicia sesión</string>
     <string name="logout_error">No se ha podido cerrar sesión. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="retry">Reintentar</string>
     <string name="error_authentication">Error de autenticación</string>

@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,7 +32,16 @@ import cat.xlagunas.designsystem.brand.VivMark
 import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivTextField
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.hint_user_password
+import cat.xlagunas.resources.hint_user_username
+import cat.xlagunas.resources.login_button
+import cat.xlagunas.resources.login_no_account_create
+import cat.xlagunas.resources.login_password_required
+import cat.xlagunas.resources.login_subtitle
+import cat.xlagunas.resources.login_title
+import cat.xlagunas.resources.login_username_required
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Log in screen. [state] is the current [LoginState]; the button is disabled while it is
@@ -59,26 +67,26 @@ fun LoginScreen(
         ) {
             Spacer(Modifier.height(32.dp))
             VivMark(modifier = Modifier.size(48.dp))
-            Text(stringResource(R.string.login_title), style = MaterialTheme.typography.displaySmall)
-            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(Res.string.login_title), style = MaterialTheme.typography.displaySmall)
+            Text(stringResource(Res.string.login_subtitle), style = MaterialTheme.typography.bodyLarge)
             VivTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = stringResource(R.string.hint_user_username),
-                error = if (showErrors && username.isBlank()) stringResource(R.string.login_username_required) else null,
+                label = stringResource(Res.string.hint_user_username),
+                error = if (showErrors && username.isBlank()) stringResource(Res.string.login_username_required) else null,
                 modifier = Modifier.fillMaxWidth().testTag("login_username"),
             )
             VivTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = stringResource(R.string.hint_user_password),
-                error = if (showErrors && password.isEmpty()) stringResource(R.string.login_password_required) else null,
+                label = stringResource(Res.string.hint_user_password),
+                error = if (showErrors && password.isEmpty()) stringResource(Res.string.login_password_required) else null,
                 isPassword = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().testTag("login_password"),
             )
             VivPrimaryButton(
-                text = stringResource(R.string.login_button),
+                text = stringResource(Res.string.login_button),
                 onClick = {
                     showErrors = true
                     if (username.isNotBlank() && password.isNotEmpty()) onLogin(username, password)
@@ -87,7 +95,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth().testTag("login_button"),
             )
             TextButton(onClick = onCreateAccount, modifier = Modifier.testTag("login_create_account")) {
-                Text(stringResource(R.string.login_no_account_create))
+                Text(stringResource(Res.string.login_no_account_create))
             }
         }
     }

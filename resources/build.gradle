@@ -1,0 +1,47 @@
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'com.android.kotlin.multiplatform.library'
+apply plugin: 'org.jetbrains.compose'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+    androidLibrary {
+        namespace = 'cat.xlagunas.resources'
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
+        minSdk = 24
+        // Packages composeResources into the APK.
+        androidResources.enable = true
+        withHostTest {
+            includeAndroidResources = true
+        }
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation libs.compose.multiplatform.runtime
+            api libs.compose.components.resources
+        }
+        commonTest.dependencies {
+            implementation libs.kotlin.test
+            implementation libs.coroutines.test
+        }
+        androidHostTest.dependencies {
+            implementation libs.junit
+            implementation libs.robolectric
+        }
+    }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = 'cat.xlagunas.resources'
+}
+
+// CI runs testDevelopmentDebugUnitTest; this module has no flavors, so alias it.
+tasks.register('testDevelopmentDebugUnitTest') {
+    dependsOn 'testAndroidHostTest'
+}

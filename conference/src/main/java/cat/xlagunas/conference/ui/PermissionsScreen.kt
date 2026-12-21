@@ -17,17 +17,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cat.xlagunas.conference.R
 import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivSecondaryButton
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.conference_permissions_allow
+import cat.xlagunas.resources.conference_permissions_explain
+import cat.xlagunas.resources.conference_permissions_not_now
+import cat.xlagunas.resources.conference_permissions_open_settings
+import cat.xlagunas.resources.conference_permissions_settings_explain
+import cat.xlagunas.resources.conference_permissions_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Full-screen page that asks for camera and microphone access. In [PermissionsScreenMode.Settings]
@@ -42,18 +48,18 @@ internal fun PermissionsScreen(
     modifier: Modifier = Modifier,
 ) {
     PermissionsScreenContent(
-        title = stringResource(R.string.conference_permissions_title),
+        title = stringResource(Res.string.conference_permissions_title),
         body =
             when (mode) {
-                PermissionsScreenMode.Explain -> stringResource(R.string.conference_permissions_explain)
-                PermissionsScreenMode.Settings -> stringResource(R.string.conference_permissions_settings_explain)
+                PermissionsScreenMode.Explain -> stringResource(Res.string.conference_permissions_explain)
+                PermissionsScreenMode.Settings -> stringResource(Res.string.conference_permissions_settings_explain)
             },
         allowText =
             when (mode) {
-                PermissionsScreenMode.Explain -> stringResource(R.string.conference_permissions_allow)
-                PermissionsScreenMode.Settings -> stringResource(R.string.conference_permissions_open_settings)
+                PermissionsScreenMode.Explain -> stringResource(Res.string.conference_permissions_allow)
+                PermissionsScreenMode.Settings -> stringResource(Res.string.conference_permissions_open_settings)
             },
-        notNowText = stringResource(R.string.conference_permissions_not_now),
+        notNowText = stringResource(Res.string.conference_permissions_not_now),
         onAllowAccess = onAllowAccess,
         onNotNow = onNotNow,
         modifier = modifier,

@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
@@ -35,7 +34,19 @@ import cat.xlagunas.designsystem.brand.VivMark
 import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivTextField
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.hint_user_email
+import cat.xlagunas.resources.hint_user_last_name
+import cat.xlagunas.resources.hint_user_name
+import cat.xlagunas.resources.hint_user_password
+import cat.xlagunas.resources.hint_user_username
+import cat.xlagunas.resources.register_back
+import cat.xlagunas.resources.register_button
+import cat.xlagunas.resources.register_email_invalid
+import cat.xlagunas.resources.register_field_required
+import cat.xlagunas.resources.register_subtitle
+import cat.xlagunas.resources.register_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Register screen. [state] is the current [RegistrationState]; the button is disabled while it is
@@ -62,8 +73,8 @@ fun RegisterScreen(
     @Composable
     fun message(key: ErrorKey?) =
         when (key) {
-            ErrorKey.Required -> stringResource(R.string.register_field_required)
-            ErrorKey.InvalidEmail -> stringResource(R.string.register_email_invalid)
+            ErrorKey.Required -> stringResource(Res.string.register_field_required)
+            ErrorKey.InvalidEmail -> stringResource(Res.string.register_email_invalid)
             null -> null
         }
 
@@ -74,12 +85,12 @@ fun RegisterScreen(
         ) {
             Spacer(Modifier.height(32.dp))
             VivMark(modifier = Modifier.size(48.dp))
-            Text(stringResource(R.string.register_title), style = MaterialTheme.typography.displaySmall)
-            Text(stringResource(R.string.register_subtitle), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(Res.string.register_title), style = MaterialTheme.typography.displaySmall)
+            Text(stringResource(Res.string.register_subtitle), style = MaterialTheme.typography.bodyLarge)
             VivTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = stringResource(R.string.hint_user_username),
+                label = stringResource(Res.string.hint_user_username),
                 error = message(errors.username),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().testTag("register_username"),
@@ -87,7 +98,7 @@ fun RegisterScreen(
             VivTextField(
                 value = firstName,
                 onValueChange = { firstName = it },
-                label = stringResource(R.string.hint_user_name),
+                label = stringResource(Res.string.hint_user_name),
                 error = message(errors.firstName),
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
@@ -96,7 +107,7 @@ fun RegisterScreen(
             VivTextField(
                 value = lastName,
                 onValueChange = { lastName = it },
-                label = stringResource(R.string.hint_user_last_name),
+                label = stringResource(Res.string.hint_user_last_name),
                 error = message(errors.lastName),
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
@@ -105,7 +116,7 @@ fun RegisterScreen(
             VivTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = stringResource(R.string.hint_user_email),
+                label = stringResource(Res.string.hint_user_email),
                 error = message(errors.email),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().testTag("register_email"),
@@ -113,14 +124,14 @@ fun RegisterScreen(
             VivTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = stringResource(R.string.hint_user_password),
+                label = stringResource(Res.string.hint_user_password),
                 error = message(errors.password),
                 isPassword = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().testTag("register_password"),
             )
             VivPrimaryButton(
-                text = stringResource(R.string.register_button),
+                text = stringResource(Res.string.register_button),
                 onClick = {
                     showErrors = true
                     if (!RegisterFormValidator.validate(form).hasErrors) onRegister(form)
@@ -129,7 +140,7 @@ fun RegisterScreen(
                 modifier = Modifier.fillMaxWidth().testTag("register_button"),
             )
             TextButton(onClick = onBack, modifier = Modifier.testTag("register_back")) {
-                Text(stringResource(R.string.register_back))
+                Text(stringResource(Res.string.register_back))
             }
         }
     }

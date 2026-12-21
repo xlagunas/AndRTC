@@ -20,17 +20,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cat.xlagunas.conference.R
 import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivSecondaryButton
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.join_call_body
+import cat.xlagunas.resources.join_call_cancel
+import cat.xlagunas.resources.join_call_join
+import cat.xlagunas.resources.join_call_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Join call?" before a call opened from an external link: nothing starts (no camera, microphone or
@@ -42,10 +46,10 @@ internal fun JoinCallScreen(
     onCancel: () -> Unit,
 ) {
     JoinCallScreenContent(
-        title = stringResource(R.string.join_call_title),
-        body = stringResource(R.string.join_call_body),
-        joinText = stringResource(R.string.join_call_join),
-        cancelText = stringResource(R.string.join_call_cancel),
+        title = stringResource(Res.string.join_call_title),
+        body = stringResource(Res.string.join_call_body),
+        joinText = stringResource(Res.string.join_call_join),
+        cancelText = stringResource(Res.string.join_call_cancel),
         onJoin = onJoin,
         onCancel = onCancel,
     )

@@ -240,7 +240,7 @@ class CallMessageProcessorTest {
         val notification = process(senderId = "2")
 
         assertThat(notification.title()).isEqualTo("Bob Builder")
-        assertThat(notification.text()).isEqualTo(context.getString(R.string.notification_incoming_call))
+        assertThat(notification.text()).isEqualTo("Incoming video call")
         assertThat(notification.getLargeIcon()).isNotNull()
         assertThat(notification.smallIcon.resId).isEqualTo(R.drawable.ic_notification_viv)
         assertThat(notification.category).isEqualTo(Notification.CATEGORY_CALL)
@@ -310,7 +310,7 @@ class CallMessageProcessorTest {
     }
 
     private fun assertFallback(notification: Notification) {
-        assertThat(notification.title()).isEqualTo(context.getString(R.string.notification_incoming_call))
+        assertThat(notification.title()).isEqualTo("Incoming video call")
         assertThat(notification.text()).isNull()
         assertThat(notification.getLargeIcon()).isNull()
         assertOpensRoom(notification)

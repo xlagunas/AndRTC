@@ -19,13 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cat.xlagunas.contact.R
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ActionFailedSnackbar
 import cat.xlagunas.contact.ui.ActionState
@@ -36,6 +34,17 @@ import cat.xlagunas.designsystem.components.VivSecondaryButton
 import cat.xlagunas.designsystem.platform.VivListRow
 import cat.xlagunas.designsystem.platform.VivSheet
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.add_contact_add
+import cat.xlagunas.resources.add_contact_already_contact
+import cat.xlagunas.resources.add_contact_error_add
+import cat.xlagunas.resources.add_contact_error_search
+import cat.xlagunas.resources.add_contact_no_results
+import cat.xlagunas.resources.add_contact_search_placeholder
+import cat.xlagunas.resources.add_contact_sent
+import cat.xlagunas.resources.add_contact_title
+import cat.xlagunas.resources.contacts_search_clear
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Add contact sheet: a search by name or username (run with the keyboard's search action) and
@@ -61,19 +70,19 @@ fun AddContactSheet(
         failedMessage =
             when ((actionState as? ActionState.Failed)?.action) {
                 null -> null
-                is AddContactAction.Search -> stringResource(R.string.add_contact_error_search)
-                is AddContactAction.Add -> stringResource(R.string.add_contact_error_add)
+                is AddContactAction.Search -> stringResource(Res.string.add_contact_error_search)
+                is AddContactAction.Add -> stringResource(Res.string.add_contact_error_add)
             },
         actionState = actionState,
         onErrorHandled = onErrorHandled,
     )
-    VivSheet(onDismissRequest = onDismiss, title = stringResource(R.string.add_contact_title)) {
+    VivSheet(onDismissRequest = onDismiss, title = stringResource(Res.string.add_contact_title)) {
         Column(modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("add_contact_sheet")) {
             VivSearchField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = stringResource(R.string.add_contact_search_placeholder),
-                clearContentDescription = stringResource(R.string.contacts_search_clear),
+                placeholder = stringResource(Res.string.add_contact_search_placeholder),
+                clearContentDescription = stringResource(Res.string.contacts_search_clear),
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).testTag("add_contact_search"),
                 onSearch = onSearch,
             )
@@ -86,7 +95,7 @@ fun AddContactSheet(
                 is AddContactSearchState.Results ->
                     if (searchState.results.isEmpty()) {
                         Text(
-                            text = stringResource(R.string.add_contact_no_results),
+                            text = stringResource(Res.string.add_contact_no_results),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -121,21 +130,21 @@ private fun ResultRow(
             when (result.status) {
                 SearchResultStatus.Add ->
                     VivPrimaryButton(
-                        text = stringResource(R.string.add_contact_add),
+                        text = stringResource(Res.string.add_contact_add),
                         onClick = { onAdd(friend) },
                         modifier = Modifier.testTag("add_friend_button"),
                         enabled = actionState != ActionState.InProgress(AddContactAction.Add(friend)),
                     )
                 SearchResultStatus.Sent ->
                     VivSecondaryButton(
-                        text = stringResource(R.string.add_contact_sent),
+                        text = stringResource(Res.string.add_contact_sent),
                         onClick = {},
                         modifier = Modifier.testTag("request_sent_label"),
                         enabled = false,
                     )
                 SearchResultStatus.AlreadyContact ->
                     Text(
-                        text = stringResource(R.string.add_contact_already_contact),
+                        text = stringResource(Res.string.add_contact_already_contact),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("already_contact_label"),

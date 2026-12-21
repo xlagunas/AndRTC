@@ -1,13 +1,15 @@
 package cat.xlagunas.user.auth
 
-import androidx.annotation.StringRes
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.error_authentication
+import cat.xlagunas.resources.error_unknown
+import cat.xlagunas.resources.error_user_already_registered
+import org.jetbrains.compose.resources.StringResource
 
 /** For the screens: ViewModels expose the [AuthError] itself. */
-@StringRes
-fun AuthError.messageRes(): Int =
+fun AuthError.message(): StringResource =
     when (this) {
-        AuthError.InvalidCredentials -> R.string.error_authentication
-        AuthError.AlreadyRegistered -> R.string.error_user_already_registered
-        AuthError.Unknown -> R.string.error_unknown
+        AuthError.InvalidCredentials -> Res.string.error_authentication
+        AuthError.AlreadyRegistered -> Res.string.error_user_already_registered
+        AuthError.Unknown -> Res.string.error_unknown
     }

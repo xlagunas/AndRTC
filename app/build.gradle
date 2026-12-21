@@ -147,6 +147,7 @@ dependencies {
     api project(':contact')
     api project(':user')
     api project(':core')
+    api project(':resources')
 
     debugImplementation libs.leakcanary
 
