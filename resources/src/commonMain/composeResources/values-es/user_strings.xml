@@ -1,0 +1,29 @@
+<resources>
+    <string name="hint_user_name">Nombre</string>
+    <string name="hint_user_last_name">Apellidos</string>
+    <string name="hint_user_email">Correo electrónico</string>
+    <string name="hint_user_username">Nombre de usuario</string>
+    <string name="hint_user_password">Contraseña</string>
+    <string name="registration_successful">%1$s se ha registrado correctamente. Inicia sesión</string>
+    <string name="logout_error">No se ha podido cerrar sesión. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="retry">Reintentar</string>
+    <string name="error_authentication">Error de autenticación</string>
+    <string name="error_user_already_registered">El usuario ya está registrado</string>
+    <string name="error_unknown">Algo ha ido mal</string>
+    <string name="login_title">Hola de nuevo</string>
+    <string name="login_subtitle">Inicia sesión para llamar a tus contactos.</string>
+    <string name="login_button">Iniciar sesión</string>
+    <string name="login_no_account_create">¿No tienes cuenta? Crea una</string>
+    <string name="login_username_required">Introduce tu nombre de usuario</string>
+    <string name="login_password_required">Introduce tu contraseña</string>
+    <string name="register_title">Crea tu cuenta</string>
+    <string name="register_subtitle">Regístrate para empezar a llamar a tus contactos.</string>
+    <string name="register_button">Registrarse</string>
+    <string name="register_back">Volver a iniciar sesión</string>
+    <string name="register_field_required">Este campo es obligatorio</string>
+    <string name="register_email_invalid">Introduce un correo electrónico válido</string>
+    <string name="profile_title">Tú</string>
+    <string name="profile_back">Atrás</string>
+    <string name="profile_details">Datos</string>
+    <string name="profile_logout">Cerrar sesión</string>
+</resources>

@@ -1,7 +1,15 @@
 <resources>
-    <string name="registration_successful">%s successfully registered, please log in</string>
+    <string name="hint_user_name">First name</string>
+    <string name="hint_user_last_name">Last name</string>
+    <string name="hint_user_email">Email address</string>
+    <string name="hint_user_username">Username</string>
+    <string name="hint_user_password">Password</string>
+    <string name="registration_successful">%1$s successfully registered, please log in</string>
     <string name="logout_error">Could not log out. Check your connection and try again.</string>
     <string name="retry">Retry</string>
+    <string name="error_authentication">Authentication error</string>
+    <string name="error_user_already_registered">User already registered</string>
+    <string name="error_unknown">Something went wrong</string>
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Log in to call your contacts.</string>
     <string name="login_button">Log in</string>
@@ -16,7 +24,7 @@
     <string name="register_email_invalid">Enter a valid email address</string>
     <string name="profile_title">You</string>
     <string name="profile_back">Back</string>
-    <string name="profile_username">@%s</string>
+    <string name="profile_username">@%1$s</string>
     <string name="profile_details">Details</string>
     <string name="profile_logout">Log out</string>
 </resources>

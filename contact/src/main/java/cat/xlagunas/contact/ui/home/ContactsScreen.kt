@@ -27,13 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cat.xlagunas.contact.R
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ActionFailedSnackbar
 import cat.xlagunas.contact.ui.ActionState
@@ -48,7 +46,28 @@ import cat.xlagunas.designsystem.components.VivSearchField
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.platform.VivAddContactEntry
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.core.R as CoreR
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.app_name
+import cat.xlagunas.resources.contacts_accept
+import cat.xlagunas.resources.contacts_add_contact
+import cat.xlagunas.resources.contacts_call_description
+import cat.xlagunas.resources.contacts_empty_action
+import cat.xlagunas.resources.contacts_empty_message
+import cat.xlagunas.resources.contacts_empty_title
+import cat.xlagunas.resources.contacts_error_accept
+import cat.xlagunas.resources.contacts_error_message
+import cat.xlagunas.resources.contacts_error_refresh
+import cat.xlagunas.resources.contacts_error_reject
+import cat.xlagunas.resources.contacts_error_title
+import cat.xlagunas.resources.contacts_no_matches
+import cat.xlagunas.resources.contacts_open_profile
+import cat.xlagunas.resources.contacts_reject_description
+import cat.xlagunas.resources.contacts_requests_title
+import cat.xlagunas.resources.contacts_search_clear
+import cat.xlagunas.resources.contacts_search_placeholder
+import cat.xlagunas.resources.contacts_waiting_for_reply
+import cat.xlagunas.resources.contacts_welcome_back
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The contacts home: top bar with the user's avatar (opens You), a search field that filters the
@@ -84,9 +103,9 @@ fun ContactsScreen(
         failedMessage =
             when ((actionState as? ActionState.Failed)?.action) {
                 null -> null
-                ContactAction.Refresh -> stringResource(R.string.contacts_error_refresh)
-                is ContactAction.Accept -> stringResource(R.string.contacts_error_accept)
-                is ContactAction.Reject -> stringResource(R.string.contacts_error_reject)
+                ContactAction.Refresh -> stringResource(Res.string.contacts_error_refresh)
+                is ContactAction.Accept -> stringResource(Res.string.contacts_error_accept)
+                is ContactAction.Reject -> stringResource(Res.string.contacts_error_reject)
             },
         actionState = actionState,
         onErrorHandled = onErrorHandled,
@@ -95,17 +114,17 @@ fun ContactsScreen(
         modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
         topBar = {
             VivHomeTopBar(
-                title = stringResource(CoreR.string.app_name),
+                title = stringResource(Res.string.app_name),
                 userName = currentUser?.displayName ?: "",
                 userKey = currentUser?.username ?: "",
                 onAvatarClick = onOpenProfile,
-                avatarContentDescription = stringResource(CoreR.string.action_open_profile),
+                avatarContentDescription = stringResource(Res.string.contacts_open_profile),
                 avatarButtonModifier = Modifier.testTag("action_profile"),
             )
         },
         floatingActionButton = {
             VivAddContactEntry(
-                text = stringResource(R.string.contacts_add_contact),
+                text = stringResource(Res.string.contacts_add_contact),
                 onClick = onAddContact,
                 modifier = Modifier.testTag("add_contact_button"),
             )
@@ -116,8 +135,8 @@ fun ContactsScreen(
             VivSearchField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = stringResource(R.string.contacts_search_placeholder),
-                clearContentDescription = stringResource(R.string.contacts_search_clear),
+                placeholder = stringResource(Res.string.contacts_search_placeholder),
+                clearContentDescription = stringResource(Res.string.contacts_search_clear),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("search"),
             )
             when (listState) {
@@ -128,8 +147,8 @@ fun ContactsScreen(
                 is ContactListState.Error ->
                     VivEmptyState(
                         icon = VivIcons.PersonAdd,
-                        title = stringResource(R.string.contacts_error_title),
-                        message = stringResource(R.string.contacts_error_message),
+                        title = stringResource(Res.string.contacts_error_title),
+                        message = stringResource(Res.string.contacts_error_message),
                         modifier = Modifier.testTag("contacts_error"),
                     )
                 is ContactListState.Loaded -> {
@@ -137,10 +156,10 @@ fun ContactsScreen(
                     if (!sections.hasAnyFriend) {
                         VivEmptyState(
                             icon = VivIcons.PersonAdd,
-                            title = stringResource(R.string.contacts_empty_title),
-                            message = stringResource(R.string.contacts_empty_message),
+                            title = stringResource(Res.string.contacts_empty_title),
+                            message = stringResource(Res.string.contacts_empty_message),
                             modifier = Modifier.testTag("contacts_empty"),
-                            actionText = stringResource(R.string.contacts_empty_action),
+                            actionText = stringResource(Res.string.contacts_empty_action),
                             onAction = onAddContact,
                             actionButtonModifier = Modifier.testTag("empty_add_contact_button"),
                         )
@@ -163,7 +182,7 @@ private fun AppMessageSnackbar(
     val text =
         when (message) {
             null -> null
-            is AppMessage.WelcomeBack -> stringResource(R.string.contacts_welcome_back, message.username)
+            is AppMessage.WelcomeBack -> stringResource(Res.string.contacts_welcome_back, message.username)
         }
     val currentOnMessageShown by rememberUpdatedState(onMessageShown)
     LaunchedEffect(message) {
@@ -197,10 +216,10 @@ private fun ContactList(
                 VivRequestCard(
                     name = friend.name,
                     username = friend.username,
-                    acceptText = stringResource(R.string.contacts_accept),
+                    acceptText = stringResource(Res.string.contacts_accept),
                     onAccept = { onAccept(friend) },
                     onReject = { onReject(friend) },
-                    rejectContentDescription = stringResource(R.string.contacts_reject_description, friend.name),
+                    rejectContentDescription = stringResource(Res.string.contacts_reject_description, friend.name),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     acceptButtonModifier = Modifier.testTag("accept_friendship_button"),
                     rejectButtonModifier = Modifier.testTag("reject_friendship_button"),
@@ -212,10 +231,10 @@ private fun ContactList(
                 name = item.friend.name,
                 username = item.friend.username,
                 onCallClick = { onCall(item.friend) },
-                callContentDescription = stringResource(R.string.contacts_call_description, item.friend.name),
+                callContentDescription = stringResource(Res.string.contacts_call_description, item.friend.name),
                 modifier = Modifier.testTag("contact_row_${item.friend.username}"),
                 pending = item.waitingForReply,
-                pendingText = stringResource(R.string.contacts_waiting_for_reply),
+                pendingText = stringResource(Res.string.contacts_waiting_for_reply),
                 callButtonModifier = Modifier.testTag("call_friend_button"),
             )
         }
@@ -223,7 +242,7 @@ private fun ContactList(
         if (sections.contacts.isEmpty() && query.isNotBlank()) {
             item(key = "no_matches") {
                 Text(
-                    text = stringResource(R.string.contacts_no_matches, query.trim()),
+                    text = stringResource(Res.string.contacts_no_matches, query.trim()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -246,7 +265,7 @@ private fun RequestsHeader(count: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.contacts_requests_title),
+            text = stringResource(Res.string.contacts_requests_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

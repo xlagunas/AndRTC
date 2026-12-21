@@ -1,0 +1,22 @@
+<resources>
+    <string name="conference_permissions_title">Càmera i micròfon</string>
+    <string name="conference_permissions_explain">Viv necessita la càmera i el micròfon perquè les persones a qui truques et puguin veure i sentir.</string>
+    <string name="conference_permissions_settings_explain">L'accés a la càmera o al micròfon està desactivat. Obre la configuració i permet l'accés a Viv.</string>
+    <string name="conference_permissions_allow">Permet l'accés</string>
+    <string name="conference_permissions_open_settings">Obre la configuració</string>
+    <string name="conference_permissions_not_now">Ara no</string>
+    <string name="call_calling">Trucant…</string>
+    <string name="call_connecting">Connectant…</string>
+    <string name="call_failed">No s'ha pogut iniciar la trucada</string>
+    <string name="call_no_answer">Sense resposta</string>
+    <string name="call_mic">Micròfon</string>
+    <string name="call_camera">Càmera</string>
+    <string name="call_flip_camera">Gira la càmera</string>
+    <string name="call_hang_up">Penja</string>
+    <string name="call_on">Activat</string>
+    <string name="call_off">Desactivat</string>
+    <string name="join_call_title">Vols unir-te a la trucada?</string>
+    <string name="join_call_body">Has obert un enllaç a una trucada de Viv. La càmera i el micròfon s'activaran quan t'hi uneixis.</string>
+    <string name="join_call_join">Uneix-t'hi</string>
+    <string name="join_call_cancel">Cancel·la</string>
+</resources>

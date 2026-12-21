@@ -10,12 +10,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.test.platform.app.InstrumentationRegistry
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.register_email_invalid
+import cat.xlagunas.resources.register_field_required
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +34,7 @@ class RegisterScreenTest {
 
     private val registered = mutableListOf<RegisterForm>()
 
-    private fun string(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+    private fun string(resource: StringResource) = runBlocking { getString(resource) }
 
     private fun show(state: RegistrationState = RegistrationState.Idle) {
         composeRule.setContent {
@@ -52,8 +56,8 @@ class RegisterScreenTest {
 
         clickRegister()
 
-        composeRule.onNodeWithText(string(R.string.register_email_invalid)).performScrollTo().assertIsDisplayed()
-        composeRule.onAllNodesWithText(string(R.string.register_field_required)).assertCountEquals(4)
+        composeRule.onNodeWithText(string(Res.string.register_email_invalid)).performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText(string(Res.string.register_field_required)).assertCountEquals(4)
         assertThat(registered).isEmpty()
     }
 

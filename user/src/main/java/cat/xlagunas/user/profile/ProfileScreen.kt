@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,9 +31,17 @@ import cat.xlagunas.designsystem.platform.VivListRow
 import cat.xlagunas.designsystem.platform.VivListSection
 import cat.xlagunas.designsystem.platform.VivTopBar
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.hint_user_email
+import cat.xlagunas.resources.hint_user_last_name
+import cat.xlagunas.resources.hint_user_name
+import cat.xlagunas.resources.profile_back
+import cat.xlagunas.resources.profile_details
+import cat.xlagunas.resources.profile_logout
+import cat.xlagunas.resources.profile_title
+import cat.xlagunas.resources.profile_username
 import cat.xlagunas.user.User
-import cat.xlagunas.core.R as CoreR
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The "You" screen: the logged-in user's avatar, name, `@username` and read-only details, with
@@ -55,10 +62,10 @@ fun ProfileScreen(
         modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
         topBar = {
             VivTopBar(
-                title = stringResource(R.string.profile_title),
+                title = stringResource(Res.string.profile_title),
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("profile_back")) {
-                        Icon(VivIcons.ArrowBack, contentDescription = stringResource(R.string.profile_back))
+                        Icon(VivIcons.ArrowBack, contentDescription = stringResource(Res.string.profile_back))
                     }
                 },
             )
@@ -75,7 +82,7 @@ fun ProfileScreen(
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("logout_button"),
             ) {
-                Text(stringResource(R.string.profile_logout), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.profile_logout), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -97,16 +104,16 @@ private fun UserDetails(user: User) {
             modifier = Modifier.testTag("profile_name"),
         )
         Text(
-            text = stringResource(R.string.profile_username, user.username),
+            text = stringResource(Res.string.profile_username, user.username),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("profile_username"),
         )
     }
-    VivListSection(title = stringResource(R.string.profile_details)) {
-        DetailRow(stringResource(CoreR.string.hint_user_name), user.firstName, "profile_first_name")
-        DetailRow(stringResource(CoreR.string.hint_user_last_name), user.lastName, "profile_last_name")
-        DetailRow(stringResource(CoreR.string.hint_user_email), user.email, "profile_email")
+    VivListSection(title = stringResource(Res.string.profile_details)) {
+        DetailRow(stringResource(Res.string.hint_user_name), user.firstName, "profile_first_name")
+        DetailRow(stringResource(Res.string.hint_user_last_name), user.lastName, "profile_last_name")
+        DetailRow(stringResource(Res.string.hint_user_email), user.email, "profile_email")
     }
 }
 

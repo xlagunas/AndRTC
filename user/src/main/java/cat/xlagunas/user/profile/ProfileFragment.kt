@@ -16,8 +16,11 @@ import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModel
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.user.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.logout_error
+import cat.xlagunas.resources.retry
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 @OpenForTesting
 class ProfileFragment : Fragment() {
@@ -59,9 +62,9 @@ class ProfileFragment : Fragment() {
             }
         }
 
-    private fun onLogoutState(state: LogoutState) {
+    private suspend fun onLogoutState(state: LogoutState) {
         if (state != LogoutState.Error) return
-        displayMessage(getString(R.string.logout_error), getString(R.string.retry)) {
+        displayMessage(getString(Res.string.logout_error), getString(Res.string.retry)) {
             profileViewModel.logout()
         }
         profileViewModel.onLogoutErrorShown()

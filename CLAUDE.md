@@ -15,6 +15,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `call` | Call creation API (`CallRepository`, `PUT /call/`) and incoming-call push (`CallMessageProcessor`), which builds the incoming-call notification (caller name and avatar looked up by `params.senderId` in the local `friend` table, Answer and Decline actions); no screens. |
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. The call screen (`CallScreen`) is Compose on `designsystem`, always dark, hosted by `ConferenceActivity`; its Roborazzi baselines (`conference/src/test/screenshots/`) cover ringing, in call, no answer, controls hidden, mic+camera off, failed and three-party. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, also hosted by `ConferenceActivity`; only its permission logic and that screen's baselines are tested. In-app entries (contact call button, notification Answer) go through the non-exported `InAppConferenceEntry` activity-alias (`ConferenceEntry` in `core`), the only entry whose contact extras are honoured; the exported room link first asks "Join call?" (`JoinCallScreen`, dark baseline), and nothing starts until Join. The activity is `singleTop`, so a second call intent while one is on screen is dropped. |
 | `designsystem` | Viv Compose design system (`cat.xlagunas.designsystem`): theme, brand and platform pieces. Roborazzi screenshot baselines for the design system live in `designsystem/src/test/screenshots/`. |
+| `resources` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with the user-facing strings as Compose Multiplatform resources (`cat.xlagunas.resources.Res`): one `<feature>_strings.xml` per feature in `src/commonMain/composeResources/values`, `values-ca` and `values-es`. |
 | `push` | Firebase push token registration. |
 | `signaling` | Socket.IO signaling client used by the conference. |
 | `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, `InMemoryKeyValueStore` (and `KeyValueStoreContract`, which every `KeyValueStore` implementation must pass), JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on). Re-exports `test-utils-jvm`. |
@@ -55,6 +56,7 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the call and permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
+./gradlew :resources:iosSimulatorArm64Test       # shared strings on an iOS simulator (needs Xcode and an iOS runtime; not run in CI)
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
@@ -62,7 +64,7 @@ Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`
 latter because `assembleDevelopmentDebug` does not compile `src/e2e`). All must pass.
 
 Coverage: Kover is applied from the root `build.gradle` to the modules in its
-`coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered), using the `developmentDebug` variant.
+`coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered; `resources` only has generated code), using the `developmentDebug` variant.
 The merged report lands in `build/reports/kover/htmlCoverage/index.html` and
 `build/reports/kover/reportCoverage.xml`; each module also gets
 `<module>/build/reports/kover/reportCoverage.xml`. Generated code (Dagger, SQLDelight's `cat.xlagunas.core.persistence.sql` package,
@@ -125,6 +127,8 @@ implements it. Feature modules never reference each other's screens directly.
 
 **Push messages.** Incoming FCM messages are routed by `PushMessageHandler` to
 `MessageProcessor` implementations registered in `PushMessageProcessorsModule`.
+
+**Strings.** User-facing text goes in `resources`, in English, Catalan and Spanish; read it with `stringResource(Res.string.…)` in Compose or the suspending `getString(Res.string.…)` elsewhere (`org.jetbrains.compose.resources`). Use positional arguments (`%1$s`; `%s` is not replaced) and do not escape quotes. ViewModels and states expose typed values, never text or resources. Only text the Android system reads stays in `res/values*`: the app names and `title_conference` (manifests, in `core`) and the notification channel name (in `app`).
 
 **Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` imports); map platform types in `data`. Enforced by `checkDomainPurity`.
 

@@ -7,8 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.res.stringResource
-import cat.xlagunas.contact.R
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.contacts_retry
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shows [failedMessage] in an indefinite snackbar with "Try again" and a dismiss action each time
@@ -21,7 +22,7 @@ internal fun <A> ActionFailedSnackbar(
     actionState: ActionState<A>,
     onErrorHandled: (retry: Boolean) -> Unit,
 ) {
-    val retryLabel = stringResource(R.string.contacts_retry)
+    val retryLabel = stringResource(Res.string.contacts_retry)
     val currentOnErrorHandled by rememberUpdatedState(onErrorHandled)
     LaunchedEffect(actionState) {
         if (actionState is ActionState.Failed && failedMessage != null) {

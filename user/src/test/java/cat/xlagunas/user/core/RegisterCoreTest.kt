@@ -7,17 +7,17 @@ import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotNull
 import assertk.assertions.isNull
-import assertk.assertions.prop
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
+import cat.xlagunas.test.utils.http.ResponseGate
 import cat.xlagunas.test.utils.http.disconnect
+import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.User
+import cat.xlagunas.user.auth.AuthError
 import cat.xlagunas.user.register.RegisterForm
 import cat.xlagunas.user.register.RegisterUserConverter
 import cat.xlagunas.user.register.RegistrationError
@@ -78,15 +78,18 @@ class RegisterCoreTest {
 
     @Test
     fun givenRegisterCalledTwiceQuickly_whenRegister_thenOnlyOneRequestIsSent() {
-        backend.respondTo("PUT", "/user/", ok())
+        // The first request is held so that the second register() call always finds the first one in flight.
+        val gate = ResponseGate()
+        backend.respondTo("PUT", "/user/", ok().heldBy(gate))
 
         runTest {
             val viewModel = harness.registerViewModel()
             viewModel.registrationState.test {
                 assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
                 viewModel.register(anna())
-                viewModel.register(anna())
                 assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
+                viewModel.register(anna())
+                gate.release()
                 assertThat(awaitItem()).isEqualTo(Success)
                 harness.awaitHttpIdle()
                 assertThat(backend.requests.filter { it.method == "PUT" && it.path == "/user/" }.size).isEqualTo(1)
@@ -118,8 +121,7 @@ class RegisterCoreTest {
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("409") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.AlreadyRegistered))
             assertNoNavigation()
         }
     }
@@ -130,8 +132,7 @@ class RegisterCoreTest {
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("403") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.InvalidCredentials))
             assertNoNavigation()
         }
     }
@@ -142,8 +143,7 @@ class RegisterCoreTest {
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("401") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.InvalidCredentials))
             assertNoNavigation()
         }
     }
@@ -154,8 +154,7 @@ class RegisterCoreTest {
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("404") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.Unknown))
             assertNoNavigation()
         }
     }
@@ -166,8 +165,7 @@ class RegisterCoreTest {
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
-                .prop(RegistrationError::message).isNotNull().contains("500") // Pins current behaviour, see #164
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.Unknown))
             assertNoNavigation()
         }
     }
@@ -178,7 +176,7 @@ class RegisterCoreTest {
 
         runRegister {
             assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-            assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+            assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.Unknown))
             assertNoNavigation()
         }
     }
@@ -192,7 +190,7 @@ class RegisterCoreTest {
                 assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
                 viewModel.register(anna())
                 assertThat(awaitItem()).isEqualTo(RegistrationState.Loading)
-                assertThat(awaitItem()).isInstanceOf(RegistrationError::class)
+                assertThat(awaitItem()).isEqualTo(RegistrationError(AuthError.AlreadyRegistered))
                 viewModel.onRegistrationResultHandled()
                 assertThat(awaitItem()).isEqualTo(RegistrationState.Idle)
             }

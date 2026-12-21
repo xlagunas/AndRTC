@@ -1,0 +1,5 @@
+<resources>
+    <string name="notification_incoming_call">Videollamada entrante</string>
+    <string name="notification_answer">Responder</string>
+    <string name="notification_decline">Rechazar</string>
+</resources>

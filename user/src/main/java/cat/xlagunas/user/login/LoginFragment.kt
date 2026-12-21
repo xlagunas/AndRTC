@@ -16,7 +16,9 @@ import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModel
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.user.auth.message
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 @OpenForTesting
 class LoginFragment : Fragment() {
@@ -56,11 +58,11 @@ class LoginFragment : Fragment() {
             }
         }
 
-    private fun handleLoginResult(loginState: LoginState) {
+    private suspend fun handleLoginResult(loginState: LoginState) {
         when (loginState) {
             // The contacts home shows the welcome message (see AppMessages).
             is SuccessLoginState -> Unit
-            is InvalidLoginState -> displayMessage(loginState.errorMessage)
+            is InvalidLoginState -> displayMessage(getString(loginState.error.message()))
             is LoginState.Idle, is LoginState.Loading -> return
         }
         loginViewModel.onLoginResultHandled()

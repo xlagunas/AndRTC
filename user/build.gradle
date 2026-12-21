@@ -59,6 +59,7 @@ android {
 }
 
 dependencies {
+    implementation project(':resources')
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
     implementation project(path: ':push')

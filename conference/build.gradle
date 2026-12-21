@@ -61,6 +61,7 @@ tasks.withType(Test) {
 }
 
 dependencies {
+    implementation project(':resources')
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation project(':app')
     implementation project(':signaling')

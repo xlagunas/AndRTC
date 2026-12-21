@@ -1,0 +1,3 @@
+<resources>
+    <string name="call_notification_channel_name">Call notifications</string>
+</resources>

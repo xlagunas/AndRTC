@@ -21,6 +21,10 @@ import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.push.Message
 import cat.xlagunas.core.push.MessageProcessor
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.notification_answer
+import cat.xlagunas.resources.notification_decline
+import cat.xlagunas.resources.notification_incoming_call
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +34,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import org.jetbrains.compose.resources.getString
 import javax.inject.Inject
 
 private val log = Logger.withTag("CallMessageProcessor")
@@ -67,11 +72,11 @@ class CallMessageProcessor
             }
         }
 
-        private fun createPriorityNotification(
+        private suspend fun createPriorityNotification(
             callId: String,
             caller: FriendEntity?,
         ) {
-            val incomingCall = context.getString(R.string.notification_incoming_call)
+            val incomingCall = getString(Res.string.notification_incoming_call)
             val builder =
                 NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.ic_notification_viv)
@@ -91,10 +96,10 @@ class CallMessageProcessor
             notificationManager.notify(RingingCall.NOTIFICATION_ID, builder.build())
         }
 
-        private fun generateDeclineAction() =
+        private suspend fun generateDeclineAction() =
             NotificationCompat.Action(
                 android.R.drawable.ic_menu_close_clear_cancel,
-                context.getString(R.string.notification_decline),
+                getString(Res.string.notification_decline),
                 getDeclineIntent(),
             )
 
@@ -106,7 +111,7 @@ class CallMessageProcessor
                 PendingIntent.FLAG_IMMUTABLE,
             )
 
-        private fun generateAnswerAction(callId: String) =
+        private suspend fun generateAnswerAction(callId: String) =
             NotificationCompat.Action(
                 android.R.drawable.ic_menu_call,
                 answerTitle(),
@@ -114,8 +119,8 @@ class CallMessageProcessor
             )
 
         /** "Answer" in the brand red. */
-        private fun answerTitle(): CharSequence =
-            SpannableString(context.getString(R.string.notification_answer)).apply {
+        private suspend fun answerTitle(): CharSequence =
+            SpannableString(getString(Res.string.notification_answer)).apply {
                 setSpan(
                     ForegroundColorSpan(ContextCompat.getColor(context, R.color.viv_rec)),
                     0,

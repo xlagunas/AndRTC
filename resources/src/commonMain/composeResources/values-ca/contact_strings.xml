@@ -1,0 +1,30 @@
+<resources>
+    <string name="contacts_open_profile">Obre el teu perfil</string>
+    <string name="contacts_search_placeholder">Cerca contactes</string>
+    <string name="contacts_search_clear">Esborra la cerca</string>
+    <string name="contacts_requests_title">Sol·licituds d'amistat</string>
+    <string name="contacts_accept">Accepta</string>
+    <string name="contacts_reject_description">Rebutja la sol·licitud de %1$s</string>
+    <string name="contacts_call_description">Truca a %1$s</string>
+    <string name="contacts_waiting_for_reply">Esperant resposta</string>
+    <string name="contacts_empty_title">Encara no tens contactes</string>
+    <string name="contacts_empty_message">Afegeix algú pel nom o pel nom d'usuari per començar a trucar.</string>
+    <string name="contacts_empty_action">Afegeix un contacte</string>
+    <string name="contacts_no_matches">Cap contacte coincideix amb «%1$s»</string>
+    <string name="contacts_error_title">Alguna cosa ha anat malament</string>
+    <string name="contacts_error_message">Ara mateix no es poden mostrar els teus contactes.</string>
+    <string name="contacts_add_contact">Afegeix un contacte</string>
+    <string name="contacts_retry">Torna-ho a provar</string>
+    <string name="contacts_error_refresh">No s'han pogut carregar els contactes</string>
+    <string name="contacts_error_accept">No s'ha pogut acceptar la sol·licitud</string>
+    <string name="contacts_error_reject">No s'ha pogut rebutjar la sol·licitud</string>
+    <string name="contacts_welcome_back">Hola de nou, %1$s</string>
+    <string name="add_contact_title">Afegeix un contacte</string>
+    <string name="add_contact_search_placeholder">Nom o nom d'usuari</string>
+    <string name="add_contact_add">Afegeix</string>
+    <string name="add_contact_sent">Enviada</string>
+    <string name="add_contact_already_contact">Ja és un contacte</string>
+    <string name="add_contact_no_results">No s'ha trobat ningú</string>
+    <string name="add_contact_error_search">Ara mateix no es pot cercar</string>
+    <string name="add_contact_error_add">No s'ha pogut enviar la sol·licitud</string>
+</resources>

@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cat.xlagunas.conference.R
 import cat.xlagunas.conference.data.ProxyVideoSink
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.EndReason
@@ -51,7 +49,19 @@ import cat.xlagunas.designsystem.components.VivCallControlBar
 import cat.xlagunas.designsystem.components.VivCallControlLabels
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.call_calling
+import cat.xlagunas.resources.call_camera
+import cat.xlagunas.resources.call_connecting
+import cat.xlagunas.resources.call_failed
+import cat.xlagunas.resources.call_flip_camera
+import cat.xlagunas.resources.call_hang_up
+import cat.xlagunas.resources.call_mic
+import cat.xlagunas.resources.call_no_answer
+import cat.xlagunas.resources.call_off
+import cat.xlagunas.resources.call_on
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import org.webrtc.EglBase
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
@@ -167,18 +177,18 @@ internal data class CallScreenTexts(
 @Composable
 internal fun callScreenTexts(): CallScreenTexts =
     CallScreenTexts(
-        calling = stringResource(R.string.call_calling),
-        connecting = stringResource(R.string.call_connecting),
-        failed = stringResource(R.string.call_failed),
-        noAnswer = stringResource(R.string.call_no_answer),
+        calling = stringResource(Res.string.call_calling),
+        connecting = stringResource(Res.string.call_connecting),
+        failed = stringResource(Res.string.call_failed),
+        noAnswer = stringResource(Res.string.call_no_answer),
         controls =
             VivCallControlLabels(
-                mic = stringResource(R.string.call_mic),
-                camera = stringResource(R.string.call_camera),
-                flipCamera = stringResource(R.string.call_flip_camera),
-                hangUp = stringResource(R.string.call_hang_up),
-                on = stringResource(R.string.call_on),
-                off = stringResource(R.string.call_off),
+                mic = stringResource(Res.string.call_mic),
+                camera = stringResource(Res.string.call_camera),
+                flipCamera = stringResource(Res.string.call_flip_camera),
+                hangUp = stringResource(Res.string.call_hang_up),
+                on = stringResource(Res.string.call_on),
+                off = stringResource(Res.string.call_off),
             ),
     )
 
