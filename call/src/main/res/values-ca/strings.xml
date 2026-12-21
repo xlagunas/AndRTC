@@ -1,0 +1,5 @@
+<resources>
+    <string name="notification_incoming_call">Videotrucada entrant</string>
+    <string name="notification_answer">Respon</string>
+    <string name="notification_decline">Rebutja</string>
+</resources>

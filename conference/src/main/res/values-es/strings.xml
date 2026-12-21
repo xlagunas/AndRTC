@@ -1,0 +1,22 @@
+<resources>
+    <string name="conference_permissions_title">Cámara y micrófono</string>
+    <string name="conference_permissions_explain">Viv necesita la cámara y el micrófono para que las personas a las que llamas puedan verte y oírte.</string>
+    <string name="conference_permissions_settings_explain">El acceso a la cámara o al micrófono está desactivado. Abre los ajustes y permite el acceso a Viv.</string>
+    <string name="conference_permissions_allow">Permitir acceso</string>
+    <string name="conference_permissions_open_settings">Abrir ajustes</string>
+    <string name="conference_permissions_not_now">Ahora no</string>
+    <string name="call_calling">Llamando…</string>
+    <string name="call_connecting">Conectando…</string>
+    <string name="call_failed">No se ha podido iniciar la llamada</string>
+    <string name="call_no_answer">Sin respuesta</string>
+    <string name="call_mic">Micrófono</string>
+    <string name="call_camera">Cámara</string>
+    <string name="call_flip_camera">Girar cámara</string>
+    <string name="call_hang_up">Colgar</string>
+    <string name="call_on">Activado</string>
+    <string name="call_off">Desactivado</string>
+    <string name="join_call_title">¿Unirte a la llamada?</string>
+    <string name="join_call_body">Has abierto un enlace a una llamada de Viv. La cámara y el micrófono se activarán cuando te unas.</string>
+    <string name="join_call_join">Unirse</string>
+    <string name="join_call_cancel">Cancelar</string>
+</resources>

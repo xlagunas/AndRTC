@@ -1,0 +1,30 @@
+<resources>
+    <string name="contacts_open_profile">Abrir tu perfil</string>
+    <string name="contacts_search_placeholder">Buscar contactos</string>
+    <string name="contacts_search_clear">Borrar búsqueda</string>
+    <string name="contacts_requests_title">Solicitudes de amistad</string>
+    <string name="contacts_accept">Aceptar</string>
+    <string name="contacts_reject_description">Rechazar la solicitud de %1$s</string>
+    <string name="contacts_call_description">Llamar a %1$s</string>
+    <string name="contacts_waiting_for_reply">Esperando respuesta</string>
+    <string name="contacts_empty_title">Aún no tienes contactos</string>
+    <string name="contacts_empty_message">Añade a alguien por su nombre o nombre de usuario para empezar a llamar.</string>
+    <string name="contacts_empty_action">Añadir un contacto</string>
+    <string name="contacts_no_matches">Ningún contacto coincide con «%1$s»</string>
+    <string name="contacts_error_title">Algo ha ido mal</string>
+    <string name="contacts_error_message">Ahora mismo no se pueden mostrar tus contactos.</string>
+    <string name="contacts_add_contact">Añadir contacto</string>
+    <string name="contacts_retry">Reintentar</string>
+    <string name="contacts_error_refresh">No se han podido cargar los contactos</string>
+    <string name="contacts_error_accept">No se ha podido aceptar la solicitud</string>
+    <string name="contacts_error_reject">No se ha podido rechazar la solicitud</string>
+    <string name="contacts_welcome_back">Hola de nuevo, %1$s</string>
+    <string name="add_contact_title">Añadir contacto</string>
+    <string name="add_contact_search_placeholder">Nombre o nombre de usuario</string>
+    <string name="add_contact_add">Añadir</string>
+    <string name="add_contact_sent">Enviada</string>
+    <string name="add_contact_already_contact">Ya es un contacto</string>
+    <string name="add_contact_no_results">No se ha encontrado a nadie</string>
+    <string name="add_contact_error_search">Ahora mismo no se puede buscar</string>
+    <string name="add_contact_error_add">No se ha podido enviar la solicitud</string>
+</resources>

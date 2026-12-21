@@ -1,0 +1,29 @@
+<resources>
+    <string name="hint_user_name">Nom</string>
+    <string name="hint_user_last_name">Cognoms</string>
+    <string name="hint_user_email">Adreça electrònica</string>
+    <string name="hint_user_username">Nom d\'usuari</string>
+    <string name="hint_user_password">Contrasenya</string>
+    <string name="registration_successful">%s s\'ha registrat correctament. Inicia la sessió</string>
+    <string name="logout_error">No s\'ha pogut tancar la sessió. Comprova la connexió i torna-ho a provar.</string>
+    <string name="retry">Torna-ho a provar</string>
+    <string name="error_authentication">Error d\'autenticació</string>
+    <string name="error_user_already_registered">L\'usuari ja està registrat</string>
+    <string name="error_unknown">Alguna cosa ha anat malament</string>
+    <string name="login_title">Hola de nou</string>
+    <string name="login_subtitle">Inicia la sessió per trucar als teus contactes.</string>
+    <string name="login_button">Inicia la sessió</string>
+    <string name="login_no_account_create">No tens cap compte? Crea\'n un</string>
+    <string name="login_username_required">Introdueix el nom d\'usuari</string>
+    <string name="login_password_required">Introdueix la contrasenya</string>
+    <string name="register_title">Crea el teu compte</string>
+    <string name="register_subtitle">Registra\'t per començar a trucar als teus contactes.</string>
+    <string name="register_button">Registra\'t</string>
+    <string name="register_back">Torna a l\'inici de sessió</string>
+    <string name="register_field_required">Aquest camp és obligatori</string>
+    <string name="register_email_invalid">Introdueix una adreça electrònica vàlida</string>
+    <string name="profile_title">Tu</string>
+    <string name="profile_back">Enrere</string>
+    <string name="profile_details">Dades</string>
+    <string name="profile_logout">Tanca la sessió</string>
+</resources>
