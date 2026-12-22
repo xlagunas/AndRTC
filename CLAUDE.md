@@ -176,8 +176,14 @@ Every PR that adds or changes behaviour follows these rules:
 
 ## Testing conventions
 
-- JUnit 4. AssertK `assertThat` for assertions. Robolectric
-  only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`, `conference` and `designsystem`; in `user` and `contact` it is used only for Compose/screenshot tests; `core` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`, and so do the `user` and `contact` tests that are not Compose/screenshot tests).
+- Tests run on JUnit 4. `core` and `signaling` use the `kotlin.test` annotations (`Test`,
+  `BeforeTest`, `AfterTest`; dependency `libs.kotlin.test.junit`), so do the same there; other
+  modules move when they become multiplatform. `@Rule` and `@RunWith` have no `kotlin.test`
+  equivalent and stay on `org.junit`. AssertK `assertThat` for assertions. Robolectric only for
+  tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`,
+  `conference` and `designsystem`; in `user` and `contact` it is used only for Compose/screenshot
+  tests; `core` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`, and so do
+  the `user` and `contact` tests that are not Compose/screenshot tests).
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine
@@ -188,7 +194,8 @@ Every PR that adds or changes behaviour follows these rules:
   (`FakeBackend.awaitIdle()` or the harness helpers such as `awaitHttpIdle()` in
   `UserCoreHarness`, before asserting no navigation).
 - Test names follow `givenX_whenY_thenZ`.
-- Kotlin classes are final. Do not add `open` only for a test: put an interface at the edge and write a fake.
+- Kotlin classes are final. Do not add `open` only for a test: put an interface at the edge and
+  write a fake.
 - Every test must assert something; no empty or assertion-less tests (issue #89).
 - UI journeys are covered by the Maestro flows in `e2e/`. No Espresso tests remain (no
   mock-ViewModel UI tests); new UI coverage goes in Maestro flows.

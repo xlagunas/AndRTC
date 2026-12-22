@@ -19,15 +19,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Test
+import kotlin.test.AfterTest
+import kotlin.test.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FriendDaoTest {
     private val driver: SqlDriver = jdbcInMemoryDriver()
     private val db = VivDatabase(driver)
 
-    @After
+    @AfterTest
     fun tearDown() {
         driver.close()
     }

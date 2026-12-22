@@ -86,6 +86,7 @@ dependencies {
 
     testImplementation project(':test-utils')
     testImplementation libs.junit
+    testImplementation libs.kotlin.test.junit
     testImplementation libs.turbine
     testImplementation libs.assertk
     testImplementation libs.coroutines.test

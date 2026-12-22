@@ -127,6 +127,7 @@ webrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "webrtc"
 # Unit tests
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

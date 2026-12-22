@@ -150,9 +150,9 @@ Kept for logic with no collaborators: converters, mappers, permission decisions
 (`PermissionsOutcome`), error mapping. No mocks needed by definition. Not the focus; no
 push to add them for coverage.
 
-Existing mock-based ViewModel and repository tests stay. A layer 1 test does not
-replace them automatically; an old test is deleted only when layer 1 covers all its
-behaviours and it starts getting in the way of the refactor.
+No mock-based tests remain (the last mocking library was removed in #184). A layer 1
+test does not replace an older test automatically; an old test is deleted only when layer 1
+covers all its behaviours and it starts getting in the way of the refactor.
 
 `signaling` keeps its current tests (already fake-based and Flow-based).
 

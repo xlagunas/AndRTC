@@ -20,9 +20,9 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
-import org.junit.After
 import org.junit.Rule
-import org.junit.Test
+import kotlin.test.AfterTest
+import kotlin.test.Test
 
 class HttpClientFactoryTest {
     @get:Rule
@@ -30,7 +30,7 @@ class HttpClientFactoryTest {
 
     private var client: HttpClient? = null
 
-    @After
+    @AfterTest
     fun tearDown() {
         client?.close()
     }

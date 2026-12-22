@@ -17,8 +17,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
-import org.junit.Test
+import kotlin.test.Test
 
 class SocketIOControllerTest {
     private val emitter =
@@ -31,10 +30,6 @@ class SocketIOControllerTest {
             SessionMapper(TestUtils.json),
             emitter,
         )
-
-    @Before
-    fun setUp() {
-    }
 
     @Test
     fun getReceivedMessageChannel() =
