@@ -18,7 +18,6 @@ androidx-fragment = "1.9.1"
 androidx-lifecycle = "2.11.1"
 androidx-navigation = "2.10.2"
 androidx-test = "1.7.0"
-assertj = "3.27.7"
 assertk = "0.28.1"
 chucker = "4.4.0"
 coroutines = "1.11.0"
@@ -30,7 +29,6 @@ jsr305 = "3.0.2"
 junit = "4.13.2"
 leakcanary = "2.14"
 material = "1.14.0"
-mockito = "5.25.0"
 okhttp = "5.5.1"
 robolectric = "4.18.1"
 roborazzi = "1.81.0"
@@ -128,11 +126,9 @@ webrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "webrtc"
 
 
 # Unit tests
-assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }
-mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }

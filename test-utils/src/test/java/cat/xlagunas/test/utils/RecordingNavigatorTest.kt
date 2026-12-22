@@ -1,6 +1,7 @@
 package cat.xlagunas.test.utils
 
-import org.assertj.core.api.Assertions.assertThat
+import assertk.assertThat
+import assertk.assertions.containsExactly
 import org.junit.Test
 
 class RecordingNavigatorTest {

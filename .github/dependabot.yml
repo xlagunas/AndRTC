@@ -13,7 +13,7 @@ updates:
       kotlin:
         patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*"]
       test:
-        patterns: ["junit:*", "org.mockito:*", "org.assertj:*", "org.robolectric:*"]
+        patterns: ["junit:*", "org.robolectric:*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     target-branch: "main"

@@ -1,5 +1,8 @@
 package cat.xlagunas.signaling
 
+import assertk.assertThat
+import assertk.assertions.hasSize
+import assertk.assertions.isEqualTo
 import cat.xlagunas.signaling.TestUtils.fakeAnswerSessionMessage
 import cat.xlagunas.signaling.TestUtils.fakeIceCandidateMessage
 import cat.xlagunas.signaling.TestUtils.fakeLocalSession
@@ -16,7 +19,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.assertj.core.api.Assertions
 import org.junit.Test
 
 class SocketIOSignalingTest {
@@ -45,8 +47,7 @@ class SocketIOSignalingTest {
                 }
             fakeEmitter.getEmitter().emit("NEW_USER", fakeLocalSession().getId())
 
-            Assertions.assertThat(values[0])
-                .usingRecursiveComparison().isEqualTo(fakeLocalSession())
+            assertThat(values[0]).isEqualTo(fakeLocalSession())
             job.cancel()
         }
 
@@ -66,8 +67,8 @@ class SocketIOSignalingTest {
             webSocketController.sendMessage(expectedOfferMessage)
             webSocketController.sendMessage(expectedIceCandidateMessage)
 
-            Assertions.assertThat(values[0]).usingRecursiveComparison().isEqualTo(expectedOfferMessage)
-            Assertions.assertThat(values).hasSize(1)
+            assertThat(values[0]).isEqualTo(expectedOfferMessage)
+            assertThat(values).hasSize(1)
             job.cancel()
         }
 
@@ -87,8 +88,8 @@ class SocketIOSignalingTest {
             webSocketController.sendMessage(expectedOfferMessage)
             webSocketController.sendMessage(expectedIceCandidateMessage)
 
-            Assertions.assertThat(values[0]).usingRecursiveComparison().isEqualTo(expectedAnswerMessage)
-            Assertions.assertThat(values).hasSize(1)
+            assertThat(values[0]).isEqualTo(expectedAnswerMessage)
+            assertThat(values).hasSize(1)
             job.cancel()
         }
 
@@ -108,9 +109,8 @@ class SocketIOSignalingTest {
             webSocketController.sendMessage(expectedOfferMessage)
             webSocketController.sendMessage(expectedIceCandidateMessage)
 
-            Assertions.assertThat(values[0]).usingRecursiveComparison()
-                .isEqualTo(expectedIceCandidateMessage)
-            Assertions.assertThat(values).hasSize(1)
+            assertThat(values[0]).isEqualTo(expectedIceCandidateMessage)
+            assertThat(values).hasSize(1)
             job.cancel()
         }
 }

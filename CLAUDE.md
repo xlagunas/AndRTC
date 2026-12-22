@@ -151,12 +151,12 @@ Every PR that adds or changes behaviour follows these rules:
   that is the behaviour. Cover success, 401/403, other 4xx, 5xx, disconnect and malformed
   body for each action that hits the network. Use only `FakeResponse` / `ReceivedRequest`
   from `FakeBackend`; never import HTTP engine types (MockEngine, OkHttp) in tests.
-- **Write tests that can move to `commonTest`:** AssertK for assertions in new tests (not
-  AssertJ), Turbine inside `runTest` for `Flow`/`StateFlow` (ViewModel state included); `recordStates`
-  remains only for `Flow`.
+- **Write tests that can move to `commonTest`:** AssertK for assertions, Turbine
+  inside `runTest` for `Flow`/`StateFlow` (ViewModel state included); `recordStates` remains
+  only for `Flow`.
 - **Never mock** repositories, data sources or converters in new tests. Prefer fakes in
-  `test-utils`. Mockito only for an Android platform edge that stays in `androidMain`; if a
-  mock is unavoidable in code that moves to the shared core, use Mokkery.
+  `test-utils`. No mocking library is on the classpath; if a mock is unavoidable, add Mokkery
+  (it supports Kotlin/Native), never Mockito or MockK.
 - **No new test code tied to an HTTP engine or Dagger** beyond the adapters in
   `test-utils` (`CoreTestRule`, `recordStates`), so tests move to `commonTest` mechanically.
 - **Layer 2 — pure unit tests** only for logic with no collaborators (converters,
@@ -176,7 +176,7 @@ Every PR that adds or changes behaviour follows these rules:
 
 ## Testing conventions
 
-- JUnit 4. AssertK `assertThat` in new tests (AssertJ remains in older ones). Robolectric
+- JUnit 4. AssertK `assertThat` for assertions. Robolectric
   only for tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`, `conference` and `designsystem`; in `user` and `contact` it is used only for Compose/screenshot tests; `core` tests run on the plain JVM with `jdbcInMemoryDriver()` from `test-utils`, and so do the `user` and `contact` tests that are not Compose/screenshot tests).
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`

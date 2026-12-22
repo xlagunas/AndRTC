@@ -60,7 +60,6 @@ dependencies {
     testImplementation libs.coroutines.test
     testImplementation project(':test-utils')
     testImplementation libs.junit
-    testImplementation libs.assertj.core
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
 }

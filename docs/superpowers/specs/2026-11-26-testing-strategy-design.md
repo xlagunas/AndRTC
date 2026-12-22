@@ -139,11 +139,10 @@ refactor; a hand-built graph survives it and keeps tests readable. Wiring of the
 Dagger graph is covered by layer 3.
 
 Assertions use **AssertK** (multiplatform), not AssertJ, so tests move to `commonTest`
-without rewriting assertions. Existing AssertJ tests stay as they are.
+without rewriting assertions. AssertJ was removed in #184.
 
-Mocks: new tests use fakes. Mockito is only acceptable for an Android platform edge that
-will stay in `androidMain`; if a mock is ever unavoidable in code that moves to the shared
-core, use Mokkery (supports Kotlin/Native), never Mockito or MockK.
+Mocks: new tests use fakes. No mocking library is on the classpath; if a mock is
+unavoidable, add Mokkery (it supports Kotlin/Native), never Mockito or MockK.
 
 ### Layer 2 — Pure unit tests (JVM, where they make sense)
 

@@ -183,8 +183,6 @@ dependencies {
 
     testImplementation project(':test-utils')
     testImplementation libs.junit
-    testImplementation libs.mockito.core
-    testImplementation libs.assertj.core
     testImplementation libs.assertk
     testImplementation libs.turbine
     testImplementation libs.robolectric
