@@ -12,6 +12,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketAddress
 import java.net.URI
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
@@ -30,6 +31,7 @@ class RecordingHttpProxy : AutoCloseable {
 
     private val received = StateRecorder<Request>()
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
+    private val accepted = CopyOnWriteArrayList<Socket>()
 
     val selector: ProxySelector =
         object : ProxySelector() {
@@ -53,7 +55,8 @@ class RecordingHttpProxy : AutoCloseable {
                     } catch (e: IOException) {
                         break
                     }
-                thread(isDaemon = true) { socket.use(::answer) }
+                accepted.add(socket)
+                thread(isDaemon = true) { serve(socket) }
             }
         }
     }
@@ -61,7 +64,20 @@ class RecordingHttpProxy : AutoCloseable {
     /** The first recorded request whose URI ends with [path], failing if none arrives in time. */
     fun awaitRequest(path: String): Request = received.awaitValue(TIMEOUT) { it.uri.endsWith(path) }
 
-    override fun close() = server.close()
+    override fun close() {
+        server.close()
+        accepted.forEach { it.close() }
+    }
+
+    private fun serve(socket: Socket) {
+        try {
+            socket.use(::answer)
+        } catch (e: IOException) {
+            // The client went away or close() cut the connection; a test waiting for it times out.
+        } finally {
+            accepted.remove(socket)
+        }
+    }
 
     private fun answer(socket: Socket) {
         socket.soTimeout = TIMEOUT.inWholeMilliseconds.toInt()

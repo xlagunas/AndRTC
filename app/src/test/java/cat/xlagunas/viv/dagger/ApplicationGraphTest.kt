@@ -65,14 +65,12 @@ class ApplicationGraphTest {
     private val viewModelStore = ViewModelStore()
     private var viewModelCount = 0
 
-    private lateinit var proxy: RecordingHttpProxy
-    private var previousProxySelector: ProxySelector? = null
+    private val previousProxySelector: ProxySelector? = ProxySelector.getDefault()
+    private val proxy = RecordingHttpProxy()
     private lateinit var graph: ApplicationComponent
 
     @Before
     fun setUp() {
-        proxy = RecordingHttpProxy()
-        previousProxySelector = ProxySelector.getDefault()
         // Before the graph exists: OkHttp keeps the selector it finds when the client is built.
         ProxySelector.setDefault(proxy.selector)
         graph = createGraph(app)
@@ -80,10 +78,18 @@ class ApplicationGraphTest {
 
     @After
     fun tearDown() {
-        viewModelStore.clear()
-        graph.sqlDriver().close()
-        ProxySelector.setDefault(previousProxySelector)
-        proxy.close()
+        // Also runs when setUp failed. The selector is global to the JVM, so it is restored whatever
+        // else fails.
+        try {
+            viewModelStore.clear()
+        } finally {
+            try {
+                if (::graph.isInitialized) graph.sqlDriver().close()
+            } finally {
+                ProxySelector.setDefault(previousProxySelector)
+                proxy.close()
+            }
+        }
     }
 
     private fun createGraph(app: Application): ApplicationComponent = DaggerApplicationComponent.builder().withApplication(app).build()
