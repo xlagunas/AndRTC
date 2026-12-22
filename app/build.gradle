@@ -107,8 +107,6 @@ android {
         }
     }
 
-
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -144,7 +142,6 @@ dependencies {
     api project(':resources')
 
     debugImplementation libs.leakcanary
-
 
     implementation libs.material
     implementation libs.androidx.core.splashscreen

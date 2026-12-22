@@ -1,7 +1,6 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.5.0"
-ksp = "2.3.15"
 google-services = "4.6.0"
 firebase-perf-plugin = "2.0.2"
 firebase-crashlytics-plugin = "3.0.8"
@@ -21,7 +20,6 @@ androidx-test = "1.7.0"
 assertk = "0.28.1"
 chucker = "4.4.0"
 coroutines = "1.11.0"
-dagger = "2.61"
 firebase-crashlytics = "21.1.1"
 firebase-messaging = "26.0.3"
 firebase-perf = "23.0.2"
@@ -50,7 +48,6 @@ kotlin-compose-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle
 compose-multiplatform-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
 kotlin-serialization-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 metro-gradle-plugin = { module = "dev.zacsweers.metro:gradle-plugin", version.ref = "metro" }
-ksp-gradle-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 google-services-plugin = { module = "com.google.gms:google-services", version.ref = "google-services" }
 firebase-perf-plugin = { module = "com.google.firebase:perf-plugin", version.ref = "firebase-perf-plugin" }
 firebase-crashlytics-plugin = { module = "com.google.firebase:firebase-crashlytics-gradle", version.ref = "firebase-crashlytics-plugin" }
@@ -84,10 +81,6 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
-
-# Dependency injection
-dagger = { module = "com.google.dagger:dagger", version.ref = "dagger" }
-dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "dagger" }
 
 # Firebase
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version.ref = "firebase-crashlytics" }

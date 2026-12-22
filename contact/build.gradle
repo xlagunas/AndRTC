@@ -56,7 +56,6 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
 
-
     implementation libs.kermit
 
     implementation libs.androidx.lifecycle.runtime.ktx

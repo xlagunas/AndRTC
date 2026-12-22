@@ -64,7 +64,6 @@ dependencies {
 
     implementation libs.material
 
-
     implementation libs.kermit
 
     implementation libs.androidx.lifecycle.viewmodel.ktx
