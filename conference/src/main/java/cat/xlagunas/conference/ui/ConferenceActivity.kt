@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cat.xlagunas.conference.di.ConferenceComponent
-import cat.xlagunas.conference.di.DaggerConferenceComponent
 import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.core.call.dismissIncomingCallNotification
@@ -22,8 +21,9 @@ import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.viv.dagger.VivApplication
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.flow.MutableStateFlow
-import javax.inject.Inject
 
 private val log = Logger.withTag("ConferenceActivity")
 
@@ -153,13 +153,13 @@ class ConferenceActivity : AppCompatActivity() {
 
     private fun injectComponent(target: CallTarget) {
         component =
-            DaggerConferenceComponent.builder()
-                .parent(VivApplication.appComponent(this@ConferenceActivity))
-                .target(target)
-                .activity(this@ConferenceActivity)
-                .build().apply {
-                    inject(this@ConferenceActivity)
-                }
+            createGraphFactory<ConferenceComponent.Factory>()
+                .create(
+                    parent = VivApplication.appComponent(this),
+                    target = target,
+                    activity = this,
+                )
+        component.inject(this)
     }
 
     /**

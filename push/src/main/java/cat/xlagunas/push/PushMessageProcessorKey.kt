@@ -1,7 +1,7 @@
 package cat.xlagunas.push
 
 import cat.xlagunas.core.push.MessageType
-import dagger.MapKey
+import dev.zacsweers.metro.MapKey
 
 @MustBeDocumented
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER)

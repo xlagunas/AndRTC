@@ -5,11 +5,11 @@ import cat.xlagunas.contact.ui.ContactsMessageProcessor
 import cat.xlagunas.core.push.MessageProcessor
 import cat.xlagunas.core.push.MessageType
 import cat.xlagunas.push.PushMessageProcessorKey
-import dagger.Binds
-import dagger.Module
-import dagger.multibindings.IntoMap
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
+import dev.zacsweers.metro.IntoMap
 
-@Module
+@BindingContainer
 abstract class PushMessageProcessorsModule {
     // TODO DIFFERENT KEYS RETURN SAME INSTANCE SO FAR UNTIL DIFFERENT ACTIONS ARE IMPLEMENTED
     @Binds

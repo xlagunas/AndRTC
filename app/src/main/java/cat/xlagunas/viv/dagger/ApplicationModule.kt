@@ -23,39 +23,40 @@ import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.R
 import cat.xlagunas.viv.TopActivityProvider
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Singleton
 
-@Module
+@BindingContainer
 class ApplicationModule {
     @Provides
     fun provideAppContext(app: Application): Context = app
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideKeyValueStore(context: Context): KeyValueStore =
         SharedPreferencesKeyValueStore(context.getSharedPreferences("preferences", Context.MODE_PRIVATE))
 
     @Provides
-    fun provideCoroutineDispatchers() = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)
+    fun provideCoroutineDispatchers(): CoroutineDispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Provides
-    fun provideUserMapping() = UserConverter()
+    fun provideUserMapping(): UserConverter = UserConverter()
 
     @Provides
-    fun provideFriendMapping() = FriendConverter()
+    fun provideFriendMapping(): FriendConverter = FriendConverter()
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideAuthDataStore(settings: KeyValueStore): AuthDataStore = AuthPreferenceDataStore(settings)
 
     @Provides
@@ -73,7 +74,7 @@ class ApplicationModule {
     }
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideTopActivity(application: Application): TopActivityProvider {
         val topActivityProvider = TopActivityProvider()
         application.registerActivityLifecycleCallbacks(topActivityProvider)
@@ -81,7 +82,7 @@ class ApplicationModule {
     }
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideNavigator(topActivityProvider: TopActivityProvider): Navigator {
         return AndroidNavigator(topActivityProvider)
     }

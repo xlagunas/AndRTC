@@ -22,15 +22,15 @@ import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.UserModule
 import cat.xlagunas.viv.push.PushMessageHandler
 import cat.xlagunas.viv.push.PushMessageProcessorsModule
-import dagger.BindsInstance
-import dagger.Component
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.Provides
 import io.ktor.client.HttpClient
 import okhttp3.OkHttpClient
-import org.jetbrains.annotations.NotNull
-import javax.inject.Singleton
 
-@Component(
-    modules = [
+@DependencyGraph(
+    AppScope::class,
+    bindingContainers = [
         ApplicationModule::class,
         NetworkModule::class,
         DatabaseModule::class,
@@ -39,12 +39,10 @@ import javax.inject.Singleton
         UserModule::class,
         PushModule::class,
         VariantModule::class,
-        ContactModule::class,
         PushMessageProcessorsModule::class,
         CallDataModule::class,
     ],
 )
-@Singleton
 interface ApplicationComponent {
     fun friendDao(): FriendDao
 
@@ -82,15 +80,12 @@ interface ApplicationComponent {
 
     fun callRepository(): CallRepository
 
-    @Component.Builder
-    interface Builder {
-        @BindsInstance
-        fun withApplication(
-            @NotNull app: Application,
-        ): Builder
-
-        fun build(): ApplicationComponent
-    }
-
     fun inject(pushMessageHandler: PushMessageHandler)
+
+    @DependencyGraph.Factory
+    fun interface Factory {
+        fun create(
+            @Provides app: Application,
+        ): ApplicationComponent
+    }
 }

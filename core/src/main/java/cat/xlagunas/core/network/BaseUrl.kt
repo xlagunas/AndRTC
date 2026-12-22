@@ -1,6 +1,6 @@
 package cat.xlagunas.core.network
 
-import javax.inject.Qualifier
+import dev.zacsweers.metro.Qualifier
 
 @Qualifier
 @Retention(AnnotationRetention.RUNTIME)

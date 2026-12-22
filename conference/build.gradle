@@ -1,5 +1,5 @@
 apply plugin: 'com.android.dynamic-feature'
-apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
@@ -65,9 +65,7 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation project(':app')
     implementation project(':signaling')
-    ksp libs.dagger.compiler
 
-    implementation libs.dagger
     implementation libs.androidx.navigation.fragment.ktx
     implementation libs.androidx.navigation.ui.ktx
 

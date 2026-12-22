@@ -1,5 +1,5 @@
 apply plugin: 'com.android.library'
-apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'app.cash.sqldelight'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
@@ -61,8 +61,6 @@ sqldelight {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    ksp libs.dagger.compiler
-    implementation libs.dagger
 
     api libs.sqldelight.runtime
     implementation libs.sqldelight.android.driver

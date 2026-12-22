@@ -5,11 +5,11 @@ import cat.xlagunas.contact.data.ContactRepositoryImpl
 import cat.xlagunas.contact.data.ContactsApi
 import cat.xlagunas.contact.domain.ContactCache
 import cat.xlagunas.contact.domain.ContactRepository
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
 import io.ktor.client.HttpClient
 
-@Module
+@BindingContainer
 class ContactModule {
     @Provides
     fun provideContactRepository(contactRepository: ContactRepositoryImpl): ContactRepository {

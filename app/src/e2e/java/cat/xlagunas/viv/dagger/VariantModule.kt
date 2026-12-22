@@ -4,10 +4,10 @@ import cat.xlagunas.core.network.BaseUrl
 import cat.xlagunas.push.PushTokenProvider
 import cat.xlagunas.viv.BuildConfig
 import cat.xlagunas.viv.e2e.E2ePushTokenProvider
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
 
-@Module
+@BindingContainer
 class VariantModule {
     @Provides
     @BaseUrl

@@ -40,7 +40,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.robolectric.Shadows.shadowOf
-import javax.inject.Provider
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -99,12 +98,12 @@ class PushCoreHarness(
     }
 
     // Same keys as PushMessageProcessorsModule.
-    private val messageProcessors: Map<MessageType, Provider<MessageProcessor>> =
+    private val messageProcessors: Map<MessageType, () -> MessageProcessor> =
         mapOf(
-            MessageType.REQUEST_FRIENDSHIP to Provider { contactsMessageProcessor },
-            MessageType.ACCEPT_FRIENDSHIP to Provider { contactsMessageProcessor },
-            MessageType.REJECT_FRIENDSHIP to Provider { contactsMessageProcessor },
-            MessageType.CREATE_CALL to Provider { callMessageProcessor },
+            MessageType.REQUEST_FRIENDSHIP to { contactsMessageProcessor },
+            MessageType.ACCEPT_FRIENDSHIP to { contactsMessageProcessor },
+            MessageType.REJECT_FRIENDSHIP to { contactsMessageProcessor },
+            MessageType.CREATE_CALL to { callMessageProcessor },
         )
 
     val router = PushMessageRouter(MessageConverter(), messageProcessors)

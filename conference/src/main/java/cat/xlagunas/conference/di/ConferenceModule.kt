@@ -13,8 +13,8 @@ import cat.xlagunas.signaling.data.LifecycleAwareSocketIOProvider
 import cat.xlagunas.signaling.data.SocketIOEmitterProvider
 import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
 import io.socket.client.IO
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -28,7 +28,7 @@ import org.webrtc.audio.JavaAudioDeviceModule
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
-@Module
+@BindingContainer
 class ConferenceModule {
     @Provides
     @Feature

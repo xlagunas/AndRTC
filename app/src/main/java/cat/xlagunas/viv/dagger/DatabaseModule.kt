@@ -8,18 +8,19 @@ import cat.xlagunas.core.persistence.db.androidSqlDriver
 import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.core.persistence.sql.VivDatabase
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
-import dagger.Module
-import dagger.Provides
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
-@Module
+@BindingContainer
 class DatabaseModule {
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideSqlDriver(applicationContext: Context): SqlDriver = androidSqlDriver(applicationContext, "viv.db")
 
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     internal fun provideDatabase(driver: SqlDriver): VivDatabase = createVivDatabase(driver)
 
     @Provides

@@ -29,6 +29,7 @@ jsr305 = "3.0.2"
 junit = "4.13.2"
 leakcanary = "2.14"
 material = "1.14.0"
+metro = "1.6.1"
 okhttp = "5.5.1"
 robolectric = "4.18.1"
 roborazzi = "1.82.0"
@@ -48,6 +49,7 @@ sqldelight-gradle-plugin = { module = "app.cash.sqldelight:gradle-plugin", versi
 kotlin-compose-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 compose-multiplatform-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose-multiplatform" }
 kotlin-serialization-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+metro-gradle-plugin = { module = "dev.zacsweers.metro:gradle-plugin", version.ref = "metro" }
 ksp-gradle-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 google-services-plugin = { module = "com.google.gms:google-services", version.ref = "google-services" }
 firebase-perf-plugin = { module = "com.google.firebase:perf-plugin", version.ref = "firebase-perf-plugin" }

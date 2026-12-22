@@ -33,6 +33,7 @@ import cat.xlagunas.viv.BuildConfig
 import cat.xlagunas.viv.home.MainViewModel
 import cat.xlagunas.viv.push.PushMessageHandler
 import com.google.firebase.messaging.RemoteMessage
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -92,7 +93,7 @@ class ApplicationGraphTest {
         }
     }
 
-    private fun createGraph(app: Application): ApplicationComponent = DaggerApplicationComponent.builder().withApplication(app).build()
+    private fun createGraph(app: Application): ApplicationComponent = createGraphFactory<ApplicationComponent.Factory>().create(app)
 
     @Test
     fun givenGraph_whenEachViewModelRequested_thenCreated() {
