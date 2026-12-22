@@ -26,7 +26,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import org.junit.Test
+import kotlin.test.Test
 
 /**
  * Pins the JSON that goes over the wire (the `data` string of the outer [MessageDto]) so the

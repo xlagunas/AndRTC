@@ -1,5 +1,7 @@
 package cat.xlagunas.signaling.controller
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import cat.xlagunas.signaling.TestUtils
 import cat.xlagunas.signaling.TestUtils.fakeAnswerSessionMessage
 import cat.xlagunas.signaling.TestUtils.fakeIceCandidateMessage
@@ -15,9 +17,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.assertj.core.api.Assertions.assertThat
-import org.junit.Before
-import org.junit.Test
+import kotlin.test.Test
 
 class SocketIOControllerTest {
     private val emitter =
@@ -30,10 +30,6 @@ class SocketIOControllerTest {
             SessionMapper(TestUtils.json),
             emitter,
         )
-
-    @Before
-    fun setUp() {
-    }
 
     @Test
     fun getReceivedMessageChannel() =
@@ -54,9 +50,9 @@ class SocketIOControllerTest {
             webSocketController.sendMessage(expectedAnswerMessage)
             webSocketController.sendMessage(expectedIceCandidateMessage)
 
-            assertThat(values[0]).usingRecursiveComparison().isEqualTo(expectedOfferMessage)
-            assertThat(values[1]).usingRecursiveComparison().isEqualTo(expectedAnswerMessage)
-            assertThat(values[2]).usingRecursiveComparison().isEqualTo(expectedIceCandidateMessage)
+            assertThat(values[0]).isEqualTo(expectedOfferMessage)
+            assertThat(values[1]).isEqualTo(expectedAnswerMessage)
+            assertThat(values[2]).isEqualTo(expectedIceCandidateMessage)
             job.cancel()
         }
 
@@ -73,7 +69,7 @@ class SocketIOControllerTest {
                 }
             emitter.getEmitter().emit("NEW_USER", fakeLocalSession().getId())
 
-            assertThat(values[0]).usingRecursiveComparison().isEqualTo(fakeLocalSession())
+            assertThat(values[0]).isEqualTo(fakeLocalSession())
             job.cancel()
         }
 

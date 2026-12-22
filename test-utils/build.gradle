@@ -50,7 +50,6 @@ dependencies {
     implementation project(':push')
 
     api libs.kermit
-    api libs.assertj.core
     api libs.coroutines.test
     api libs.sqldelight.sqlite.driver
     api project(':test-utils-jvm')

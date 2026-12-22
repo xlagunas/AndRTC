@@ -99,9 +99,7 @@ dependencies {
     implementation libs.compose.material3
     debugImplementation libs.compose.ui.tooling
 
-    testImplementation libs.assertj.core
     testImplementation libs.assertk
-    testImplementation libs.mockito.core
     testImplementation libs.junit
     testImplementation libs.turbine
     testImplementation libs.robolectric

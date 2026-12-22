@@ -12,7 +12,7 @@ import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import org.junit.Test
+import kotlin.test.Test
 
 class MessagePayloadDtoTest {
     private val local = UserSession("local")

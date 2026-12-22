@@ -2,12 +2,10 @@ package cat.xlagunas.contact.data
 
 import cat.xlagunas.contact.domain.ContactDataSource
 import cat.xlagunas.contact.domain.Friend
-import cat.xlagunas.core.OpenForTesting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
-@OpenForTesting
 class RemoteContactDataSource
     @Inject
     constructor(

@@ -3,7 +3,7 @@ package cat.xlagunas.core.message
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
-import org.junit.Test
+import kotlin.test.Test
 
 class AppMessagesTest {
     private val messages = AppMessages()

@@ -7,21 +7,21 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.messageContains
 import cat.xlagunas.test.db.jdbcInMemoryDriver
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 
 class VivDatabaseSchemaTest {
     private lateinit var driver: SqlDriver
     private lateinit var db: VivDatabase
 
-    @Before
+    @BeforeTest
     fun setUp() {
         driver = jdbcInMemoryDriver()
         db = VivDatabase(driver)
     }
 
-    @After
+    @AfterTest
     fun tearDown() {
         driver.close()
     }

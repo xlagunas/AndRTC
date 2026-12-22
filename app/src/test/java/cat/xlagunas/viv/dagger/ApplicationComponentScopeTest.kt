@@ -3,12 +3,14 @@ package cat.xlagunas.viv.dagger
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.isSameInstanceAs
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.core.persistence.db.UserEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -37,12 +39,12 @@ class ApplicationComponentScopeTest {
 
     @Test
     fun givenComponent_whenDatabaseRequestedTwice_thenSameInstance() {
-        assertThat(component.vivDatabase()).isSameAs(component.vivDatabase())
+        assertThat(component.vivDatabase()).isSameInstanceAs(component.vivDatabase())
     }
 
     @Test
     fun givenComponent_whenAuthDataStoreRequestedTwice_thenSameInstance() {
-        assertThat(component.authTokenDataStore()).isSameAs(component.authTokenDataStore())
+        assertThat(component.authTokenDataStore()).isSameInstanceAs(component.authTokenDataStore())
     }
 
     @Test

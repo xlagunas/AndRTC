@@ -4,7 +4,6 @@ import cat.xlagunas.contact.data.Relationship.ACCEPTED
 import cat.xlagunas.contact.data.Relationship.REQUESTED
 import cat.xlagunas.contact.domain.ContactDataSource
 import cat.xlagunas.contact.domain.Friend
-import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.FriendEntity
@@ -12,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-@OpenForTesting
 class LocalContactDataSource
     @Inject
     constructor(

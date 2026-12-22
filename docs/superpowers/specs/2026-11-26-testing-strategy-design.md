@@ -139,11 +139,10 @@ refactor; a hand-built graph survives it and keeps tests readable. Wiring of the
 Dagger graph is covered by layer 3.
 
 Assertions use **AssertK** (multiplatform), not AssertJ, so tests move to `commonTest`
-without rewriting assertions. Existing AssertJ tests stay as they are.
+without rewriting assertions. AssertJ was removed in #184.
 
-Mocks: new tests use fakes. Mockito is only acceptable for an Android platform edge that
-will stay in `androidMain`; if a mock is ever unavoidable in code that moves to the shared
-core, use Mokkery (supports Kotlin/Native), never Mockito or MockK.
+Mocks: new tests use fakes. No mocking library is on the classpath; if a mock is
+unavoidable, add Mokkery (it supports Kotlin/Native), never Mockito or MockK.
 
 ### Layer 2 — Pure unit tests (JVM, where they make sense)
 
@@ -151,9 +150,9 @@ Kept for logic with no collaborators: converters, mappers, permission decisions
 (`PermissionsOutcome`), error mapping. No mocks needed by definition. Not the focus; no
 push to add them for coverage.
 
-Existing mock-based ViewModel and repository tests stay. A layer 1 test does not
-replace them automatically; an old test is deleted only when layer 1 covers all its
-behaviours and it starts getting in the way of the refactor.
+No mock-based tests remain (the last mocking library was removed in #184). A layer 1
+test does not replace an older test automatically; an old test is deleted only when layer 1
+covers all its behaviours and it starts getting in the way of the refactor.
 
 `signaling` keeps its current tests (already fake-based and Flow-based).
 
