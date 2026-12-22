@@ -89,10 +89,23 @@ def generated_sources(root):
     return files, lines
 
 
+def java_home():
+    """The home of the java on PATH, as lib.sh resolves it."""
+    settings = subprocess.run(
+        ["java", "-XshowSettings:properties", "-version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stderr
+    return re.search(r"^ *java\.home = (.+)$", settings, re.MULTILINE).group(1)
+
+
 def build(ref, out, version):
     root = checkout.prepare(ref)
-    environment = dict(os.environ)
+    checkout.gradle_home()
+    environment = {**os.environ, **checkout.gradle_env()}
     environment.setdefault("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk"))
+    environment.setdefault("JAVA_HOME", java_home())
     log_path = os.path.join(out, f"build-{version}.log")
     command = [
         "./gradlew",

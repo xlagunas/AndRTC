@@ -8,6 +8,8 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 parse_args "$@"
+# It installs and uninstalls the e2e app: never on a physical device.
+[[ -z "$SERIAL" || "$SERIAL" == emulator-* ]] || die "--serial must be an emulator (emulator-*)"
 
 if [ "$QUICK" = 1 ]; then
     ITERATIONS="${ITERATIONS:-1}" BLOCKS="${BLOCKS:-1}" FILTERS="${FILTERS:-verify}"
@@ -60,7 +62,10 @@ build_apks() {
 }
 
 start_emulator() {
-    if [ -n "$SERIAL" ]; then return; fi
+    if [ -n "$SERIAL" ]; then
+        wait_until_settled
+        return
+    fi
     SERIAL=emulator-5580
     if "$ADB_BIN" devices | grep -q "^$SERIAL"; then die "$SERIAL is already in use; pass --serial"; fi
     "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port 5580 -read-only -no-window -no-audio \
@@ -127,8 +132,10 @@ init_output runtime
 take_lock
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
+use_own_gradle_home
 build_apks base
 build_apks candidate
+python3 "$SCRIPT_DIR/checkout.py" stop-daemons # nothing else running while measuring
 start_emulator
 {
     echo "device=$(adb_ shell getprop ro.product.model | tr -d '\r')"

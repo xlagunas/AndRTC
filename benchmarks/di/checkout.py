@@ -6,7 +6,13 @@ so that path length and on-disk state are the same. The path is $BENCH_WORK/chec
 (default /private/tmp/viv-di-bench/checkout). Nothing is written to the user's checkout.
 
     checkout.py prepare REF    check REF out, clean; prints the path
-    checkout.py remove         delete the worktree
+    checkout.py remove         stop the benchmark's daemons and delete the worktree
+    checkout.py stop-daemons   stop them without removing the worktree
+    checkout.py gradle-home    create the benchmark's Gradle user home; prints the path
+
+All builds use $BENCH_WORK/gradle-home, never the user's Gradle user home: gradle-profiler stops
+every daemon registered in the home it is given, which would kill unrelated builds. Its Kotlin
+daemons have their own run files directory for the same reason.
     checkout.py di-dir         directory of VivApplication.kt, relative to the checkout
     checkout.py di-package     its package
 """
@@ -30,6 +36,67 @@ def git(directory, *args):
     return subprocess.run(
         ["git", "-C", directory, *args], check=True, capture_output=True, text=True
     ).stdout.strip()
+
+
+def user_gradle_home():
+    home = os.path.abspath(os.environ.get("GRADLE_USER_HOME") or os.path.expanduser("~/.gradle"))
+    if home == gradle_home_dir():
+        return os.path.expanduser("~/.gradle")
+    return home
+
+
+def gradle_home_dir():
+    return os.path.join(work_dir(), "gradle-home")
+
+
+def kotlin_daemon_dir():
+    return os.path.join(work_dir(), "kotlin-daemon")
+
+
+def gradle_env():
+    """Environment of every build. Dependencies are read from the user's cache, not fetched."""
+    return {
+        "GRADLE_USER_HOME": gradle_home_dir(),
+        "GRADLE_RO_DEP_CACHE": os.path.join(user_gradle_home(), "caches"),
+    }
+
+
+def gradle_home():
+    source, home = user_gradle_home(), gradle_home_dir()
+    os.makedirs(home, mode=0o700, exist_ok=True)
+    properties = ""
+    if os.path.exists(os.path.join(source, "gradle.properties")):
+        with open(os.path.join(source, "gradle.properties")) as f:
+            properties = f.read()
+    # The file may hold secrets: owner only, and removed again by remove().
+    descriptor = os.open(os.path.join(home, "gradle.properties"), os.O_WRONLY | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "w") as f:
+        os.fchmod(f.fileno(), 0o600)
+        f.truncate()
+        f.write(properties)
+        f.write(
+            "\nsystemProp.kotlin.daemon.custom.run.files.path.for.tests="
+            + kotlin_daemon_dir()
+            + "\n"
+        )
+    # A copy (a clone on APFS) of the wrapper's distributions, so none is downloaded.
+    wrapper = os.path.join(home, "wrapper")
+    if os.path.isdir(os.path.join(source, "wrapper")) and not os.path.exists(wrapper):
+        subprocess.run(["cp", "-Rc", os.path.join(source, "wrapper"), wrapper], check=True)
+    return home
+
+
+def stop_daemons():
+    """Stops the daemons of the benchmark's own Gradle home and Kotlin directory only."""
+    path = checkout_dir()
+    if os.path.exists(os.path.join(path, "gradlew")) and os.path.isdir(gradle_home_dir()):
+        subprocess.run(
+            ["./gradlew", "--stop"],
+            cwd=path,
+            env={**os.environ, **gradle_env()},
+            capture_output=True,
+        )
+    subprocess.run(["pkill", "-f", "--", "daemon-runFilesPath " + kotlin_daemon_dir()])
 
 
 def resolve(ref):
@@ -70,7 +137,11 @@ def remove():
     path = checkout_dir()
     if os.path.exists(path):
         assert_ours(path)
+        stop_daemons()
         git(SCRIPT_DIR, "worktree", "remove", "--force", path)
+    copy = os.path.join(gradle_home_dir(), "gradle.properties")
+    if os.path.exists(copy):
+        os.remove(copy)
 
 
 def di_dir(root=None):
@@ -90,7 +161,14 @@ def di_package(root=None):
 
 
 def main(argv):
-    commands = {"prepare": prepare, "remove": remove, "di-dir": di_dir, "di-package": di_package}
+    commands = {
+        "prepare": prepare,
+        "remove": remove,
+        "gradle-home": gradle_home,
+        "stop-daemons": stop_daemons,
+        "di-dir": di_dir,
+        "di-package": di_package,
+    }
     if not argv or argv[0] not in commands:
         print(__doc__, file=sys.stderr)
         return 2

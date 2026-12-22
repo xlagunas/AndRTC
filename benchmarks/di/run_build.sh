@@ -2,8 +2,9 @@
 # Build times of two versions with gradle-profiler.
 #   run_build.sh <base-ref> <candidate-ref> [--quick] [--scenarios a,b] [--iterations N]
 #                [--warmups N] [--out DIR]
-# Full run: 4 warm-ups and 10 measured builds per scenario and version, no build cache.
-# --quick: 1 warm-up, 1 measured build, only no_op and non_abi_change_login_view_model.
+# Full run: per scenario four gradle-profiler sessions in ABBA order, each 3 warm-ups and
+# 5 measured builds (10 per version), no build cache. --iterations and --warmups are per session.
+# --quick: 1 warm-up, 1 measured build a session, only no_op and non_abi_change_login_view_model.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 parse_args "$@"
@@ -15,27 +16,49 @@ if [ "$QUICK" = 1 ]; then
     ITERATIONS="${ITERATIONS:-1}" WARMUPS="${WARMUPS:-1}"
 else
     SCENARIOS="${SCENARIOS:-$ALL}"
-    ITERATIONS="${ITERATIONS:-10}" WARMUPS="${WARMUPS:-4}"
+    ITERATIONS="${ITERATIONS:-5}" WARMUPS="${WARMUPS:-3}"
 fi
 
 init_output build
 take_lock
 trap release_checkout EXIT
 trap 'exit 130' INT TERM HUP
+use_own_gradle_home
+# Unmeasured: fills the benchmark's Gradle home, so that no sample pays for that.
+for ref in $(printf '%s\n' "$BASE_REF" "$CANDIDATE_REF" | uniq); do
+    echo "== filling the Gradle home ($ref)"
+    prepare_checkout "$ref"
+    (cd "$CHECKOUT" && ./gradlew --no-build-cache :app:assembleDevelopmentDebug \
+        :user:testDevelopmentDebugUnitTest --tests cat.xlagunas.user.core.LoginCoreTest \
+        > "$OUT/fill-$ref.log" 2>&1) || die "build failed, see $OUT/fill-$ref.log"
+    python3 "$SCRIPT_DIR/checkout.py" stop-daemons
+done
 CSV="$OUT/build.csv"
-echo "group,metric,unit,version,ref,iteration,value" > "$CSV"
+echo "group,metric,unit,version,ref,iteration,value,block,session" > "$CSV"
 
 index=0
 for scenario in ${SCENARIOS//,/ }; do
-    # The versions run back to back per scenario, and which goes first alternates, so that
-    # slow drift of the machine does not always favour the same one.
-    if [ $((index % 2)) = 0 ]; then order="base candidate"; else order="candidate base"; fi
+    # ABBA cancels slow drift of the machine; alternating with BAAB, neither version always
+    # gets the outer sessions. The two sessions of a version show the noise between sessions.
+    if [ $((index % 2)) = 0 ]; then
+        order="base candidate candidate base"
+    else
+        order="candidate base base candidate"
+    fi
     index=$((index + 1))
+    base_sessions=0 candidate_sessions=0
     for version in $order; do
+        if [ "$version" = base ]; then
+            base_sessions=$((base_sessions + 1))
+            session=$base_sessions
+        else
+            candidate_sessions=$((candidate_sessions + 1))
+            session=$candidate_sessions
+        fi
         ref="$(ref_of "$version")"
-        run="$OUT/profiler/$scenario-$version"
+        run="$OUT/profiler/$scenario-$version-$session"
         mkdir -p "$run"
-        echo "== $scenario / $version ($ref)"
+        echo "== $scenario / $version session $session ($ref)"
         prepare_checkout "$ref"
         di_dir="$(python3 "$SCRIPT_DIR/checkout.py" di-dir)"
         sed "s|@DI_DIR@|$di_dir|g" "$SCRIPT_DIR/build.scenarios" > "$run/build.scenarios"
@@ -50,11 +73,16 @@ for scenario in ${SCENARIOS//,/ }; do
             die "gradle-profiler failed, see $run/console.log"
         [ -z "$(git -C "$CHECKOUT" status --porcelain --untracked-files=no)" ] ||
             die "$scenario left the sources modified"
-        awk -F, -v group="build/$scenario" -v version="$version" -v ref="$ref" '
-            /^measured build/ { n++; print group ",wall_time,ms," version "," ref "," n "," $2 }
+        awk -F, -v group="build/$scenario" -v version="$version" -v ref="$ref" \
+            -v session="$session" -v before="$(((session - 1) * ITERATIONS))" '
+            /^measured build/ {
+                n++
+                print group ",wall_time,ms," version "," ref "," before + n "," $2 ",," session
+            }
         ' "$run/out/benchmark.csv" >> "$CSV"
         count="$(grep -c "^build/$scenario,wall_time,ms,$version," "$CSV" || true)"
-        [ "$count" = "$ITERATIONS" ] || die "expected $ITERATIONS samples, got $count"
+        [ "$count" = "$((session * ITERATIONS))" ] ||
+            die "expected $((session * ITERATIONS)) samples, got $count"
     done
 done
 

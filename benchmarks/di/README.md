@@ -17,6 +17,13 @@ The first ref is reported as `base`, the second as `candidate`. `--quick` is a s
 numbers mean nothing. Results go to `build/di-benchmark/<time>-<kind>/` (gitignored) or
 `--out DIR`: raw samples as CSV, `summary.md`, `environment.txt` and logs.
 
+No script uses your `~/.gradle`: gradle-profiler stops every daemon registered in the Gradle
+user home it is given, which would kill your other builds. They use `$BENCH_WORK/gradle-home`,
+with a copy of your `gradle.properties` (mode 600, deleted afterwards) and of the wrapper
+distributions, read dependencies from `~/.gradle/caches` (`GRADLE_RO_DEP_CACHE`), and give their
+Kotlin daemons their own run files directory. `run_build.sh` first fills that home with an
+unmeasured build.
+
 Run one script at a time (a lock enforces it), with the machine idle and on power.
 
 ## Requirements
@@ -31,19 +38,29 @@ Run one script at a time (a lock enforces it), with the machine idle and on powe
 
 Median, MAD (not scaled) and a percentile bootstrap 95% interval (10,000 resamples, fixed seed)
 of `median(candidate) - median(base)`. A timing difference is reported only with at least five
-samples (and, for runtime, five blocks) per version and an interval that excludes zero. With some 20 metrics, expect about one
+samples (and, for runtime, five blocks) per version and an interval that excludes zero.
+
+A build difference counts only if the 95% interval excludes zero **and** its size exceeds the
+larger of the two same-version session gaps (`|median A1 - median A2|`, `|median B1 - median B2|`,
+shown as `session gap`). Otherwise the verdict is `inconclusive`. The rule lowers false
+differences without removing them: in a simulation of identical versions whose sessions vary by
+2% (standard deviation, 1% between builds), it still reports a difference in about 20% of the
+comparisons (32% with the interval alone). A real 20% difference is always detected. So do not
+read much into a build difference of a few percent. With some 20 metrics, expect about one
 false "difference" by chance even when nothing changed, so read small ones with care.
 
 Runtime samples of one block share an install and a moment of the device, so whole blocks are
 resampled, the same for both versions. With independent samples, comparing a build with itself
-in 2 blocks reported two differences. Build samples are resampled one by one, which understates
-the noise between sessions.
+in 2 blocks reported two differences. Build samples are resampled one by one; the session gap
+stands for the noise between sessions.
 
 ## Build (`run_build.sh`, `build.scenarios`)
 
-Per scenario and version: 4 warm-up builds, then 10 measured ones, no build cache. Both
-versions run back to back for each scenario, alternating which goes first. The configuration
-cache is whatever the project sets. `--scenarios`, `--iterations` and `--warmups` override.
+Per scenario, four gradle-profiler sessions in ABBA order (base, candidate, candidate, base),
+BAAB for every other scenario. Each session has 3 warm-up builds and 5 measured ones, so 10
+measured builds per version, no build cache. The CSV records the session. The configuration
+cache is whatever the project sets. `--scenarios` overrides; `--iterations` and `--warmups` are
+per session.
 
 | Scenario | What is measured |
 |---|---|
@@ -66,6 +83,7 @@ Per ART compiler filter (`verify`: nothing compiled ahead of time, as a fresh in
 that alternate the versions. Each block reinstalls, compiles and discards one launch. Before
 measuring, the script waits for the device load to drop (at most 10 minutes). Without
 `--serial` the script starts its own read-only headless emulator and stops it afterwards.
+`--serial` accepts emulators only; the script uninstalls `cat.xlagunas.viv.e2e.dev` from it.
 `--iterations`, `--blocks` and `--filters` override.
 
 - `cold_start`: `TotalTime` of `am start -S -W` on `MainActivity`. The whole start-up, of which
@@ -104,6 +122,6 @@ Estimated from smoke runs on a 12-core Apple M3 Pro, not measured end to end.
 
 | Script | Full run |
 |---|---|
-| `run_build.sh` | 20 to 25 minutes |
+| `run_build.sh` | about 35 minutes, including the unmeasured first build |
 | `run_runtime.sh` | 20 to 30 minutes (includes up to 10 waiting for the emulator to settle) |
 | `measure_size.py` | 2 minutes |

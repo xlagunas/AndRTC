@@ -35,7 +35,9 @@ Dagger interop, so that the two never coexist on the main branch.
   [compatibility table](https://github.com/ZacSweers/metro/blob/main/docs/compatibility.md)).
   Kotlin 2.5.0 needs Metro 1.6.0 or later.
 - Metro is younger than Dagger and has a smaller maintainer base, which is a risk we accept.
-- Dagger, its KSP processor and `javax.inject` are removed.
+- The app no longer depends on Dagger, KSP or `javax.inject` directly. The Dagger runtime stays
+  on the runtime classpath through `firebase-perf`, so the size figures of both versions may
+  include part of it.
 
 ## How the comparison is measured
 
@@ -50,4 +52,8 @@ on the same machine, in the same checkout path, in one session
 - **Size:** APK bytes, DEX counts, generated classes and generated source lines.
 
 A difference in a timing counts only if the bootstrap 95% interval of the difference of medians
-excludes zero.
+excludes zero. A build difference counts only if the 95% interval excludes zero and its size
+exceeds the larger of the two same-version session gaps (each version is built in two sessions,
+in ABBA order); otherwise it is inconclusive. In simulation this rule still reports a difference
+between identical versions in about 20% of comparisons when sessions vary by 2%, so small build
+differences are weak evidence.

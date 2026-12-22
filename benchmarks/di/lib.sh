@@ -8,7 +8,6 @@ if [ -z "${JAVA_HOME:-}" ]; then
     JAVA_HOME="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.home = //p')"
 fi
 export JAVA_HOME
-GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
 CHECKOUT="$BENCH_WORK/checkout"
 
 die() {
@@ -63,6 +62,14 @@ take_lock() {
     mkdir -p "$BENCH_WORK"
     mkdir "$BENCH_WORK/lock" 2>/dev/null ||
         die "another benchmark is running (remove $BENCH_WORK/lock if it is not)"
+}
+
+# Never the user's Gradle home: see checkout.py. Call after take_lock.
+use_own_gradle_home() {
+    local user_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+    GRADLE_HOME_DIR="$(python3 "$SCRIPT_DIR/checkout.py" gradle-home)"
+    export GRADLE_USER_HOME="$GRADLE_HOME_DIR"
+    export GRADLE_RO_DEP_CACHE="$user_home/caches"
 }
 
 release_checkout() {
