@@ -15,12 +15,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cat.xlagunas.contact.ui.add.AddContactSheet
 import cat.xlagunas.contact.ui.add.AddContactViewModel
 import cat.xlagunas.contact.ui.home.ContactsScreen
-import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.viewModel
 import cat.xlagunas.designsystem.theme.VivTheme
 
 /** Hosts the contacts home and its Add contact sheet. Effects (snackbars, retries) are handled in composition. */
-@OpenForTesting
 class ContactFragment : Fragment() {
     private lateinit var contactViewModel: ContactViewModel
     private lateinit var addContactViewModel: AddContactViewModel

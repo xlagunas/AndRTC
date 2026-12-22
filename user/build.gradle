@@ -4,13 +4,8 @@ plugins {
 
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
-apply plugin: 'kotlin-allopen'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
-
-allOpen {
-    annotation 'cat.xlagunas.core.OpenClass'
-}
 
 android {
     namespace = 'cat.xlagunas.user'

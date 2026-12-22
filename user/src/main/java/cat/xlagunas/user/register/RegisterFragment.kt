@@ -13,7 +13,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.common.displayMessage
 import cat.xlagunas.core.common.viewModelProviderFactory
 import cat.xlagunas.designsystem.theme.VivTheme
@@ -23,7 +22,6 @@ import cat.xlagunas.user.auth.message
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
-@OpenForTesting
 class RegisterFragment : Fragment() {
     private lateinit var registerViewModel: RegisterViewModel
 

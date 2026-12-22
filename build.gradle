@@ -8,7 +8,6 @@ buildscript {
     dependencies {
         classpath libs.android.gradle.plugin
         classpath libs.kotlin.gradle.plugin
-        classpath libs.kotlin.allopen.plugin
         classpath libs.kotlin.serialization.plugin
         classpath libs.kotlin.compose.plugin
         classpath libs.compose.multiplatform.plugin

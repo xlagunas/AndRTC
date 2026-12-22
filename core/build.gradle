@@ -1,12 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'com.google.devtools.ksp'
-apply plugin: 'kotlin-allopen'
 apply plugin: 'app.cash.sqldelight'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
-
-allOpen {
-    annotation 'cat.xlagunas.core.OpenClass'
-}
 
 android {
     namespace = 'cat.xlagunas.core'

@@ -188,8 +188,7 @@ Every PR that adds or changes behaviour follows these rules:
   (`FakeBackend.awaitIdle()` or the harness helpers such as `awaitHttpIdle()` in
   `UserCoreHarness`, before asserting no navigation).
 - Test names follow `givenX_whenY_thenZ`.
-- Kotlin classes are final. Annotate a class with `@OpenForTesting` (from `core`) to make
-  it mockable in debug builds through the `kotlin-allopen` plugin, instead of adding `open`.
+- Kotlin classes are final. Do not add `open` only for a test: put an interface at the edge and write a fake.
 - Every test must assert something; no empty or assertion-less tests (issue #89).
 - UI journeys are covered by the Maestro flows in `e2e/`. No Espresso tests remain (no
   mock-ViewModel UI tests); new UI coverage goes in Maestro flows.

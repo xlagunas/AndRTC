@@ -6,7 +6,6 @@ import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.home.ContactAction
 import cat.xlagunas.contact.ui.home.CurrentUser
-import cat.xlagunas.core.OpenForTesting
 import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.core.message.AppMessages
 import cat.xlagunas.core.navigation.Navigator
@@ -34,7 +33,6 @@ import javax.inject.Inject
 private val log = Logger.withTag("ContactViewModel")
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@OpenForTesting
 class ContactViewModel
     @Inject
     constructor(

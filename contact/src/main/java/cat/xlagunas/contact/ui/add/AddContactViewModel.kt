@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import cat.xlagunas.contact.domain.ContactRepository
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ActionState
-import cat.xlagunas.core.OpenForTesting
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +31,6 @@ import javax.inject.Inject
 private val log = Logger.withTag("AddContactViewModel")
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@OpenForTesting
 class AddContactViewModel
     @Inject
     constructor(
