@@ -22,7 +22,7 @@ user home it is given, which would kill your other builds. They use `$BENCH_WORK
 with a copy of your `gradle.properties` (mode 600, deleted afterwards) and of the wrapper
 distributions, read dependencies from `~/.gradle/caches` (`GRADLE_RO_DEP_CACHE`), and give their
 Kotlin daemons their own run files directory. `run_build.sh` first fills that home with an
-unmeasured build.
+unmeasured build. `$BENCH_WORK/gradle-home` stays for the next run; delete it by hand when done.
 
 Run one script at a time (a lock enforces it), with the machine idle and on power.
 
@@ -112,8 +112,8 @@ One build per version: the values are deterministic, and any difference is repor
   adds members inside existing classes, which only the DEX counts and bytes show.
 - `generated_sources`: files and lines written by KSP. Metro writes no sources.
 
-The name patterns for Metro have not been checked against a Metro build yet: compare the
-listing with the change in the total class count.
+Metro's `$Companion` classes of the two graphs are not counted. When Metro is upgraded, compare
+the listing with the change in the total class count: its generated names may change.
 
 ## Duration of a full run
 

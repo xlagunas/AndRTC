@@ -109,7 +109,7 @@ kover {
 // Domain packages stay platform-free so they can move to common code.
 tasks.register('checkDomainPurity') {
     group = 'verification'
-    description = 'Fails if a domain package imports org.webrtc, android*, java* or javax* types.'
+    description = 'Fails if a domain package imports org.webrtc, android*, java*, javax* or Metro types.'
     def domainSources = fileTree(rootDir) {
         include '*/src/*/java/**/domain/**/*.kt'
         include '*/src/*/kotlin/**/domain/**/*.kt'
@@ -119,7 +119,7 @@ tasks.register('checkDomainPurity') {
     inputs.files(domainSources).withPropertyName('domainSources')
     def rootPath = rootDir.toPath()
     doLast {
-        def forbidden = ~/^import\s+(org\.webrtc|android|androidx|java|javax)\..*/
+        def forbidden = ~/^import\s+(org\.webrtc|android|androidx|java|javax|dev\.zacsweers\.metro)\..*/
         def violations = []
         domainSources.files.sort().each { file ->
             file.readLines().eachWithIndex { line, index ->

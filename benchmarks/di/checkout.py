@@ -135,13 +135,16 @@ def prepare(ref):
 
 def remove():
     path = checkout_dir()
-    if os.path.exists(path):
-        assert_ours(path)
-        stop_daemons()
-        git(SCRIPT_DIR, "worktree", "remove", "--force", path)
-    copy = os.path.join(gradle_home_dir(), "gradle.properties")
-    if os.path.exists(copy):
-        os.remove(copy)
+    try:
+        if os.path.exists(path):
+            assert_ours(path)
+            stop_daemons()
+            git(SCRIPT_DIR, "worktree", "remove", "--force", path)
+    finally:
+        # The user's properties must not stay behind, whatever failed above.
+        copy = os.path.join(gradle_home_dir(), "gradle.properties")
+        if os.path.exists(copy):
+            os.remove(copy)
 
 
 def di_dir(root=None):
