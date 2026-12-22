@@ -25,6 +25,7 @@ class RecordingHttpProxy : AutoCloseable {
         val method: String,
         val uri: String,
         val authorization: String?,
+        val body: String,
     )
 
     private val received = StateRecorder<Request>()
@@ -70,8 +71,9 @@ class RecordingHttpProxy : AutoCloseable {
             generateSequence { input.readLine().takeIf { it.isNotEmpty() } }
                 .associate { it.substringBefore(':').lowercase() to it.substringAfter(':').trim() }
         // Read the body before answering, so the client never sees a reset while still sending it.
-        repeat(headers["content-length"]?.toInt() ?: 0) { input.read() }
-        received.record(Request(method, uri, headers["authorization"]))
+        val length = headers["content-length"]?.toInt() ?: 0
+        val sent = ByteArray(length) { input.read().toByte() }.decodeToString()
+        received.record(Request(method, uri, headers["authorization"], sent))
 
         val body = responseFor(method, uri)
         val status = if (body == null) "502 Bad Gateway" else "200 OK"
@@ -96,6 +98,7 @@ class RecordingHttpProxy : AutoCloseable {
             method == "POST" && uri.endsWith("/auth") -> fixture("user/auth_token.json")
             method == "GET" && uri.endsWith("/user/") -> fixture("user/user_anna.json")
             method == "GET" && uri.endsWith("/contact/list") -> fixture("push/contact_list.json")
+            method == "PUT" && uri.endsWith("/token/") -> "{}"
             else -> null
         }
 

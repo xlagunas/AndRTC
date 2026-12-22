@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
@@ -22,6 +23,7 @@ import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.push.MessageType
+import cat.xlagunas.push.PushTokenProviderImpl
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.http.fixture
 import cat.xlagunas.user.login.LoginViewModel
@@ -29,6 +31,7 @@ import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.viv.BuildConfig
 import cat.xlagunas.viv.home.MainViewModel
+import cat.xlagunas.viv.push.PushMessageHandler
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -167,12 +170,41 @@ class ApplicationGraphTest {
         assertThat(notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()).isEqualTo("Bernat")
     }
 
+    @Test
+    fun givenInjectedPushHandler_whenFriendshipPushReceived_thenRosterRequested() {
+        assumeCleartextBackend()
+        givenLoggedInUser()
+
+        injectedPushHandler().onMessageReceived(remoteMessage("eventType" to MessageType.REQUEST_FRIENDSHIP.name))
+
+        assertRosterRequestedAndStored()
+    }
+
+    @Test
+    fun givenInjectedPushHandlerAndLoggedInUser_whenTokenRotated_thenRegistered() {
+        assumeCleartextBackend()
+        givenLoggedInUser()
+
+        injectedPushHandler().onNewToken("rotated-token")
+
+        val request = proxy.awaitRequest("/token/")
+        assertThat(request.method).isEqualTo("PUT")
+        assertThat(request.authorization).isEqualTo("token-123")
+        assertThat(request.body).contains("\"rotated-token\"")
+        // Also waits for the registration to finish, so nothing is still running at teardown.
+        await { graph.keyValueStore().getBoolean(PushTokenProviderImpl.PUSH_TOKEN_REGISTERED, false).takeIf { it } }
+    }
+
     private fun assertFriendshipPushRequestsRoster(type: MessageType) {
         assumeCleartextBackend()
         givenLoggedInUser()
 
         route("eventType" to type.name)
 
+        assertRosterRequestedAndStored()
+    }
+
+    private fun assertRosterRequestedAndStored() {
         val request = proxy.awaitRequest("/contact/list")
         assertThat(request.method).isEqualTo("GET")
         assertThat(request.authorization).isEqualTo("token-123")
@@ -196,8 +228,13 @@ class ApplicationGraphTest {
     }
 
     private fun route(vararg data: Pair<String, String>) {
-        graph.pushMessageRouter().route(RemoteMessage.Builder("test@fcm").setData(mapOf(*data)).build())
+        graph.pushMessageRouter().route(remoteMessage(*data))
     }
+
+    private fun remoteMessage(vararg data: Pair<String, String>) = RemoteMessage.Builder("test@fcm").setData(mapOf(*data)).build()
+
+    /** Without `onCreate`, which needs a [VivApplication]; its injection is done here instead. */
+    private fun injectedPushHandler() = PushMessageHandler().also(graph::inject)
 
     /** A new key per call, so the store never hands back an earlier instance. */
     private fun <T : ViewModel> viewModel(modelClass: Class<T>): T =
@@ -205,17 +242,21 @@ class ApplicationGraphTest {
 
     private fun awaitNotification(id: Int): Notification {
         val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
-        return runBlocking {
+        return await { notifications.getNotification(id) }
+    }
+
+    /** For effects that give no completion signal: polls until [value] is not null. */
+    private fun <T : Any> await(value: () -> T?): T =
+        runBlocking {
             withTimeout(10.seconds) {
-                var notification = notifications.getNotification(id)
-                while (notification == null) {
+                var result = value()
+                while (result == null) {
                     delay(10.milliseconds)
-                    notification = notifications.getNotification(id)
+                    result = value()
                 }
-                notification
+                result
             }
         }
-    }
 
     private class UnknownViewModel : ViewModel()
 
