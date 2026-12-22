@@ -1,0 +1,31 @@
+// Applied with -I by the benchmark scripts only; the app's build files are not touched.
+// Turns e2eDebug into a non-debuggable, minified build (ART does not AOT compile debuggable
+// apps), leaves LeakCanary out (it refuses to run in a non-debuggable app and would disturb
+// the timings), and, when -Pbenchmark.probeDir is given, adds the probe activity.
+allprojects { project ->
+    project.plugins.withId('com.android.application') {
+        project.extensions.getByName('androidComponents').finalizeDsl { android ->
+            def debug = android.buildTypes.getByName('debug')
+            debug.debuggable = false
+            debug.minifyEnabled = true
+            // As in the app's release build type: a minified build would otherwise want to upload.
+            debug.firebaseCrashlytics.mappingFileUploadEnabled = false
+            def probeDir = project.findProperty('benchmark.probeDir')
+            if (probeDir != null) {
+                def sources = android.sourceSets.maybeCreate('e2eDebug')
+                sources.manifest.srcFile("$probeDir/AndroidManifest.xml")
+                sources.kotlin.srcDir("$probeDir/kotlin")
+            }
+        }
+        project.configurations.configureEach { configuration ->
+            if (configuration.name.startsWith('e2eDebug')) {
+                configuration.exclude group: 'com.squareup.leakcanary'
+            }
+        }
+    }
+    project.plugins.withId('com.android.dynamic-feature') {
+        project.extensions.getByName('androidComponents').finalizeDsl { android ->
+            android.buildTypes.getByName('debug').debuggable = false
+        }
+    }
+}
