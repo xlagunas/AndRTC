@@ -26,7 +26,6 @@ dagger = "2.61"
 firebase-crashlytics = "21.1.1"
 firebase-messaging = "26.0.2"
 firebase-perf = "23.0.2"
-glide = "5.0.10"
 jsr305 = "3.0.2"
 junit = "4.13.2"
 leakcanary = "2.14"
@@ -122,8 +121,6 @@ sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", ver
 sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 
 # Misc
-glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
-glide-ksp = { module = "com.github.bumptech.glide:ksp", version.ref = "glide" }
 jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }

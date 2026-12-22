@@ -68,7 +68,7 @@ Coverage: Kover is applied from the root `build.gradle` to the modules in its
 The merged report lands in `build/reports/kover/htmlCoverage/index.html` and
 `build/reports/kover/reportCoverage.xml`; each module also gets
 `<module>/build/reports/kover/reportCoverage.xml`. Generated code (Dagger, SQLDelight's `cat.xlagunas.core.persistence.sql` package,
-`R`/`BuildConfig`, view binding, Glide) is excluded. Use the leading colon to run only the
+`R`/`BuildConfig`, view binding) is excluded. Use the leading colon to run only the
 merged report (`:koverXmlReportCoverage`); without it Gradle also runs every module's own
 `koverXmlReportCoverage` task. A new production module must be added to
 `coverageModules` and, in `.github/workflows/android.yml`, to the `--module` list of the

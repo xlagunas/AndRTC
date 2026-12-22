@@ -87,10 +87,6 @@ dependencies {
     implementation libs.androidx.fragment.ktx
 
 
-
-    implementation libs.glide
-    ksp libs.glide.ksp
-
     implementation libs.androidx.constraintlayout
 
 

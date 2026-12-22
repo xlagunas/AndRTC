@@ -67,7 +67,6 @@ def coverageExcludes = {
             '*_Impl',
             '*_Impl$*',
             'hilt_aggregated_deps.*',
-            'com.bumptech.glide.*',
             'cat.xlagunas.core.persistence.sql.*'
     )
 }
