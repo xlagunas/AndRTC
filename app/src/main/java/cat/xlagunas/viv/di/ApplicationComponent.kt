@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import android.app.Application
 import android.content.Context

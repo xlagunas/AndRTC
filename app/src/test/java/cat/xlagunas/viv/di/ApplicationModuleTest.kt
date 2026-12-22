@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import assertk.assertThat
 import assertk.assertions.isSameInstanceAs

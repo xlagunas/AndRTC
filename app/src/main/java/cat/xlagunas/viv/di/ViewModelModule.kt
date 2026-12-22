@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

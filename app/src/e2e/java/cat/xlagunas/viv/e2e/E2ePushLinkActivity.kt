@@ -2,7 +2,7 @@ package cat.xlagunas.viv.e2e
 
 import android.app.Activity
 import android.os.Bundle
-import cat.xlagunas.viv.dagger.VivApplication
+import cat.xlagunas.viv.di.VivApplication
 import co.touchlab.kermit.Logger
 import com.google.firebase.messaging.RemoteMessage
 

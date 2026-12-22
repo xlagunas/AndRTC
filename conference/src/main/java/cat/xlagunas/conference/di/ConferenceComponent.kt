@@ -3,7 +3,7 @@ package cat.xlagunas.conference.di
 import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.ui.ConferenceActivity
 import cat.xlagunas.core.di.Feature
-import cat.xlagunas.viv.dagger.ApplicationComponent
+import cat.xlagunas.viv.di.ApplicationComponent
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Includes
 import dev.zacsweers.metro.Provides

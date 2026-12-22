@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import cat.xlagunas.test.utils.StateRecorder
 import cat.xlagunas.test.utils.http.fixture

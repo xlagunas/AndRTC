@@ -19,7 +19,7 @@ import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.core.call.dismissIncomingCallNotification
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.viv.dagger.VivApplication
+import cat.xlagunas.viv.di.VivApplication
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory

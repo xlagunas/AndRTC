@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import cat.xlagunas.core.BuildConfig
 import cat.xlagunas.core.network.BaseUrl

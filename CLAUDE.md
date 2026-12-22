@@ -98,7 +98,7 @@ Requirements and caveats:
 ## Architecture
 
 **Dependency injection (Metro).** There is one application graph, the `ApplicationComponent`
-interface in `app` (`cat.xlagunas.viv.dagger`), annotated `@DependencyGraph(AppScope::class, …)` and
+interface in `app` (`cat.xlagunas.viv.di`), annotated `@DependencyGraph(AppScope::class, …)` and
 created with `createGraphFactory<ApplicationComponent.Factory>()`. Feature modules expose
 `@BindingContainer`s (`UserModule`, `ContactModule`, `PushModule`, …) that are listed explicitly
 in the graph's `bindingContainers` (no `@ContributesTo` or other contribution annotations, and no
@@ -114,7 +114,7 @@ so a Kotlin upgrade needs a Metro release compatible with it.
 
 **ViewModels.** ViewModels extend `ViewModel` and launch work in
 `viewModelScope` (e.g. `ContactViewModel`, `LoginViewModel`). ViewModels get constructor-injected with `@Inject` (on the class), and are
-bound in `app/.../dagger/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
+bound in `app/.../di/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
 
