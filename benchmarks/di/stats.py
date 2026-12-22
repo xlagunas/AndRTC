@@ -10,9 +10,9 @@ the same blocks, whole blocks are resampled, the same ones for both versions, so
 shared by neighbouring blocks cancels and drift between blocks widens the interval.
 
 Build samples come in gradle-profiler sessions, two per version, and a whole session can be
-faster or slower. A difference then counts only if the interval excludes zero and it is larger
-than the session gap: the larger of the two differences between the medians of the two sessions
-of one version.
+faster or slower. A difference then counts only if the interval excludes zero, it is at least 5%
+of the base median, and it is larger than the session gap: the larger of the two differences
+between the medians of the two sessions of one version.
 """
 import csv
 import random
@@ -23,6 +23,7 @@ FIELDS = ["group", "metric", "unit", "version", "ref", "iteration", "value", "bl
 SEED = 183
 RESAMPLES = 10000
 MIN_SAMPLES = 5  # or blocks, when the samples come in blocks
+MIN_SESSION_EFFECT = 0.05  # share of the base median; two sessions cannot prove less
 
 
 def median(values):
@@ -102,7 +103,8 @@ def verdict(base, candidate, interval, base_blocks=(), candidate_blocks=(), gap=
         return "too few samples"
     low, high = interval
     difference = median(candidate) - median(base)
-    if gap is not None and not ((low > 0 or high < 0) and abs(difference) > gap):
+    needed = None if gap is None else max(gap, MIN_SESSION_EFFECT * abs(median(base)))
+    if needed is not None and not ((low > 0 or high < 0) and abs(difference) > needed):
         return "inconclusive"
     if low > 0:
         return "candidate higher"

@@ -40,14 +40,13 @@ Median, MAD (not scaled) and a percentile bootstrap 95% interval (10,000 resampl
 of `median(candidate) - median(base)`. A timing difference is reported only with at least five
 samples (and, for runtime, five blocks) per version and an interval that excludes zero.
 
-A build difference counts only if the 95% interval excludes zero **and** its size exceeds the
-larger of the two same-version session gaps (`|median A1 - median A2|`, `|median B1 - median B2|`,
-shown as `session gap`). Otherwise the verdict is `inconclusive`. The rule lowers false
-differences without removing them: in a simulation of identical versions whose sessions vary by
-2% (standard deviation, 1% between builds), it still reports a difference in about 20% of the
-comparisons (32% with the interval alone). A real 20% difference is always detected. So do not
-read much into a build difference of a few percent. With some 20 metrics, expect about one
-false "difference" by chance even when nothing changed, so read small ones with care.
+A build difference counts only if the 95% interval excludes zero, its size is at least 5% of the
+base median, **and** it exceeds the larger of the two same-version session gaps
+(`|median A1 - median A2|`, `|median B1 - median B2|`, shown as `session gap`). Otherwise the
+verdict is `inconclusive`. In a simulation whose sessions vary by 2% (standard deviation, 1%
+between builds), this reports a difference between identical versions in about 1% of the
+comparisons (32% with the interval alone), and finds a real 10% difference in 98% of them. A real
+difference of 5% or less is usually inconclusive: that means "too small to tell", not "equal".
 
 Runtime samples of one block share an install and a moment of the device, so whole blocks are
 resampled, the same for both versions. With independent samples, comparing a build with itself

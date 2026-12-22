@@ -52,8 +52,7 @@ on the same machine, in the same checkout path, in one session
 - **Size:** APK bytes, DEX counts, generated classes and generated source lines.
 
 A difference in a timing counts only if the bootstrap 95% interval of the difference of medians
-excludes zero. A build difference counts only if the 95% interval excludes zero and its size
-exceeds the larger of the two same-version session gaps (each version is built in two sessions,
-in ABBA order); otherwise it is inconclusive. In simulation this rule still reports a difference
-between identical versions in about 20% of comparisons when sessions vary by 2%, so small build
-differences are weak evidence.
+excludes zero. A build difference counts only if the interval excludes
+zero, the difference is at least 5% of the Dagger median, and it exceeds the larger of the two
+same-version session gaps (each version is built in two sessions, in ABBA order); otherwise it is
+inconclusive, which means too small to tell, not equal.

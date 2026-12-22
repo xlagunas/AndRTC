@@ -118,10 +118,12 @@ def rate_of_differences(true_ratio, trials=300):
 
 
 class SessionNoiseSimulationTest(unittest.TestCase):
-    # The target is not met: the rate is about 0.2 (0.32 with the interval alone).
-    @unittest.expectedFailure
     def test_identical_versions_are_reported_different_at_most_one_time_in_ten(self):
         self.assertLessEqual(rate_of_differences(1.0), 0.10)
+
+    def test_a_difference_under_5_percent_is_inconclusive(self):
+        base, candidate = [100, 101, 99, 100, 100], [104, 105, 103, 104, 104]
+        self.assertEqual(stats.verdict(base, candidate, (3, 5), gap=0), "inconclusive")
 
     def test_a_20_percent_difference_is_detected(self):
         self.assertGreaterEqual(rate_of_differences(1.2), 0.99)
