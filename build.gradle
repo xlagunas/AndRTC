@@ -73,7 +73,7 @@ def coverageExcludes = {
 def coverageModules = [':app', ':core', ':user', ':contact', ':call', ':conference', ':push', ':signaling', ':designsystem']
 
 // Kotlin Multiplatform modules have no flavors: Kover names their only Android variant 'android'.
-def multiplatformModules = [':signaling', ':core', ':push']
+def multiplatformModules = [':signaling', ':core', ':push', ':call']
 
 subprojects {
     if (coverageModules.contains(path)) {
