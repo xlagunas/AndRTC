@@ -1,26 +1,59 @@
-apply plugin: 'org.jetbrains.kotlin.jvm'
-apply plugin: 'java-library'
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+// iOS tests have no classpath resources, so the JSON fixtures are compiled into the module.
+def generateFixtures = tasks.register('generateFixtures') {
+    def fixtures = fileTree('src/commonMain/fixtures') { include '**/*.json' }
+    def output = layout.buildDirectory.dir('generated/fixtures/kotlin')
+    inputs.files(fixtures).withPropertyName('fixtures').withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        def entries = new TreeMap<String, String>()
+        fixtures.visit { if (!it.directory) entries[it.relativePath.pathString] = it.file.getText('UTF-8') }
+        def literal = { String text ->
+            '"' + text.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$')
+                    .replace('\r', '\\r').replace('\n', '\\n').replace('\t', '\\t') + '"'
+        }
+        def file = output.get().file('cat/xlagunas/test/utils/http/GeneratedFixtures.kt').asFile
+        file.parentFile.mkdirs()
+        file.setText("package cat.xlagunas.test.utils.http\n\ninternal val generatedFixtures: Map<String, String> =\n    mapOf(\n" +
+                entries.collect { path, text -> "        ${literal(path)} to ${literal(text)},\n" }.join('') + "    )\n", 'UTF-8')
+    }
 }
 
-dependencies {
-    api libs.junit
-    api libs.assertk
-    api libs.ktor.client.mock
-    implementation libs.coroutines.core
+kotlin {
+    // Android modules and :e2e-backend both use the JVM target.
+    jvm {
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+    iosArm64()
+    iosSimulatorArm64()
 
-    testImplementation libs.coroutines.test
-    testImplementation libs.kotlinx.serialization.json
+    compilerOptions {
+        // TestLifecycle is an expect class
+        freeCompilerArgs.add('-Xexpect-actual-classes')
+    }
+
+    sourceSets {
+        commonMain {
+            kotlin.srcDir(generateFixtures)
+            dependencies {
+                api libs.assertk
+                api libs.ktor.client.mock
+                implementation libs.coroutines.core
+            }
+        }
+        jvmMain.dependencies {
+            api libs.junit
+        }
+        commonTest.dependencies {
+            implementation libs.kotlin.test
+            implementation libs.coroutines.test
+            implementation libs.kotlinx.serialization.json
+        }
+    }
 }
 
-// CI runs testDevelopmentDebugUnitTest; this JVM module has no variants, so alias it.
+// CI runs testDevelopmentDebugUnitTest; this module has no variants, so alias it.
 tasks.register('testDevelopmentDebugUnitTest') {
-    dependsOn 'test'
-}
-
-tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-    compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    dependsOn 'jvmTest'
 }
