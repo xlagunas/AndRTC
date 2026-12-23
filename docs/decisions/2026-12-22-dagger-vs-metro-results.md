@@ -30,11 +30,14 @@ Median of 10 builds per version (6 for `core`), in milliseconds, without the bui
 **`core` was measured in another way.** With Dagger, the third build in a row after changing `core`
 failed in all six sessions tried, with KSP's "Number of loaded files in snapshots differs"
 ([google/ksp#3334](https://github.com/google/ksp/issues/3334)). It is a KSP bug, reported as fixed
-for the release after 2.3.15, so it is a problem of that version and not a lasting trait of Dagger.
-It was only seen in the benchmark environment. `main` moved to KSP 2.3.16 after these
-measurements; the Dagger version was not measured again with it. The figures come from six short sessions per version
+in the release after 2.3.15, so it is a problem of that version and not a lasting trait of Dagger.
+It was only seen in the benchmark environment. The figures come from six short sessions per version
 that measure the second build, where the daemon is less warm; compare them with each other, not
 with the other rows. The 5% and session gap rules do not apply to them, only the interval.
+
+**KSP version.** The measured Dagger version uses KSP 2.3.15, the one this work started from. `main`
+had moved to 2.3.16 a few hours before the measurements. Dagger was not measured with it, so its
+build times and the failure above may differ there.
 
 ## Runtime
 
