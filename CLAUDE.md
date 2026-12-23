@@ -17,7 +17,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `designsystem` | Viv Compose design system (`cat.xlagunas.designsystem`): theme, brand and platform pieces. Roborazzi screenshot baselines for the design system live in `designsystem/src/test/screenshots/`. |
 | `resources` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with the user-facing strings as Compose Multiplatform resources (`cat.xlagunas.resources.Res`): one `<feature>_strings.xml` per feature in `src/commonMain/composeResources/values`, `values-ca` and `values-es`. |
 | `push` | Firebase push token registration. |
-| `signaling` | Signaling protocol used by the conference (`Signaling`, implemented by `RoomSignaling`: rooms, offers, answers, ICE candidates). It has no Android or Socket.IO dependency: it talks to the server through the `SignalingConnection` interface, whose Android implementation (`SocketIOConnection`, Java Socket.IO client) lives in `conference`. The connection lives as long as the call (`ConferenceViewModel`), not the screen. |
+| `signaling` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`; all code in `commonMain`, tests in `commonTest`). Signaling protocol used by the conference (`Signaling`, implemented by `RoomSignaling`: rooms, offers, answers, ICE candidates). It has no Android or Socket.IO dependency: it talks to the server through the `SignalingConnection` interface, whose Android implementation (`SocketIOConnection`, Java Socket.IO client) lives in `conference`. The connection lives as long as the call (`ConferenceViewModel`), not the screen. |
 | `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, `InMemoryKeyValueStore` (and `KeyValueStoreContract`, which every `KeyValueStore` implementation must pass), JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on). Re-exports `test-utils-jvm`. |
 | `test-utils-jvm` | Pure-JVM shared test code (`StateRecorder`, `FakeBackend` on Ktor `MockEngine`, `RouteTable`, fixtures), re-exported by `test-utils`. |
 | `e2e-backend` | JVM fake backend, a Ktor server (CIO) (built on `test-utils-jvm` routing (`RouteTable`) and fixtures) that the Maestro E2E flows talk to. |
@@ -31,7 +31,7 @@ models, `data` holds DTOs, converters, APIs and repository implementations). Old
 Product flavors: `development` (points to a LAN backend), `production` and the debug-only `e2e`
 (wired to `e2e-backend`).
 Build types: `debug` and `release`. Use the `developmentDebug` variant for local work.
-The `test` tasks of pure-JVM modules are aliased as `testDevelopmentDebugUnitTest`, so the
+The `test` tasks of pure-JVM modules and `testAndroidHostTest` of KMP modules are aliased as `testDevelopmentDebugUnitTest`, so the
 commands below also cover them.
 
 The `e2e` flavor is debug-only, lives in `app/src/e2e/` and never ships. A per-flavor
@@ -56,7 +56,7 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the call and permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
-./gradlew :resources:iosSimulatorArm64Test       # shared strings on an iOS simulator (needs Xcode and an iOS runtime; not run in CI)
+./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
@@ -64,7 +64,8 @@ Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`
 latter because `assembleDevelopmentDebug` does not compile `src/e2e`). All must pass.
 
 Coverage: Kover is applied from the root `build.gradle` to the modules in its
-`coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered; `resources` only has generated code), using the `developmentDebug` variant.
+`coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered; `resources` only has generated code), using the `developmentDebug` variant
+(`android` for the KMP modules, listed in `multiplatformModules`; iOS runs are not measured).
 The merged report lands in `build/reports/kover/htmlCoverage/index.html` and
 `build/reports/kover/reportCoverage.xml`; each module also gets
 `<module>/build/reports/kover/reportCoverage.xml`. Generated code (Metro, SQLDelight's `cat.xlagunas.core.persistence.sql` package,
@@ -220,11 +221,19 @@ Every PR that adds or changes behaviour follows these rules:
 
 - The default branch is `main`. Never commit directly to it: create a branch
   (`feature/…`, `fix/…`, `chore/…`, `docs/…`) and open a PR against `main`.
+- The Kotlin Multiplatform migration (#185) lives in the long-term branch `kmp-migration` until it is
+  complete and working; only then is it merged into `main`. Its PRs, one per module, target
+  `kmp-migration` (or the previous PR of the stack) and are merged with merge commits, not squashed.
+  Merge `main` into it often.
 - Commit messages are short imperative sentences (`Add ViewModel unit tests and fix their
   error handling`). Reference the GitHub issue in the PR body (`Closes #82`).
 - CI (`.github/workflows/android.yml`) runs `spotlessCheck`, `assembleDevelopmentDebug` and
-  `testDevelopmentDebugUnitTest` on every PR to `main`; the `unit-tests` job also runs
+  `testDevelopmentDebugUnitTest` on every PR, whatever its base branch; the `unit-tests` job also runs
   `:app:checkE2eIsolation` and `:app:testE2eDebugUnitTest`. GitHub Actions is the only CI.
+- iOS is optional for now: `.github/workflows/ios.yml` (macOS runner) compiles the KMP modules for iOS and
+  runs their `commonTest` suites on a simulator after a merge to `main` or `kmp-migration`, or by hand, never on PRs. Run the
+  `iosSimulatorArm64Test` tasks on a Mac before opening a PR that touches a KMP module, and add every newly
+  converted module to that workflow's Gradle command.
 - The `e2e` job (`E2E (Maestro)`) builds the e2e APK and `e2e-backend`, boots an emulator and
   runs the Maestro flows in `e2e/`; it uploads the `maestro-report` artifact. It is not a
   required check.
