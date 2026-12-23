@@ -109,8 +109,14 @@ class UserCoreHarness(
 
     fun close() {
         viewModelStore.clear()
-        ktorClient.close()
-        driver.close()
+        try {
+            // A state is published from inside an engine task, so a test can end while that task still has work queued.
+            // Wait for it: it must not touch Dispatchers.Main after CoreTestRule reset it.
+            backend.awaitIdle()
+        } finally {
+            ktorClient.close()
+            driver.close()
+        }
     }
 
     private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {
