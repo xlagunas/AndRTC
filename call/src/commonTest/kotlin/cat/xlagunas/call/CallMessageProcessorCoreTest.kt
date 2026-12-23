@@ -88,6 +88,17 @@ class CallMessageProcessorCoreTest {
             assertThat(notifier.shown).containsExactly(ShownCall("room-1", null))
         }
 
+    @Test
+    fun givenPushWithoutARoom_whenProcessed_thenIgnoredAndLaterCallsStillShown() =
+        coreTest {
+            val malformed = listOf("not json", "[]", "{}", """{"content":"x"}""", """{"content":{}}""", """{"content":{"callId":null}}""")
+
+            malformed.forEach { process(it) }
+            process("""{"content":{"callId":"room-1"}}""")
+
+            assertThat(notifier.shown).containsExactly(ShownCall("room-1", null))
+        }
+
     private fun process(params: String) = processor.processMessage(CallMessage(MessageType.CREATE_CALL, params))
 
     private suspend fun givenBobIsAFriend() {

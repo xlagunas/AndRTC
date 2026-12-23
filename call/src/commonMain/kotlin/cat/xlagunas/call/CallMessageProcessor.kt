@@ -12,10 +12,10 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
 private val log = Logger.withTag("CallMessageProcessor")
@@ -29,8 +29,12 @@ class CallMessageProcessor(
 ) : MessageProcessor {
     override fun processMessage(message: Message) {
         scope.launch {
-            val params = HttpClientFactory.json.parseToJsonElement((message as CallMessage).params).jsonObject
-            val callId = extractRoomId(params)
+            val params = parseParams((message as CallMessage).params)
+            val callId = params?.let(::extractRoomId)
+            if (callId == null) {
+                log.w("Ignoring a call push without a room")
+                return@launch
+            }
             log.d("Processing Call push message for room $callId")
             notifier.showIncomingCall(callId, findCaller(params))
         }
@@ -49,5 +53,16 @@ class CallMessageProcessor(
         }
     }
 
-    private fun extractRoomId(params: JsonObject): String = params.getValue("content").jsonObject.getValue("callId").jsonPrimitive.content
+    private fun parseParams(params: String): JsonObject? =
+        try {
+            HttpClientFactory.json.parseToJsonElement(params) as? JsonObject
+        } catch (e: SerializationException) {
+            log.w(e) { "Malformed call push params" }
+            null
+        }
+
+    private fun extractRoomId(params: JsonObject): String? {
+        val content = params["content"] as? JsonObject
+        return (content?.get("callId") as? JsonPrimitive)?.contentOrNull
+    }
 }
