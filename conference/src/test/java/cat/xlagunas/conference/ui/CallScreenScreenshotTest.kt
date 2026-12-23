@@ -6,14 +6,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import cat.xlagunas.conference.ComponentActivityRegistrationRule
 import cat.xlagunas.conference.captureVivScreenshot
 import cat.xlagunas.conference.domain.CallContact
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.EndReason
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -24,10 +22,8 @@ import kotlin.time.Instant
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h900dp")
 class CallScreenScreenshotTest {
-    private val composeRule = createComposeRule()
-
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(ComponentActivityRegistrationRule()).around(composeRule)
+    val composeRule = createComposeRule()
 
     private fun capture(
         name: String,
@@ -35,7 +31,6 @@ class CallScreenScreenshotTest {
         remoteCount: Int = 0,
         elapsed: String = "00:00",
     ) {
-        // Robolectric cannot read this dynamic feature's resources, so the copy is passed in.
         composeRule.captureVivScreenshot(name = name, darkTheme = true) {
             CallScreenContent(
                 state = state,

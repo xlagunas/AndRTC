@@ -3,11 +3,9 @@ package cat.xlagunas.conference.ui
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import cat.xlagunas.conference.ComponentActivityRegistrationRule
 import cat.xlagunas.conference.captureVivScreenshot
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -17,10 +15,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h900dp")
 class PermissionsScreenScreenshotTest {
-    private val composeRule = createComposeRule()
-
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(ComponentActivityRegistrationRule()).around(composeRule)
+    val composeRule = createComposeRule()
 
     private fun capture(
         name: String,
@@ -28,7 +24,6 @@ class PermissionsScreenScreenshotTest {
         body: String,
         primaryText: String,
     ) {
-        // Robolectric cannot read this dynamic feature's resources, so the copy is passed in.
         composeRule.captureVivScreenshot(name = name, darkTheme = darkTheme) {
             PermissionsScreenContent(
                 title = "Camera and microphone",

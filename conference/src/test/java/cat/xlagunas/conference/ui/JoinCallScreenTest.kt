@@ -14,11 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import cat.xlagunas.conference.ComponentActivityRegistrationRule
 import cat.xlagunas.conference.captureVivScreenshot
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -28,15 +26,12 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h900dp")
 class JoinCallScreenTest {
-    private val composeRule = createComposeRule()
-
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(ComponentActivityRegistrationRule()).around(composeRule)
+    val composeRule = createComposeRule()
 
     private var joinCalls = 0
     private var cancelCalls = 0
 
-    // Robolectric cannot read this dynamic feature's resources, so the copy is passed in.
     private val content: @androidx.compose.runtime.Composable () -> Unit = {
         JoinCallScreenContent(
             title = "Join call?",

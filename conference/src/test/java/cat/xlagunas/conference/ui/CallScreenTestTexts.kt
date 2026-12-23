@@ -2,7 +2,7 @@ package cat.xlagunas.conference.ui
 
 import cat.xlagunas.designsystem.components.VivCallControlLabels
 
-/** The English copy of `values/strings.xml`, which Robolectric cannot read in this dynamic feature. */
+/** The English copy of the call screen. */
 internal val callScreenTestTexts =
     CallScreenTexts(
         calling = "Calling…",

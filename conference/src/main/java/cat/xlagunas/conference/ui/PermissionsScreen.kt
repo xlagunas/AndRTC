@@ -67,8 +67,8 @@ internal fun PermissionsScreen(
 }
 
 /**
- * The permissions page with its copy already resolved. Robolectric cannot read the resources of
- * this dynamic feature module, so the screenshot tests render this with the English copy.
+ * The permissions page with its copy already resolved. The screenshot tests render this with the
+ * English copy.
  */
 @Composable
 internal fun PermissionsScreenContent(

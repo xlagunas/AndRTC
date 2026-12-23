@@ -56,8 +56,8 @@ internal fun JoinCallScreen(
 }
 
 /**
- * The join confirmation with its copy already resolved, always dark like the call screen. Robolectric
- * cannot read this dynamic feature module's resources, so the screenshot tests render this.
+ * The join confirmation with its copy already resolved, always dark like the call screen. The
+ * screenshot tests render this.
  */
 @Composable
 internal fun JoinCallScreenContent(

@@ -14,12 +14,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cat.xlagunas.conference.di.ConferenceComponent
+import cat.xlagunas.conference.di.HasConferenceDependencies
 import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.core.call.dismissIncomingCallNotification
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.designsystem.theme.VivTheme
-import cat.xlagunas.viv.di.VivApplication
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory
@@ -155,7 +155,7 @@ class ConferenceActivity : AppCompatActivity() {
         component =
             createGraphFactory<ConferenceComponent.Factory>()
                 .create(
-                    parent = VivApplication.appComponent(this),
+                    dependencies = (application as HasConferenceDependencies).conferenceDependencies(),
                     target = target,
                 )
         component.inject(this)
