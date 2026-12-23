@@ -24,6 +24,9 @@ distributions, read dependencies from `~/.gradle/caches` (`GRADLE_RO_DEP_CACHE`)
 Kotlin daemons their own run files directory. `run_build.sh` first fills that home with an
 unmeasured build. `$BENCH_WORK/gradle-home` stays for the next run; delete it by hand when done.
 
+Gradle gets 4 GB of heap there, for both versions, instead of the project's 1.5 GB: with that,
+the daemon runs out of memory after a few clean builds in a row, whatever the DI framework.
+
 Run one script at a time (a lock enforces it), with the machine idle and on power.
 
 ## Requirements

@@ -77,7 +77,8 @@ def gradle_home():
         f.write(
             "\nsystemProp.kotlin.daemon.custom.run.files.path.for.tests="
             + kotlin_daemon_dir()
-            + "\n"
+            # Overrides the project's 1536 MB: a daemon that repeats clean builds runs out of it.
+            + "\norg.gradle.jvmargs=-Xmx4g\n"
         )
     # A copy (a clone on APFS) of the wrapper's distributions, so none is downloaded.
     wrapper = os.path.join(home, "wrapper")
