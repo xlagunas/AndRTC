@@ -19,7 +19,6 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
-import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -143,7 +142,7 @@ class ContactsPushCoreTest {
     }
 
     private fun routeFriendshipPush() {
-        harness.router.route(RemoteMessage.Builder("test@fcm").setData(mapOf("eventType" to "REQUEST_FRIENDSHIP")).build())
+        harness.router.route(mapOf("eventType" to "REQUEST_FRIENDSHIP"))
     }
 
     private companion object {

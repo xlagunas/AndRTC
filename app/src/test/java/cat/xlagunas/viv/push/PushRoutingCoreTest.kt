@@ -12,7 +12,6 @@ import cat.xlagunas.test.utils.LogRecorder
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.fixture
 import cat.xlagunas.test.utils.http.ok
-import com.google.firebase.messaging.RemoteMessage
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -64,7 +63,7 @@ class PushRoutingCoreTest {
     @Test
     fun givenCreateCallPush_whenRouted_thenCallNotificationPosted() {
         harness.router.route(
-            remoteMessage(mapOf("eventType" to "CREATE_CALL", "params" to fixture("push/incoming_call_params.json"))),
+            mapOf("eventType" to "CREATE_CALL", "params" to fixture("push/incoming_call_params.json")),
         )
 
         // The router dispatches to exactly one processor, so the call notification already
@@ -77,40 +76,40 @@ class PushRoutingCoreTest {
 
     @Test
     fun givenPushWithoutEventType_whenRouted_thenIgnored() {
-        assertIgnored(remoteMessage(mapOf("params" to "{}")))
+        assertIgnored(mapOf("params" to "{}"))
     }
 
     @Test
     fun givenUnknownEventType_whenRouted_thenIgnored() {
-        assertIgnored(remoteMessage(mapOf("eventType" to "SOMETHING_ELSE")))
+        assertIgnored(mapOf("eventType" to "SOMETHING_ELSE"))
     }
 
     @Test
     fun givenLowercaseEventType_whenRouted_thenIgnored() {
         // Event types are case-sensitive.
-        assertIgnored(remoteMessage(mapOf("eventType" to "create_call", "params" to """{"content":{"callId":"room-1"}}""")))
+        assertIgnored(mapOf("eventType" to "create_call", "params" to """{"content":{"callId":"room-1"}}"""))
     }
 
     @Test
     fun givenAcceptCallPush_whenRouted_thenLoggedAndIgnored() {
-        assertIgnored(remoteMessage(mapOf("eventType" to "ACCEPT_CALL")), "ACCEPT_CALL")
+        assertIgnored(mapOf("eventType" to "ACCEPT_CALL"), "ACCEPT_CALL")
     }
 
     @Test
     fun givenRejectCallPush_whenRouted_thenLoggedAndIgnored() {
-        assertIgnored(remoteMessage(mapOf("eventType" to "REJECT_CALL")), "REJECT_CALL")
+        assertIgnored(mapOf("eventType" to "REJECT_CALL"), "REJECT_CALL")
     }
 
     @Test
     fun givenCreateCallWithoutParams_whenRouted_thenIgnored() {
-        assertIgnored(remoteMessage(mapOf("eventType" to "CREATE_CALL")), "Missing params on push eventType")
+        assertIgnored(mapOf("eventType" to "CREATE_CALL"), "Missing params on push eventType")
     }
 
     private fun assertFriendshipPushRefreshesContacts(type: MessageType) {
         harness.givenLoggedInUser()
         backend.respondTo("GET", "/contact/list", ok("push/contact_list.json"))
 
-        harness.router.route(remoteMessage(mapOf("eventType" to type.name)))
+        harness.router.route(mapOf("eventType" to type.name))
 
         val request = backend.awaitRequest()
         assertThat(request.method).isEqualTo("GET")
@@ -121,10 +120,10 @@ class PushRoutingCoreTest {
     }
 
     private fun assertIgnored(
-        message: RemoteMessage,
+        data: Map<String, String>,
         converterWarning: String? = null,
     ) {
-        harness.router.route(message)
+        harness.router.route(data)
 
         converterWarning?.let { logs.awaitMessage(it) }
 
@@ -134,6 +133,4 @@ class PushRoutingCoreTest {
         assertThat(backend.requests).isEmpty()
         assertThat(harness.notifications()).isEmpty()
     }
-
-    private fun remoteMessage(data: Map<String, String>) = RemoteMessage.Builder("test@fcm").setData(data).build()
 }

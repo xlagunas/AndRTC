@@ -23,7 +23,6 @@ coroutines = "1.11.0"
 firebase-crashlytics = "21.1.1"
 firebase-messaging = "26.0.3"
 firebase-perf = "23.0.2"
-jsr305 = "3.0.2"
 junit = "4.13.2"
 leakcanary = "2.14"
 material = "1.14.0"
@@ -115,7 +114,6 @@ sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", versi
 sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 
 # Misc
-jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 webrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "webrtc" }

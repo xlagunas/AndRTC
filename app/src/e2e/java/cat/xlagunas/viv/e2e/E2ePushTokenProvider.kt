@@ -7,7 +7,7 @@ import dev.zacsweers.metro.Inject
 /** Push token provider that needs neither Google Play services nor Firebase. */
 @Inject
 class E2ePushTokenProvider(private val settings: KeyValueStore) : PushTokenProvider {
-    override fun getPushToken(): String = PUSH_TOKEN
+    override suspend fun getPushToken(): String = PUSH_TOKEN
 
     override fun isTokenRegistered() = settings.getBoolean(PUSH_TOKEN_REGISTERED, false)
 
@@ -15,7 +15,7 @@ class E2ePushTokenProvider(private val settings: KeyValueStore) : PushTokenProvi
 
     override fun clearTokenRegistration() = settings.remove(PUSH_TOKEN_REGISTERED)
 
-    override fun invalidatePushToken() = clearTokenRegistration()
+    override suspend fun invalidatePushToken() = clearTokenRegistration()
 
     private companion object {
         const val PUSH_TOKEN = "e2e-push-token"

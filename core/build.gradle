@@ -15,14 +15,6 @@ kotlin {
         androidResources.enable = true
         withHostTest {}
         compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        // The tests reach :push, which still has flavors and build types, through :test-utils.
-        // Remove this once :push is multiplatform.
-        localDependencySelection {
-            selectBuildTypeFrom.set(['debug'])
-            productFlavorDimension('version') {
-                selectFrom.set(['development'])
-            }
-        }
     }
     iosArm64()
     iosSimulatorArm64()

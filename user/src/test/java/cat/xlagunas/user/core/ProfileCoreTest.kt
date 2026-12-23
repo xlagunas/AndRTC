@@ -15,14 +15,13 @@ import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.user.profile.LogoutState
 import cat.xlagunas.user.profile.ProfileUserState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import kotlin.concurrent.thread
 
 class ProfileCoreTest {
     @get:Rule
@@ -207,16 +206,15 @@ class ProfileCoreTest {
 
     @Test
     fun givenLogoutInProgress_whenLogoutAgain_thenSingleInvalidation() {
-        val gate = CountDownLatch(1)
+        val gate = CompletableDeferred<Unit>()
         harness.pushTokenProvider.invalidationGate = gate
         val viewModel = harness.profileViewModel()
-        // The first logout blocks inside invalidatePushToken, so it runs off the test thread.
-        val first = thread { viewModel.logout() }
+        // Suspends inside invalidatePushToken until the gate is completed.
+        viewModel.logout()
         harness.pushTokenProvider.invalidationStarted.awaitCount(1)
 
         viewModel.logout()
-        gate.countDown()
-        first.join()
+        gate.complete(Unit)
 
         assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
         assertThat(harness.pushTokenProvider.invalidations).isEqualTo(1)

@@ -10,13 +10,6 @@ kotlin {
         minSdk = 24
         withHostTest {}
         compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        // :push still has flavors and build types. Remove this once it is multiplatform.
-        localDependencySelection {
-            selectBuildTypeFrom.set(['debug'])
-            productFlavorDimension('version') {
-                selectFrom.set(['development'])
-            }
-        }
     }
     iosArm64()
     iosSimulatorArm64()
@@ -25,13 +18,13 @@ kotlin {
         commonMain.dependencies {
             api project(':test-utils-jvm')
             implementation project(':core')
+            implementation project(':push')
             api libs.kermit
             api libs.coroutines.test
             // KeyValueStoreContract declares tests
             implementation libs.kotlin.test
         }
         androidMain.dependencies {
-            implementation project(':push')
             implementation libs.kotlin.test.junit
             api libs.sqldelight.sqlite.driver
         }

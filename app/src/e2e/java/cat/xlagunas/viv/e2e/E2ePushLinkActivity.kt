@@ -4,7 +4,6 @@ import android.app.Activity
 import android.os.Bundle
 import cat.xlagunas.viv.di.VivApplication
 import co.touchlab.kermit.Logger
-import com.google.firebase.messaging.RemoteMessage
 
 private val log = Logger.withTag("E2ePushLinkActivity")
 
@@ -18,8 +17,7 @@ class E2ePushLinkActivity : Activity() {
             if (data == null) {
                 log.w("Ignoring e2e push link $uri")
             } else {
-                val message = RemoteMessage.Builder("e2e@viv").setData(data).build()
-                VivApplication.appComponent(this).pushMessageRouter().route(message)
+                VivApplication.appComponent(this).pushMessageRouter().route(data)
                 log.d("Routed e2e push $data")
             }
         }.onFailure { log.e("Failed to handle the e2e push link", it) }
