@@ -1,5 +1,6 @@
 package cat.xlagunas.contact.core
 
+import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -40,6 +41,9 @@ class ContactListCoreTest {
     @get:Rule
     val logs = LogRecorder()
 
+    /** Holds the answer to the first refresh until [awaitLoadingThenAnswer] has seen the loading state. */
+    private val refreshAnswer = ResponseGate()
+
     private lateinit var harness: ContactCoreHarness
 
     @Before
@@ -56,11 +60,11 @@ class ContactListCoreTest {
     fun givenExpiredCache_whenObservingContacts_thenFetchesStoresAndEmitsFriends() =
         runTest {
             harness.givenLoggedInUser()
-            backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json"))
+            backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json").heldBy(refreshAnswer))
 
             val viewModel = harness.contactViewModel()
             viewModel.contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi, marta)))
             }
             assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
@@ -113,10 +117,10 @@ class ContactListCoreTest {
             harness.givenLoggedInUser()
             harness.givenStoredFriends(3, jordi.toEntity(3))
             harness.givenCacheTimestamp(harness.time.now - MAX_VALID_CACHE_MILLIS - 1)
-            backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json"))
+            backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json").heldBy(refreshAnswer))
 
             harness.contactViewModel().contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi, marta)))
             }
             assertThat(backend.requests.map { it.path }).containsExactly("/contact/list")
@@ -149,11 +153,11 @@ class ContactListCoreTest {
             harness.givenLoggedInUser()
             harness.givenStoredFriends(3, jordi.toEntity(3))
             harness.givenExpiredCache()
-            backend.respondTo("GET", "/contact/list", disconnect())
+            backend.respondTo("GET", "/contact/list", disconnect().heldBy(refreshAnswer))
 
             val viewModel = harness.contactViewModel()
             viewModel.contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
                 assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
             }
@@ -168,10 +172,10 @@ class ContactListCoreTest {
             harness.givenStoredFriends(3, jordi.toEntity(3))
             harness.givenStoredFriends(4, marta.toEntity(4))
             harness.givenExpiredCache()
-            backend.respondTo("GET", "/contact/list", httpError(500))
+            backend.respondTo("GET", "/contact/list", httpError(500).heldBy(refreshAnswer))
 
             harness.contactViewModel().contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
 
                 harness.dataStore.updateCurrentUserId(4)
@@ -247,11 +251,11 @@ class ContactListCoreTest {
         runTest {
             harness.givenLoggedInUser()
             harness.givenExpiredCache()
-            backend.respondTo("GET", "/contact/list", httpError(500))
+            backend.respondTo("GET", "/contact/list", httpError(500).heldBy(refreshAnswer))
 
             val viewModel = harness.contactViewModel()
             viewModel.contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
                 assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
             }
@@ -264,10 +268,10 @@ class ContactListCoreTest {
             harness.givenLoggedInUser()
             harness.givenStoredFriends(3, jordi.toEntity(3))
             harness.givenExpiredCache()
-            backend.respondTo("GET", "/contact/list", ok("contact/contact_list_empty.json"))
+            backend.respondTo("GET", "/contact/list", ok("contact/contact_list_empty.json").heldBy(refreshAnswer))
 
             harness.contactViewModel().contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
             }
             assertThat(harness.storedFriends(3)).isEmpty()
@@ -334,11 +338,11 @@ class ContactListCoreTest {
         runTest {
             harness.givenLoggedInUser()
             harness.givenExpiredCache()
-            backend.respondTo("GET", "/contact/list", httpError(500))
+            backend.respondTo("GET", "/contact/list", httpError(500).heldBy(refreshAnswer))
             val viewModel = harness.contactViewModel()
 
             viewModel.contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(emptyList<Friend>()))
                 assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
                 val answer = ResponseGate()
@@ -363,7 +367,7 @@ class ContactListCoreTest {
             val viewModel = harness.contactViewModel()
 
             viewModel.contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
                 val firstFailure = viewModel.actionState.value
 
@@ -382,7 +386,7 @@ class ContactListCoreTest {
             val viewModel = harness.contactViewModel()
 
             viewModel.contactList.test {
-                assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+                awaitLoadingThenAnswer()
                 assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
 
                 viewModel.onErrorHandled(retry = false)
@@ -392,10 +396,19 @@ class ContactListCoreTest {
             assertThat(backend.requests.map { it.path }).containsExactly("/contact/list")
         }
 
+    /**
+     * Asserts [ContactListState.Loading] and only then lets the refresh answer go out. The answer arrives on another
+     * thread, so without the gate it could replace Loading before Turbine collects it (StateFlow keeps only the latest value).
+     */
+    private suspend fun TurbineTestContext<ContactListState>.awaitLoadingThenAnswer() {
+        assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+        refreshAnswer.release()
+    }
+
     private suspend fun assertStoredJordiShownAfterFailedRefresh() {
         val viewModel = harness.contactViewModel()
         viewModel.contactList.test {
-            assertThat(awaitItem()).isEqualTo(ContactListState.Loading)
+            awaitLoadingThenAnswer()
             assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi)))
             assertThat(viewModel.actionState.value).isFailedWith(ContactAction.Refresh)
         }
@@ -407,7 +420,7 @@ class ContactListCoreTest {
         harness.givenLoggedInUser()
         harness.givenStoredFriends(3, jordi.toEntity(3))
         harness.givenExpiredCache()
-        backend.respondTo("GET", "/contact/list", response)
+        backend.respondTo("GET", "/contact/list", response.heldBy(refreshAnswer))
     }
 
     private fun okJson(body: String) = FakeResponse(code = 200, body = body, json = true)
