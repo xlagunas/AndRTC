@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.SqlDriver
+import cat.xlagunas.call.AndroidIncomingCallNotifier
 import cat.xlagunas.call.CallMessageProcessor
 import cat.xlagunas.contact.data.ContactCacheImpl
 import cat.xlagunas.contact.data.ContactRepositoryImpl
@@ -89,9 +90,7 @@ class PushCoreHarness(
         )
         callMessageProcessor =
             CallMessageProcessor(
-                context,
-                NotificationManagerCompat.from(context),
-                CALL_CHANNEL_ID,
+                AndroidIncomingCallNotifier(context, NotificationManagerCompat.from(context), CALL_CHANNEL_ID),
                 rule.testScope,
                 friendDao,
             )

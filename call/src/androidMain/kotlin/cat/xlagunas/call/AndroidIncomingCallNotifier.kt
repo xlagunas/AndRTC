@@ -1,6 +1,5 @@
 package cat.xlagunas.call
 
-import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -12,65 +11,24 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import cat.xlagunas.core.call.RingingCall
-import cat.xlagunas.core.di.ApplicationScope
 import cat.xlagunas.core.navigation.ConferenceEntry
-import cat.xlagunas.core.network.HttpClientFactory
-import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.FriendEntity
-import cat.xlagunas.core.push.CallMessage
 import cat.xlagunas.core.push.ChannelId
-import cat.xlagunas.core.push.Message
-import cat.xlagunas.core.push.MessageProcessor
 import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.notification_answer
 import cat.xlagunas.resources.notification_decline
 import cat.xlagunas.resources.notification_incoming_call
-import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import org.jetbrains.compose.resources.getString
 
-private val log = Logger.withTag("CallMessageProcessor")
-
+/** The incoming-call notification, with the caller and the Answer and Decline actions. */
 @Inject
-class CallMessageProcessor(
+class AndroidIncomingCallNotifier(
     private val context: Context,
     private val notificationManager: NotificationManagerCompat,
     @ChannelId private val channelId: String,
-    @ApplicationScope private val scope: CoroutineScope,
-    private val friendDao: FriendDao,
-) : MessageProcessor {
-    @SuppressLint("CheckResult")
-    override fun processMessage(message: Message) {
-        scope.launch {
-            val params = HttpClientFactory.json.parseToJsonElement((message as CallMessage).params).jsonObject
-            val callId = extractRoomId(params)
-            log.d("Processing Call push message for room $callId")
-            createPriorityNotification(callId, findCaller(params))
-        }
-    }
-
-    /** The friend who is calling, or null when the push does not say or it cannot be looked up. */
-    private suspend fun findCaller(params: JsonObject): FriendEntity? {
-        val senderId = (params["senderId"] as? JsonPrimitive)?.longOrNull ?: return null
-        return try {
-            friendDao.findFriend(senderId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Could not look up the caller" }
-            null
-        }
-    }
-
-    private suspend fun createPriorityNotification(
+) : IncomingCallNotifier {
+    override suspend fun showIncomingCall(
         callId: String,
         caller: FriendEntity?,
     ) {
@@ -78,7 +36,7 @@ class CallMessageProcessor(
         val builder =
             NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notification_viv)
-                .setColor(ContextCompat.getColor(context, R.color.viv_rec))
+                .setColor(ContextCompat.getColor(context, cat.xlagunas.core.R.color.viv_rec))
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setTimeoutAfter(RingingCall.TIMEOUT.inWholeMilliseconds)
                 .addAction(generateDeclineAction())
@@ -120,7 +78,7 @@ class CallMessageProcessor(
     private suspend fun answerTitle(): CharSequence =
         SpannableString(getString(Res.string.notification_answer)).apply {
             setSpan(
-                ForegroundColorSpan(ContextCompat.getColor(context, R.color.viv_rec)),
+                ForegroundColorSpan(ContextCompat.getColor(context, cat.xlagunas.core.R.color.viv_rec)),
                 0,
                 length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
@@ -150,6 +108,4 @@ class CallMessageProcessor(
             .setClassName(context, ConferenceEntry.IN_APP_ENTRY_CLASS)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
-
-    private fun extractRoomId(params: JsonObject): String = params.getValue("content").jsonObject.getValue("callId").jsonPrimitive.content
 }

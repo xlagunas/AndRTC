@@ -40,12 +40,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -62,22 +62,20 @@ class CallMessageProcessorTest {
 
     private lateinit var processor: CallMessageProcessor
 
-    @Before
+    @BeforeTest
     fun setUp() {
         notificationManager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Calls", NotificationManager.IMPORTANCE_HIGH),
         )
         processor =
             CallMessageProcessor(
-                context,
-                NotificationManagerCompat.from(context),
-                CHANNEL_ID,
+                AndroidIncomingCallNotifier(context, NotificationManagerCompat.from(context), CHANNEL_ID),
                 scope,
                 friendDao,
             )
     }
 
-    @After
+    @AfterTest
     fun tearDown() {
         driver.close()
     }
