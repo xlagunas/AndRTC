@@ -4,7 +4,7 @@ name: iOS
 # runner and cancels the job after 15 minutes. Run the same Gradle command on a Mac before opening a PR.
 on:
   push:
-    branches: [ main ]
+    branches: [ main, kmp-migration ]
   workflow_dispatch:
 
 concurrency:

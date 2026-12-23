@@ -221,13 +221,17 @@ Every PR that adds or changes behaviour follows these rules:
 
 - The default branch is `main`. Never commit directly to it: create a branch
   (`feature/…`, `fix/…`, `chore/…`, `docs/…`) and open a PR against `main`.
+- The Kotlin Multiplatform migration (#185) lives in the long-term branch `kmp-migration` until it is
+  complete and working; only then is it merged into `main`. Its PRs, one per module, target
+  `kmp-migration` (or the previous PR of the stack) and are merged with merge commits, not squashed.
+  Merge `main` into it often.
 - Commit messages are short imperative sentences (`Add ViewModel unit tests and fix their
   error handling`). Reference the GitHub issue in the PR body (`Closes #82`).
 - CI (`.github/workflows/android.yml`) runs `spotlessCheck`, `assembleDevelopmentDebug` and
-  `testDevelopmentDebugUnitTest` on every PR to `main`; the `unit-tests` job also runs
+  `testDevelopmentDebugUnitTest` on every PR, whatever its base branch; the `unit-tests` job also runs
   `:app:checkE2eIsolation` and `:app:testE2eDebugUnitTest`. GitHub Actions is the only CI.
 - iOS is optional for now: `.github/workflows/ios.yml` (macOS runner) compiles the KMP modules for iOS and
-  runs their `commonTest` suites on a simulator after a merge to `main` or by hand, never on PRs. Run the
+  runs their `commonTest` suites on a simulator after a merge to `main` or `kmp-migration`, or by hand, never on PRs. Run the
   `iosSimulatorArm64Test` tasks on a Mac before opening a PR that touches a KMP module, and add every newly
   converted module to that workflow's Gradle command.
 - The `e2e` job (`E2E (Maestro)`) builds the e2e APK and `e2e-backend`, boots an emulator and
