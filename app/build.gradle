@@ -16,7 +16,7 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
     defaultConfig {
-        applicationId = "cat.xlagunas.viv"
+        applicationId = "dev.xlagunas.viv"
         minSdk = 24
         targetSdk = 35
         versionCode = rootProject.gitCommitCount
@@ -228,7 +228,7 @@ static void syncGoogleServicesJson(File target, String sourcePath) {
 
 apply plugin: 'com.google.gms.google-services'
 
-// Placeholder Firebase config for the e2e package (cat.xlagunas.viv.e2e.dev). It is not
+// Placeholder Firebase config for the e2e package (dev.xlagunas.viv.e2e.dev). It is not
 // a secret and is copied whenever it differs, like the main google-services.json above.
 copyE2eGoogleServicesJson(
         rootProject.file('.github/ci/google-services.placeholder.json'),
