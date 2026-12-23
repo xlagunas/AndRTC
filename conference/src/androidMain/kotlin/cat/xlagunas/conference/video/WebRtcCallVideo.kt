@@ -4,15 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import cat.xlagunas.conference.data.ProxyVideoSink
+import cat.xlagunas.conference.data.RemoteVideo
 import org.webrtc.EglBase
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 
 /** The video that arrives at [sink]. Two of them are equal when they show the same sink. */
 data class WebRtcCallVideo(
-    private val sink: ProxyVideoSink,
+    internal val sink: ProxyVideoSink,
     private val eglContext: EglBase.Context,
-) : CallVideo {
+) : RemoteVideo {
+    override fun detach() = sink.detach()
+
     /**
      * A [SurfaceViewRenderer] showing [sink], released when it leaves the composition. Compose
      * clipping does not apply to it.

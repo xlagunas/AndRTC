@@ -55,10 +55,16 @@ class ConferenceMediaRenderingTest {
     private fun videoFrame() = VideoFrame(FakeBuffer(), 0, 0L)
 
     private class FakeLocalVideo : LocalVideo {
+        override fun setEnabled(enabled: Boolean) = Unit
+
+        override fun switchCamera() = Unit
+
         override fun dispose() = Unit
     }
 
     private class FakeLocalAudio : LocalAudio {
+        override fun setEnabled(enabled: Boolean) = Unit
+
         override fun dispose() = Unit
     }
 
