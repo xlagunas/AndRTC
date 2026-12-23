@@ -153,6 +153,8 @@ class ConferenceMediaTest {
     private class FakeLocalAudio : LocalAudio {
         var disposals = 0
 
+        override fun setEnabled(enabled: Boolean) = Unit
+
         override fun dispose() {
             disposals++
         }
@@ -160,6 +162,10 @@ class ConferenceMediaTest {
 
     private class FakeLocalVideo : LocalVideo {
         var disposals = 0
+
+        override fun setEnabled(enabled: Boolean) = Unit
+
+        override fun switchCamera() = Unit
 
         override fun dispose() {
             disposals++

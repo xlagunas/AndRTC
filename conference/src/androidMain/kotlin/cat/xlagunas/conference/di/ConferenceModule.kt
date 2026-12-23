@@ -2,7 +2,6 @@ package cat.xlagunas.conference.di
 
 import android.app.Application
 import cat.xlagunas.conference.ConferenceSettings
-import cat.xlagunas.conference.data.PeerConnectionDataSource
 import cat.xlagunas.conference.data.SocketIOConnection
 import cat.xlagunas.core.di.Feature
 import cat.xlagunas.core.network.HttpClientFactory
@@ -144,13 +143,4 @@ class ConferenceModule {
     @Provides
     @Feature
     fun provideJson(): Json = HttpClientFactory.json
-
-    @Provides
-    @Feature
-    fun providePeerConnectionDataSource(
-        peerConnectionFactory: PeerConnectionFactory,
-        rtcConfiguration: PeerConnection.RTCConfiguration,
-    ): PeerConnectionDataSource {
-        return PeerConnectionDataSource(peerConnectionFactory, rtcConfiguration)
-    }
 }

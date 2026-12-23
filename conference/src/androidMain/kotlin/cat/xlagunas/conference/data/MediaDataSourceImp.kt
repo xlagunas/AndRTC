@@ -100,13 +100,13 @@ class CameraVideo(
     @Volatile private var deviceName: String,
 ) : LocalVideo {
     /** Turns the sent track on or off; the capture keeps running. */
-    fun setEnabled(enabled: Boolean) {
+    override fun setEnabled(enabled: Boolean) {
         track.setEnabled(enabled)
     }
 
     /** Switches to the next camera facing the other way; a no-op with a single camera. */
     @Synchronized
-    fun switchCamera() {
+    override fun switchCamera() {
         val deviceNames = enumerator.deviceNames
         if (deviceNames.size < 2) return
         val current = deviceNames.indexOf(deviceName)
@@ -154,7 +154,7 @@ class MicrophoneAudio(
     private val source: AudioSource,
 ) : LocalAudio {
     /** Mutes or unmutes the sent track. */
-    fun setEnabled(enabled: Boolean) {
+    override fun setEnabled(enabled: Boolean) {
         track.setEnabled(enabled)
     }
 
