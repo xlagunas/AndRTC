@@ -11,7 +11,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `app` | Application module. Defines the `ENDPOINT` build config per flavor. Owns the single application graph (`ApplicationComponent`), `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
 | `core` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`). Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the platform-free `KeyValueStore` interface and its Android `SharedPreferencesKeyValueStore` (provided in `app` over the `"preferences"` SharedPreferences file; same keys and types as earlier versions, so no migration) and its iOS `UserDefaultsKeyValueStore`. Fragment/Activity extensions, `ViewModelFactory`, notifications and the Android resources live in `androidMain`. |
 | `user` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`). Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login, Register and You (profile) are Compose Multiplatform screens built on `designsystem`; only the Fragments that host them (and show their snackbars) are in `androidMain`. Their Roborazzi baselines live in `user/src/androidHostTest/screenshots/`. |
-| `contact` | Contact list and friend requests (remote + local data sources, cache). The contacts home (`ContactsScreen`) and the Add contact sheet (`AddContactSheet`) are Compose screens built on `designsystem`, hosted by `ContactFragment`, with `ContactViewModel` (home) and `AddContactViewModel` (sheet); their Roborazzi baselines live in `contact/src/test/screenshots/`. |
+| `contact` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`). Contact list and friend requests (remote + local data sources, cache). The contacts home (`ContactsScreen`) and the Add contact sheet (`AddContactSheet`) are Compose Multiplatform screens built on `designsystem`, hosted on Android by `ContactFragment` (the only code in `androidMain`), with `ContactViewModel` (home) and `AddContactViewModel` (sheet); their Roborazzi baselines live in `contact/src/androidHostTest/screenshots/`. |
 | `call` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`; no screens). Call creation API (`CallRepository`, `PUT /call/`) and incoming-call push: `CallMessageProcessor` (common) reads the push, looks up the caller by `params.senderId` in the local `friend` table and hands the call to an `IncomingCallNotifier`. `AndroidIncomingCallNotifier` (`androidMain`) builds the notification: caller name and avatar, Answer and Decline actions. |
 | `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` graph includes `ApplicationComponent`. The call screen (`CallScreen`) is Compose on `designsystem`, always dark, hosted by `ConferenceActivity`; its Roborazzi baselines (`conference/src/test/screenshots/`) cover ringing, in call, no answer, controls hidden, mic+camera off, failed and three-party. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, also hosted by `ConferenceActivity`; only its permission logic and that screen's baselines are tested. In-app entries (contact call button, notification Answer) go through the non-exported `InAppConferenceEntry` activity-alias (`ConferenceEntry` in `core`), the only entry whose contact extras are honoured; the exported room link first asks "Join call?" (`JoinCallScreen`, dark baseline), and nothing starts until Join. The activity is `singleTop`, so a second call intent while one is on screen is dropped. |
 | `designsystem` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`; all code in `commonMain`). Viv design system in Compose Multiplatform (`cat.xlagunas.designsystem`): theme, brand and platform pieces, which use Material 3 on both platforms for now. `Modifier.exposeTestTags()` makes the test tags of a screen visible to Maestro. Android keeps the androidx Compose versions of the BOM. Its Roborazzi baselines and Compose UI tests are in `designsystem/src/androidHostTest` (`screenshots/`). |
@@ -53,10 +53,10 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
 ./gradlew :designsystem:recordRoborazziAndroidHostTest  # re-record the designsystem screenshot baselines (plain tests verify them)
 ./gradlew :user:recordRoborazziAndroidHostTest  # re-record the user screen (Login, Register, You) screenshot baselines (plain tests verify them)
-./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
+./gradlew :contact:recordRoborazziAndroidHostTest  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the call and permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
-./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test :test-utils-jvm:iosSimulatorArm64Test :test-utils:iosSimulatorArm64Test :core:iosSimulatorArm64Test :push:iosSimulatorArm64Test :call:iosSimulatorArm64Test :designsystem:iosSimulatorArm64Test :user:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
+./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test :test-utils-jvm:iosSimulatorArm64Test :test-utils:iosSimulatorArm64Test :core:iosSimulatorArm64Test :push:iosSimulatorArm64Test :call:iosSimulatorArm64Test :designsystem:iosSimulatorArm64Test :user:iosSimulatorArm64Test :contact:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
@@ -185,14 +185,14 @@ Every PR that adds or changes behaviour follows these rules:
 
 ## Testing conventions
 
-- Tests run on JUnit 4. `core` and `signaling` use the `kotlin.test` annotations (`Test`,
-  `BeforeTest`, `AfterTest`; dependency `libs.kotlin.test.junit`), so do the same there; other
-  modules move when they become multiplatform. `@Rule` and `@RunWith` have no `kotlin.test`
-  equivalent and stay on `org.junit`. AssertK `assertThat` for assertions. Robolectric only for
-  tests needing Android classes or the Android SQLite driver (it stays in `app`, `call`,
-  `conference` and `designsystem`; in `user` and `contact` it is used only for Compose/screenshot
-  tests; `core` tests are in `commonTest` with `inMemoryDriver()` from `test-utils`, and run on the plain JVM and on iOS; with `jdbcInMemoryDriver()`, so do
-  the `contact` tests that are not Compose/screenshot tests; those of `user` are in `commonTest` too).
+- Tests run on JUnit 4. Kotlin Multiplatform modules use the `kotlin.test` annotations (`Test`,
+  `BeforeTest`, `AfterTest`); `app` and `conference` stay on `org.junit`. `@Rule` and `@RunWith`
+  have no `kotlin.test` equivalent and stay on `org.junit`. AssertK `assertThat` for assertions.
+- In Kotlin Multiplatform modules, core and unit tests go in `commonTest` (with `inMemoryDriver()`
+  from `test-utils`), so they run on the JVM and on iOS; wrap them with `rule.wrap { }` and
+  `backend.wrap { }`. Tests that need Robolectric (Android classes, Compose and screenshot tests)
+  go in `androidHostTest`. In `app` and `conference`, use Robolectric only for tests that need
+  Android classes or the Android SQLite driver.
 - Use `CoreTestRule` from `test-utils` (`testImplementation project(':test-utils')`): it sets
   `Dispatchers.Main`, `CoroutineDispatchers` on the test dispatcher, and a `testScope`
   for `@ApplicationScope`, which it cancels after each test (pass or fail). Use Turbine
