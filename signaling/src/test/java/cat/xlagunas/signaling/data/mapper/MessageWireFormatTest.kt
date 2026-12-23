@@ -6,10 +6,10 @@ import assertk.assertions.contains
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import cat.xlagunas.signaling.FakeSignalingSocket
+import cat.xlagunas.signaling.SocketSignaling
 import cat.xlagunas.signaling.TestUtils
-import cat.xlagunas.signaling.controller.SocketIOController
 import cat.xlagunas.signaling.data.MessageDto
-import cat.xlagunas.signaling.data.SocketIOEmitterProvider
 import cat.xlagunas.signaling.data.UserSession
 import cat.xlagunas.signaling.domain.AnswerMessage
 import cat.xlagunas.signaling.domain.IceCandidate
@@ -19,8 +19,9 @@ import cat.xlagunas.signaling.domain.MessageType
 import cat.xlagunas.signaling.domain.OfferMessage
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.SdpType
-import io.socket.emitter.Emitter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -34,14 +35,14 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageWireFormatTest {
-    private val emitter = RecordingEmitterProvider()
-    private val controller = SocketIOController(MessageMapper(TestUtils.json), SessionMapper(TestUtils.json), emitter)
+    private val socket = FakeSignalingSocket().apply { connected("local") }
+    private val signaling = SocketSignaling(MessageMapper(TestUtils.json), SessionMapper(TestUtils.json), socket)
 
     @Test
     fun givenAnOffer_whenSent_thenTheDataJsonIsUnchanged() {
         val offer = Sdp(SdpType.OFFER, SDP)
 
-        controller.sendMessage(OfferMessage(UserSession("remote"), offer))
+        signaling.sendOffer(OfferMessage(UserSession("remote"), offer))
 
         assertThat(sentData(MessageType.OFFER)).isEqualTo(OFFER_DATA)
     }
@@ -50,14 +51,14 @@ class MessageWireFormatTest {
     fun givenAnAnswer_whenSent_thenTheDataJsonIsUnchanged() {
         val answer = Sdp(SdpType.ANSWER, SDP)
 
-        controller.sendMessage(AnswerMessage(UserSession("remote"), answer))
+        signaling.sendAnswer(AnswerMessage(UserSession("remote"), answer))
 
         assertThat(sentData(MessageType.ANSWER)).isEqualTo(ANSWER_DATA)
     }
 
     @Test
     fun givenAnIceCandidate_whenSent_thenTheDataJsonIsUnchanged() {
-        controller.sendMessage(IceCandidateMessage(UserSession("remote"), IceCandidate("0", 0, CANDIDATE)))
+        signaling.sendIceCandidate(IceCandidateMessage(UserSession("remote"), IceCandidate("0", 0, CANDIDATE)))
 
         val data = sentData(MessageType.ICE_CANDIDATE)
         assertThat(data).contains("\"sdpMid\":\"0\"")
@@ -71,11 +72,11 @@ class MessageWireFormatTest {
     fun givenOfferAnswerAndIceJson_whenReceived_thenTheyParseToMessages() =
         runTest(UnconfinedTestDispatcher()) {
             val received = mutableListOf<Message>()
-            val job = launch { controller.observeDirectMessages().collect { received.add(it) } }
+            val job = launch { receivedMessages().collect { received.add(it) } }
 
-            emitter.receive(outer(MessageType.OFFER, OFFER_DATA))
-            emitter.receive(outer(MessageType.ANSWER, ANSWER_DATA))
-            emitter.receive(outer(MessageType.ICE_CANDIDATE, ICE_DATA))
+            socket.receive("DIRECT_MESSAGE", outer(MessageType.OFFER, OFFER_DATA))
+            socket.receive("DIRECT_MESSAGE", outer(MessageType.ANSWER, ANSWER_DATA))
+            socket.receive("DIRECT_MESSAGE", outer(MessageType.ICE_CANDIDATE, ICE_DATA))
             job.cancel()
 
             assertThat(received.size).isEqualTo(3)
@@ -96,9 +97,9 @@ class MessageWireFormatTest {
     fun givenLegacyIceCandidateJson_whenReceived_thenItParses() =
         runTest(UnconfinedTestDispatcher()) {
             val received = mutableListOf<Message>()
-            val job = launch { controller.observeDirectMessages().collect { received.add(it) } }
+            val job = launch { receivedMessages().collect { received.add(it) } }
 
-            emitter.receive(outer(MessageType.ICE_CANDIDATE, LEGACY_ICE_DATA))
+            socket.receive("DIRECT_MESSAGE", outer(MessageType.ICE_CANDIDATE, LEGACY_ICE_DATA))
             job.cancel()
 
             assertThat(received.size).isEqualTo(1)
@@ -107,9 +108,9 @@ class MessageWireFormatTest {
 
     @Test
     fun givenAnIceCandidate_whenSent_thenTheOuterMessageHasFromToTypeDataInOrder() {
-        controller.sendMessage(IceCandidateMessage(UserSession("remote"), IceCandidate("0", 0, CANDIDATE)))
+        signaling.sendIceCandidate(IceCandidateMessage(UserSession("remote"), IceCandidate("0", 0, CANDIDATE)))
 
-        assertThat(emitter.sent.single()).isEqualTo(
+        assertThat(socket.sentData("DIRECT_MESSAGE").single()).isEqualTo(
             "{\"from\":\"local\",\"to\":\"remote\",\"type\":\"ICE_CANDIDATE\",\"data\":" +
                 quote(ICE_DATA) + "}",
         )
@@ -117,7 +118,7 @@ class MessageWireFormatTest {
 
     @Test
     fun givenAnIceCandidateWithoutSdpMid_whenSent_thenSdpMidIsOmitted() {
-        controller.sendMessage(IceCandidateMessage(UserSession("remote"), IceCandidate(null, 2, CANDIDATE)))
+        signaling.sendIceCandidate(IceCandidateMessage(UserSession("remote"), IceCandidate(null, 2, CANDIDATE)))
 
         val data = sentData(MessageType.ICE_CANDIDATE)
         assertThat(data).isEqualTo(
@@ -128,14 +129,14 @@ class MessageWireFormatTest {
 
     @Test
     fun givenPranswerSdp_whenSent_thenTheTypeNameIsOnTheWire() {
-        controller.sendMessage(OfferMessage(UserSession("remote"), Sdp(SdpType.PRANSWER, "x")))
+        signaling.sendOffer(OfferMessage(UserSession("remote"), Sdp(SdpType.PRANSWER, "x")))
 
         assertThat(sentData(MessageType.OFFER)).contains("\"type\":\"PRANSWER\"")
     }
 
     @Test
     fun givenRollbackSdp_whenSent_thenTheTypeNameIsOnTheWire() {
-        controller.sendMessage(OfferMessage(UserSession("remote"), Sdp(SdpType.ROLLBACK, "x")))
+        signaling.sendOffer(OfferMessage(UserSession("remote"), Sdp(SdpType.ROLLBACK, "x")))
 
         assertThat(sentData(MessageType.OFFER)).contains("\"type\":\"ROLLBACK\"")
     }
@@ -144,9 +145,10 @@ class MessageWireFormatTest {
     fun givenAnOuterMessageLiteralWithAnExtraField_whenReceived_thenItParses() =
         runTest(UnconfinedTestDispatcher()) {
             val received = mutableListOf<Message>()
-            val job = launch { controller.observeDirectMessages().collect { received.add(it) } }
+            val job = launch { receivedMessages().collect { received.add(it) } }
 
-            emitter.receive(
+            socket.receive(
+                "DIRECT_MESSAGE",
                 "{\"from\":\"remote\",\"to\":\"local\",\"type\":\"ICE_CANDIDATE\",\"extra\":1,\"data\":" +
                     quote(ICE_DATA) + "}",
             )
@@ -161,9 +163,10 @@ class MessageWireFormatTest {
     fun givenAPranswerOffer_whenReceived_thenTheSdpTypeParses() =
         runTest(UnconfinedTestDispatcher()) {
             val received = mutableListOf<Message>()
-            val job = launch { controller.observeDirectMessages().collect { received.add(it) } }
+            val job = launch { receivedMessages().collect { received.add(it) } }
 
-            emitter.receive(
+            socket.receive(
+                "DIRECT_MESSAGE",
                 outer(
                     MessageType.OFFER,
                     "{\"receiver\":{\"id\":\"local\"},\"offer\":{\"type\":\"PRANSWER\",\"description\":\"x\"}}",
@@ -204,33 +207,13 @@ class MessageWireFormatTest {
     ): String = TestUtils.json.encodeToString(MessageDto("remote", "local", type, data))
 
     private fun sentData(expectedType: MessageType): String {
-        val dto = TestUtils.json.decodeFromString<MessageDto>(emitter.sent.single())
+        val dto = TestUtils.json.decodeFromString<MessageDto>(socket.sentData("DIRECT_MESSAGE").single())
         assertThat(dto.type).isEqualTo(expectedType)
         return dto.data
     }
 
-    private class RecordingEmitterProvider : SocketIOEmitterProvider {
-        private val emitter = Emitter()
-        val sent = mutableListOf<String>()
-
-        init {
-            emitter.on("DIRECT_MESSAGE") { args ->
-                if (!receiving) sent.add(args.first() as String)
-            }
-        }
-
-        private var receiving = false
-
-        fun receive(json: String) {
-            receiving = true
-            emitter.emit("DIRECT_MESSAGE", json)
-            receiving = false
-        }
-
-        override fun getEmitter(): Emitter = emitter
-
-        override fun getId(): String = "local"
-    }
+    private fun receivedMessages(): Flow<Message> =
+        merge(signaling.onReceiveOffer(), signaling.onReceiveAnswer(), signaling.onReceiveIceCandidate())
 
     private companion object {
         const val SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\na=group:BUNDLE 0\r\n"

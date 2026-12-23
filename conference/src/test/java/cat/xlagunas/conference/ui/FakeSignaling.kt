@@ -20,10 +20,25 @@ class FakeSignaling : Signaling {
     val answers = SocketEvent<AnswerMessage>()
     val iceCandidates = SocketEvent<IceCandidateMessage>()
 
+    val reconnections = SocketEvent<Unit>()
+
+    /** Every connect and disconnect, in order. */
+    val connectionEvents = CopyOnWriteArrayList<String>()
+
     val joinedRooms = CopyOnWriteArrayList<String>()
     val sentOffers = CopyOnWriteArrayList<OfferMessage>()
     val sentAnswers = CopyOnWriteArrayList<AnswerMessage>()
     val sentIceCandidates = CopyOnWriteArrayList<IceCandidateMessage>()
+
+    override fun connect() {
+        connectionEvents += "connect"
+    }
+
+    override fun disconnect() {
+        connectionEvents += "disconnect"
+    }
+
+    override fun onReconnected(): Flow<Unit> = reconnections.flow()
 
     override fun joinConference(conferenceId: String) {
         joinedRooms += conferenceId

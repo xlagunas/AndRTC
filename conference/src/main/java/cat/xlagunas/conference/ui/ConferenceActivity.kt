@@ -157,7 +157,6 @@ class ConferenceActivity : AppCompatActivity() {
                 .create(
                     parent = VivApplication.appComponent(this),
                     target = target,
-                    activity = this,
                 )
         component.inject(this)
     }

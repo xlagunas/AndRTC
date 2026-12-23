@@ -44,17 +44,11 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar"])
     implementation libs.coroutines.core
 
-    implementation libs.androidx.core.ktx
-    implementation libs.androidx.appcompat
-    implementation libs.androidx.lifecycle.runtime.ktx
-
-    implementation(libs.socketio.client) {
-        exclude group: 'org.json', module: 'json'
-    }
     implementation libs.kermit
     implementation libs.kotlinx.serialization.json
 
     testImplementation libs.coroutines.test
     testImplementation libs.assertk
     testImplementation libs.kotlin.test.junit
+    testImplementation libs.turbine
 }
