@@ -41,8 +41,10 @@ Dagger interop, so that the two never coexist on the main branch.
 
 ## How the comparison is measured
 
+The results are in [Dagger and Metro compared](2026-12-22-dagger-vs-metro-results.md).
+
 The last commit using Dagger and the finished Metro commit are measured with the same scripts,
-on the same machine, in the same checkout path, in one session
+on the same machine, in the same checkout path
 (see [`benchmarks/di/README.md`](../../benchmarks/di/README.md)):
 
 - **Build:** gradle-profiler without the build cache: clean, no-op, implementation and API
