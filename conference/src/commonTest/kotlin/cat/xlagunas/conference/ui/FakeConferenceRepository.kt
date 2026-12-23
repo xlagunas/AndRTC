@@ -1,5 +1,6 @@
 package cat.xlagunas.conference.ui
 
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.LocalMediaControls
 import cat.xlagunas.conference.domain.MediaRequest
@@ -105,6 +106,8 @@ class FakeConferenceRepository(
     override fun switchCamera() {
         _cameraSwitches.update { it + 1 }
     }
+
+    override fun useIceServers(servers: List<IceServer>) = Unit
 
     override suspend fun registerUser() = Unit
 

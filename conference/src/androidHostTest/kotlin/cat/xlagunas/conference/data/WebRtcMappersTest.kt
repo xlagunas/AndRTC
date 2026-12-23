@@ -3,6 +3,7 @@ package cat.xlagunas.conference.data
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
@@ -84,6 +85,25 @@ class WebRtcMappersTest {
         assertThat(constraints.mandatory.map { it.key to it.value }).isEqualTo(
             listOf("offerToReceiveAudio" to "true", "offerToReceiveVideo" to "false"),
         )
+    }
+
+    @Test
+    fun givenATurnServer_whenMapped_thenUrlsAndCredentialsAreKept() {
+        val urls = listOf("turn:turn.test:3478?transport=udp", "turn:turn.test:3478?transport=tcp")
+
+        val rtc = IceServer(urls, "1798200000:42", "secret").toWebRtc()
+
+        assertThat(rtc.urls).isEqualTo(urls)
+        assertThat(rtc.username).isEqualTo("1798200000:42")
+        assertThat(rtc.password).isEqualTo("secret")
+    }
+
+    @Test
+    fun givenAStunServer_whenMapped_thenCredentialsAreEmpty() {
+        val rtc = IceServer(listOf("stun:turn.test:3478")).toWebRtc()
+
+        assertThat(rtc.username).isEqualTo("")
+        assertThat(rtc.password).isEqualTo("")
     }
 
     private companion object {

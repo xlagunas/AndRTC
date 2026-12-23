@@ -1,5 +1,6 @@
 package cat.xlagunas.conference.data
 
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.STREAM_ID
 import cat.xlagunas.conference.domain.LocalAudio
 import cat.xlagunas.conference.domain.LocalMedia
@@ -39,10 +40,12 @@ class WebRtcPeerEngine(
 
     override fun createPeer(
         peerId: String,
+        iceServers: List<IceServer>,
         onIceCandidate: (IceCandidate) -> Unit,
         onStatusChanged: (PeerStatus) -> Unit,
     ): Peer? {
         val observer = VivPeerConnectionObserver(peerId, { onIceCandidate(it.toDomain()) }, onStatusChanged)
+        rtcConfiguration.iceServers = iceServers.map { it.toWebRtc() }
         val connection = peerConnectionFactory.createPeerConnection(rtcConfiguration, observer) ?: return null
         Logging.enableLogToDebugOutput(Logging.Severity.LS_INFO)
         return WebRtcPeer(peerId, connection)
