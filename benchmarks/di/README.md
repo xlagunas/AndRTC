@@ -64,6 +64,11 @@ measured builds per version, no build cache. The CSV records the session. The co
 cache is whatever the project sets. `--scenarios` overrides; `--iterations` and `--warmups` are
 per session.
 
+KSP 2.3.15, which the Dagger version uses, fails now and then in incremental builds with "Number of
+loaded files in snapshots differs" ([google/ksp#3334](https://github.com/google/ksp/issues/3334),
+fixed after that release). Such a session is discarded and repeated from a clean checkout, at most
+five times, and noted in `ksp-failures.csv`. Any other failure stops the run.
+
 | Scenario | What is measured |
 |---|---|
 | `clean_build` | `assembleDevelopmentDebug` after `clean` |

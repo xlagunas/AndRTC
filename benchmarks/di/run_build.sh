@@ -56,21 +56,32 @@ for scenario in ${SCENARIOS//,/ }; do
             session=$candidate_sessions
         fi
         ref="$(ref_of "$version")"
-        run="$OUT/profiler/$scenario-$version-$session"
-        mkdir -p "$run"
         echo "== $scenario / $version session $session ($ref)"
-        prepare_checkout "$ref"
-        di_dir="$(python3 "$SCRIPT_DIR/checkout.py" di-dir)"
-        sed "s|@DI_DIR@|$di_dir|g" "$SCRIPT_DIR/build.scenarios" > "$run/build.scenarios"
-        # gradle-profiler writes profile.log into the current directory.
-        (cd "$run" && gradle-profiler --benchmark \
-            --project-dir "$CHECKOUT" \
-            --gradle-user-home "$GRADLE_HOME_DIR" \
-            --scenario-file "$run/build.scenarios" \
-            --output-dir "$run/out" \
-            --warmups "$WARMUPS" --iterations "$ITERATIONS" \
-            "$scenario" > "$run/console.log" 2>&1) ||
-            die "gradle-profiler failed, see $run/console.log"
+        # KSP 2.3.15 fails now and then in incremental builds (google/ksp#3334). Such a session is
+        # discarded whole and repeated from a clean checkout; any other failure stops the run.
+        for attempt in 1 2 3 4 5; do
+            run="$OUT/profiler/$scenario-$version-$session-try$attempt"
+            mkdir -p "$run"
+            prepare_checkout "$ref"
+            di_dir="$(python3 "$SCRIPT_DIR/checkout.py" di-dir)"
+            sed "s|@DI_DIR@|$di_dir|g" "$SCRIPT_DIR/build.scenarios" > "$run/build.scenarios"
+            # gradle-profiler writes profile.log into the current directory.
+            if (cd "$run" && gradle-profiler --benchmark \
+                --project-dir "$CHECKOUT" \
+                --gradle-user-home "$GRADLE_HOME_DIR" \
+                --scenario-file "$run/build.scenarios" \
+                --output-dir "$run/out" \
+                --warmups "$WARMUPS" --iterations "$ITERATIONS" \
+                "$scenario" > "$run/console.log" 2>&1); then
+                break
+            fi
+            if [ "$attempt" = 5 ] ||
+                ! grep -q "Number of loaded files in snapshots differs" "$run/console.log"; then
+                die "gradle-profiler failed, see $run/console.log"
+            fi
+            echo "$scenario,$version,$session,$attempt" >> "$OUT/ksp-failures.csv"
+            echo "   KSP snapshot failure, repeating the session"
+        done
         [ -z "$(git -C "$CHECKOUT" status --porcelain --untracked-files=no)" ] ||
             die "$scenario left the sources modified"
         awk -F, -v group="build/$scenario" -v version="$version" -v ref="$ref" \
