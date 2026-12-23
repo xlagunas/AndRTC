@@ -1,5 +1,5 @@
 apply plugin: 'com.android.library'
-apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
@@ -47,8 +47,6 @@ dependencies {
 
     implementation libs.androidx.appcompat
     api libs.firebase.messaging
-    ksp libs.dagger.compiler
-    implementation libs.dagger
     implementation libs.jsr305
     implementation libs.kermit
 

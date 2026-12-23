@@ -1,11 +1,11 @@
 package cat.xlagunas.call
 
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
 import io.ktor.client.HttpClient
 
 /** The call data layer, installed in the application graph so the conference screen can create calls. */
-@Module
+@BindingContainer
 class CallDataModule {
     @Provides
     fun provideCallRepository(impl: CallRepositoryImpl): CallRepository = impl

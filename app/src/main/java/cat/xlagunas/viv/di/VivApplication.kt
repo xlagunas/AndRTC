@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import android.app.Application
 import android.content.Context
@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import cat.xlagunas.core.BuildConfig
 import cat.xlagunas.core.di.HasViewModelFactory
 import cat.xlagunas.viv.logging.configureLogging
+import dev.zacsweers.metro.createGraphFactory
 
 open class VivApplication : Application(), HasViewModelFactory {
     override fun factory(): ViewModelProvider.Factory {
@@ -22,7 +23,7 @@ open class VivApplication : Application(), HasViewModelFactory {
     }
 
     private fun initApplicationComponent(): ApplicationComponent {
-        return DaggerApplicationComponent.builder().withApplication(this).build()
+        return createGraphFactory<ApplicationComponent.Factory>().create(this)
     }
 
     companion object {

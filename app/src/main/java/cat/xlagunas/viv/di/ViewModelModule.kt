@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,11 +10,11 @@ import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.viv.home.MainViewModel
-import dagger.Binds
-import dagger.Module
-import dagger.multibindings.IntoMap
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
+import dev.zacsweers.metro.IntoMap
 
-@Module
+@BindingContainer
 abstract class ViewModelModule {
     @Binds
     @IntoMap

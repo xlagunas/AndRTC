@@ -4,6 +4,7 @@ import android.app.Application
 import cat.xlagunas.conference.domain.LocalAudio
 import cat.xlagunas.conference.domain.LocalVideo
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Inject
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
 import org.webrtc.Camera1Enumerator
@@ -16,73 +17,71 @@ import org.webrtc.PeerConnectionFactory
 import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
-import javax.inject.Inject
 
 private val log = Logger.withTag("MediaDataSourceImp")
 
-class MediaDataSourceImp
-    @Inject
-    constructor(
-        private val application: Application,
-        private val peerConnectionFactory: PeerConnectionFactory,
-        private val eglContext: EglBase.Context,
-    ) {
-        val proxyLocalVideoSink = ProxyVideoSink()
+@Inject
+class MediaDataSourceImp(
+    private val application: Application,
+    private val peerConnectionFactory: PeerConnectionFactory,
+    private val eglContext: EglBase.Context,
+) {
+    val proxyLocalVideoSink = ProxyVideoSink()
 
-        fun getCameraEnumerator(): CameraEnumerator {
-            return if (Camera2Enumerator.isSupported(application)) {
-                Camera2Enumerator(application)
-            } else {
-                Camera1Enumerator(false)
-            }
-        }
-
-        /** Picks the front camera, else the first one; null when the device has no camera. */
-        fun selectCameraDevice(cameraEnumerator: CameraEnumerator): String? {
-            val deviceNames = cameraEnumerator.deviceNames
-            return deviceNames.firstOrNull { cameraEnumerator.isFrontFacing(it) } ?: deviceNames.firstOrNull()
-        }
-
-        /**
-         * Opens the camera and starts capturing at the supported format closest to
-         * [CAPTURE_WIDTH]×[CAPTURE_HEIGHT] @ [CAPTURE_FPS]; null when the device has no camera.
-         * Call it once per conference.
-         */
-        fun openCameraVideo(): CameraVideo? {
-            val enumerator = getCameraEnumerator()
-            val deviceName = selectCameraDevice(enumerator) ?: return null
-            val capturer = enumerator.createCapturer(deviceName, null)
-            val surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglContext)
-            val videoSource = peerConnectionFactory.createVideoSource(capturer.isScreencast)
-            capturer.initialize(surfaceTextureHelper, application, videoSource.capturerObserver)
-            val format = enumerator.captureFormatFor(deviceName)
-            capturer.startCapture(format.width, format.height, format.fps)
-
-            val localVideoTrack = peerConnectionFactory.createVideoTrack(VIDEO_TRACK_ID, videoSource)
-            localVideoTrack.setEnabled(true)
-            localVideoTrack.addSink(proxyLocalVideoSink)
-            return CameraVideo(localVideoTrack, capturer, videoSource, surfaceTextureHelper, enumerator, deviceName)
-        }
-
-        /** Opens the microphone; call it once per conference. */
-        fun openMicrophoneAudio(): MicrophoneAudio {
-            val source = peerConnectionFactory.createAudioSource(MediaConstraints())
-            val track = peerConnectionFactory.createAudioTrack(AUDIO_TRACK_ID, source)
-            return MicrophoneAudio(track, source)
-        }
-
-        companion object {
-            const val VIDEO_TRACK_ID: String = "VIDEO_TRACK_ID"
-            const val AUDIO_TRACK_ID: String = "AUDIO_TRACK_ID"
-
-            /** The id of the single stream every local track belongs to. */
-            const val STREAM_ID: String = "VIV_STREAM"
-
-            const val CAPTURE_WIDTH: Int = 1280
-            const val CAPTURE_HEIGHT: Int = 720
-            const val CAPTURE_FPS: Int = 30
+    fun getCameraEnumerator(): CameraEnumerator {
+        return if (Camera2Enumerator.isSupported(application)) {
+            Camera2Enumerator(application)
+        } else {
+            Camera1Enumerator(false)
         }
     }
+
+    /** Picks the front camera, else the first one; null when the device has no camera. */
+    fun selectCameraDevice(cameraEnumerator: CameraEnumerator): String? {
+        val deviceNames = cameraEnumerator.deviceNames
+        return deviceNames.firstOrNull { cameraEnumerator.isFrontFacing(it) } ?: deviceNames.firstOrNull()
+    }
+
+    /**
+     * Opens the camera and starts capturing at the supported format closest to
+     * [CAPTURE_WIDTH]×[CAPTURE_HEIGHT] @ [CAPTURE_FPS]; null when the device has no camera.
+     * Call it once per conference.
+     */
+    fun openCameraVideo(): CameraVideo? {
+        val enumerator = getCameraEnumerator()
+        val deviceName = selectCameraDevice(enumerator) ?: return null
+        val capturer = enumerator.createCapturer(deviceName, null)
+        val surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglContext)
+        val videoSource = peerConnectionFactory.createVideoSource(capturer.isScreencast)
+        capturer.initialize(surfaceTextureHelper, application, videoSource.capturerObserver)
+        val format = enumerator.captureFormatFor(deviceName)
+        capturer.startCapture(format.width, format.height, format.fps)
+
+        val localVideoTrack = peerConnectionFactory.createVideoTrack(VIDEO_TRACK_ID, videoSource)
+        localVideoTrack.setEnabled(true)
+        localVideoTrack.addSink(proxyLocalVideoSink)
+        return CameraVideo(localVideoTrack, capturer, videoSource, surfaceTextureHelper, enumerator, deviceName)
+    }
+
+    /** Opens the microphone; call it once per conference. */
+    fun openMicrophoneAudio(): MicrophoneAudio {
+        val source = peerConnectionFactory.createAudioSource(MediaConstraints())
+        val track = peerConnectionFactory.createAudioTrack(AUDIO_TRACK_ID, source)
+        return MicrophoneAudio(track, source)
+    }
+
+    companion object {
+        const val VIDEO_TRACK_ID: String = "VIDEO_TRACK_ID"
+        const val AUDIO_TRACK_ID: String = "AUDIO_TRACK_ID"
+
+        /** The id of the single stream every local track belongs to. */
+        const val STREAM_ID: String = "VIV_STREAM"
+
+        const val CAPTURE_WIDTH: Int = 1280
+        const val CAPTURE_HEIGHT: Int = 720
+        const val CAPTURE_FPS: Int = 30
+    }
+}
 
 /** The supported format of [deviceName] closest to the fixed capture target, or the target itself. */
 private fun CameraEnumerator.captureFormatFor(deviceName: String): CaptureSize {

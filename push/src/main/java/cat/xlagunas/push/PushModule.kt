@@ -1,11 +1,11 @@
 package cat.xlagunas.push
 
 import cat.xlagunas.core.push.ChannelId
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
 import io.ktor.client.HttpClient
 
-@Module
+@BindingContainer
 class PushModule {
     @Provides
     fun providePushTokenRepository(pushTokenRepository: PushTokenRepositoryImpl): PushTokenRepository {

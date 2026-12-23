@@ -4,11 +4,11 @@ import cat.xlagunas.conference.data.ConferenceRenderers
 import cat.xlagunas.conference.data.ConferenceRepositoryImp
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.LocalMediaControls
-import dagger.Binds
-import dagger.Module
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
 
 /** The views of the one scoped [ConferenceRepositoryImp]. */
-@Module
+@BindingContainer
 abstract class ConferenceBindingsModule {
     @Binds
     abstract fun bindRepository(repository: ConferenceRepositoryImp): ConferenceRepository

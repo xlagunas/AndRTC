@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
@@ -8,6 +8,7 @@ import assertk.assertions.contains
 import assertk.assertions.isSameInstanceAs
 import cat.xlagunas.core.persistence.db.FriendEntity
 import cat.xlagunas.core.persistence.db.UserEntity
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -27,9 +28,8 @@ class ApplicationComponentScopeTest {
     @Before
     fun setUp() {
         component =
-            DaggerApplicationComponent.builder()
-                .withApplication(ApplicationProvider.getApplicationContext())
-                .build()
+            createGraphFactory<ApplicationComponent.Factory>()
+                .create(ApplicationProvider.getApplicationContext())
     }
 
     @After

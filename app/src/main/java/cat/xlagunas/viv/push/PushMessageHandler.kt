@@ -2,10 +2,10 @@ package cat.xlagunas.viv.push
 
 import cat.xlagunas.push.PushMessageRouter
 import cat.xlagunas.push.PushTokenPresenter
-import cat.xlagunas.viv.dagger.VivApplication
+import cat.xlagunas.viv.di.VivApplication
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
 
 class PushMessageHandler : FirebaseMessagingService() {
     @Inject

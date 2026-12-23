@@ -1,6 +1,6 @@
 package cat.xlagunas.core.push
 
-import javax.inject.Qualifier
+import dev.zacsweers.metro.Qualifier
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

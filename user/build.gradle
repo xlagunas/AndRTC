@@ -3,7 +3,7 @@ plugins {
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
@@ -63,9 +63,6 @@ dependencies {
     implementation libs.androidx.appcompat
 
     implementation libs.material
-
-    ksp libs.dagger.compiler
-    implementation libs.dagger
 
     implementation libs.kermit
 

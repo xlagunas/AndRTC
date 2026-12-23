@@ -11,33 +11,32 @@ import cat.xlagunas.signaling.domain.IceCandidateMessage
 import cat.xlagunas.signaling.domain.Message
 import cat.xlagunas.signaling.domain.MessageType
 import cat.xlagunas.signaling.domain.OfferMessage
+import dev.zacsweers.metro.Inject
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
 
-class MessageMapper
-    @Inject
-    constructor(private val json: Json) {
-        private fun convertMessage(messageDto: MessageDto): Message {
-            return when (messageDto.type) {
-                MessageType.OFFER -> json.decodeFromString<OfferMessageDto>(messageDto.data).toDomain()
-                MessageType.ANSWER -> json.decodeFromString<AnswerMessageDto>(messageDto.data).toDomain()
-                MessageType.ICE_CANDIDATE -> json.decodeFromString<IceCandidateMessageDto>(messageDto.data).toDomain()
-            }
+@Inject
+class MessageMapper(private val json: Json) {
+    private fun convertMessage(messageDto: MessageDto): Message {
+        return when (messageDto.type) {
+            MessageType.OFFER -> json.decodeFromString<OfferMessageDto>(messageDto.data).toDomain()
+            MessageType.ANSWER -> json.decodeFromString<AnswerMessageDto>(messageDto.data).toDomain()
+            MessageType.ICE_CANDIDATE -> json.decodeFromString<IceCandidateMessageDto>(messageDto.data).toDomain()
         }
-
-        fun serializeMessage(message: Message): String {
-            return when (message) {
-                is OfferMessage -> json.encodeToString(message.toDto())
-                is AnswerMessage -> json.encodeToString(message.toDto())
-                is IceCandidateMessage -> json.encodeToString(message.toDto())
-            }
-        }
-
-        fun convertMessageDto(serializedMessage: String): Message {
-            val messageDto = json.decodeFromString<MessageDto>(serializedMessage)
-            return convertMessage(messageDto)
-        }
-
-        fun serializeMessageDto(messageDto: MessageDto): String = json.encodeToString(messageDto)
     }
+
+    fun serializeMessage(message: Message): String {
+        return when (message) {
+            is OfferMessage -> json.encodeToString(message.toDto())
+            is AnswerMessage -> json.encodeToString(message.toDto())
+            is IceCandidateMessage -> json.encodeToString(message.toDto())
+        }
+    }
+
+    fun convertMessageDto(serializedMessage: String): Message {
+        val messageDto = json.decodeFromString<MessageDto>(serializedMessage)
+        return convertMessage(messageDto)
+    }
+
+    fun serializeMessageDto(messageDto: MessageDto): String = json.encodeToString(messageDto)
+}

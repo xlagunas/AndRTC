@@ -1,0 +1,40 @@
+# gradle-profiler scenarios. run_build.sh replaces @DI_DIR@ with the directory holding
+# VivApplication.kt in the version being measured. gradle-profiler restores every mutated file.
+# Warm-up and measured build counts are passed on the command line.
+
+clean_build {
+    tasks = [":app:assembleDevelopmentDebug"]
+    cleanup-tasks = ["clean"]
+    gradle-args = ["--no-build-cache"]
+}
+
+no_op {
+    tasks = [":app:assembleDevelopmentDebug"]
+    gradle-args = ["--no-build-cache"]
+}
+
+non_abi_change_login_view_model {
+    tasks = [":app:assembleDevelopmentDebug"]
+    gradle-args = ["--no-build-cache"]
+    apply-non-abi-change-to = "user/src/main/java/cat/xlagunas/user/login/LoginViewModel.kt"
+}
+
+abi_change_core {
+    tasks = [":app:assembleDevelopmentDebug"]
+    gradle-args = ["--no-build-cache"]
+    apply-abi-change-to = "core/src/main/java/cat/xlagunas/core/scheduler/CoroutineDispatchers.kt"
+}
+
+abi_change_application_module {
+    tasks = [":app:assembleDevelopmentDebug"]
+    gradle-args = ["--no-build-cache"]
+    apply-abi-change-to = "@DI_DIR@/ApplicationModule.kt"
+}
+
+# Edit a ViewModel, run its test class. Without the edit the test task would be up to date.
+view_model_test {
+    # --tests is a task option: the Tooling API accepts it among the tasks, not the arguments.
+    tasks = [":user:testDevelopmentDebugUnitTest", "--tests", "cat.xlagunas.user.core.LoginCoreTest"]
+    gradle-args = ["--no-build-cache"]
+    apply-non-abi-change-to = "user/src/main/java/cat/xlagunas/user/login/LoginViewModel.kt"
+}

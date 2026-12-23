@@ -1,19 +1,19 @@
 # CLAUDE.md
 
 Viv is an Android WebRTC video-calling app: users register, manage a contact list and
-call each other. It is a multi-module Kotlin project using Dagger 2, coroutines and Flow, SQLDelight,
+call each other. It is a multi-module Kotlin project using Metro, coroutines and Flow, SQLDelight,
 Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, Performance).
 
 ## Modules
 
 | Module | Purpose |
 |---|---|
-| `app` | Application module. Owns the single Dagger `ApplicationComponent`, `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
+| `app` | Application module. Owns the single application graph (`ApplicationComponent`), `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
 | `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the platform-free `KeyValueStore` interface and its Android `SharedPreferencesKeyValueStore` (provided in `app` over the `"preferences"` SharedPreferences file; same keys and types as earlier versions, so no migration). Defines the `ENDPOINT` build config per flavor. |
 | `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login, Register and You (profile) are Compose screens built on `designsystem`; their Roborazzi baselines live in `user/src/test/screenshots/`. |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). The contacts home (`ContactsScreen`) and the Add contact sheet (`AddContactSheet`) are Compose screens built on `designsystem`, hosted by `ContactFragment`, with `ContactViewModel` (home) and `AddContactViewModel` (sheet); their Roborazzi baselines live in `contact/src/test/screenshots/`. |
 | `call` | Call creation API (`CallRepository`, `PUT /call/`) and incoming-call push (`CallMessageProcessor`), which builds the incoming-call notification (caller name and avatar looked up by `params.senderId` in the local `friend` table, Answer and Decline actions); no screens. |
-| `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` depends on `ApplicationComponent`. The call screen (`CallScreen`) is Compose on `designsystem`, always dark, hosted by `ConferenceActivity`; its Roborazzi baselines (`conference/src/test/screenshots/`) cover ringing, in call, no answer, controls hidden, mic+camera off, failed and three-party. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, also hosted by `ConferenceActivity`; only its permission logic and that screen's baselines are tested. In-app entries (contact call button, notification Answer) go through the non-exported `InAppConferenceEntry` activity-alias (`ConferenceEntry` in `core`), the only entry whose contact extras are honoured; the exported room link first asks "Join call?" (`JoinCallScreen`, dark baseline), and nothing starts until Join. The activity is `singleTop`, so a second call intent while one is on screen is dropped. |
+| `conference` | **Dynamic feature module** with the WebRTC conference screen. Its `ConferenceComponent` graph includes `ApplicationComponent`. The call screen (`CallScreen`) is Compose on `designsystem`, always dark, hosted by `ConferenceActivity`; its Roborazzi baselines (`conference/src/test/screenshots/`) cover ringing, in call, no answer, controls hidden, mic+camera off, failed and three-party. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, also hosted by `ConferenceActivity`; only its permission logic and that screen's baselines are tested. In-app entries (contact call button, notification Answer) go through the non-exported `InAppConferenceEntry` activity-alias (`ConferenceEntry` in `core`), the only entry whose contact extras are honoured; the exported room link first asks "Join call?" (`JoinCallScreen`, dark baseline), and nothing starts until Join. The activity is `singleTop`, so a second call intent while one is on screen is dropped. |
 | `designsystem` | Viv Compose design system (`cat.xlagunas.designsystem`): theme, brand and platform pieces. Roborazzi screenshot baselines for the design system live in `designsystem/src/test/screenshots/`. |
 | `resources` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with the user-facing strings as Compose Multiplatform resources (`cat.xlagunas.resources.Res`): one `<feature>_strings.xml` per feature in `src/commonMain/composeResources/values`, `values-ca` and `values-es`. |
 | `push` | Firebase push token registration. |
@@ -67,7 +67,7 @@ Coverage: Kover is applied from the root `build.gradle` to the modules in its
 `coverageModules` list (`test-utils`, `test-utils-jvm` and `e2e-backend` are test infrastructure and not covered; `resources` only has generated code), using the `developmentDebug` variant.
 The merged report lands in `build/reports/kover/htmlCoverage/index.html` and
 `build/reports/kover/reportCoverage.xml`; each module also gets
-`<module>/build/reports/kover/reportCoverage.xml`. Generated code (Dagger, SQLDelight's `cat.xlagunas.core.persistence.sql` package,
+`<module>/build/reports/kover/reportCoverage.xml`. Generated code (Metro, SQLDelight's `cat.xlagunas.core.persistence.sql` package,
 `R`/`BuildConfig`, view binding) is excluded. Use the leading colon to run only the
 merged report (`:koverXmlReportCoverage`); without it Gradle also runs every module's own
 `koverXmlReportCoverage` task. A new production module must be added to
@@ -97,16 +97,24 @@ Requirements and caveats:
 
 ## Architecture
 
-**Dependency injection (Dagger 2, KSP).** There is one `@Singleton` `ApplicationComponent`
-in `app` (`cat.xlagunas.viv.dagger`). Feature modules expose Dagger `@Module`s (`UserModule`,
-`ContactModule`, `PushModule`, …) that are installed in that component, so `app` depends on
-them with `api` (required by the `conference` dynamic feature). `CallRepository` is provided by
-`ApplicationComponent` through `CallDataModule`, and `ConferenceComponent` takes
-`ApplicationComponent` as a dependency (so it gets `CallRepository` from there).
+**Dependency injection (Metro).** There is one application graph, the `ApplicationComponent`
+interface in `app` (`cat.xlagunas.viv.di`), annotated `@DependencyGraph(AppScope::class, …)` and
+created with `createGraphFactory<ApplicationComponent.Factory>()`. Feature modules expose
+`@BindingContainer`s (`UserModule`, `ContactModule`, `PushModule`, …) that are listed explicitly
+in the graph's `bindingContainers` (no `@ContributesTo` or other contribution annotations, and no
+Dagger interop), so `app` depends on them with `api` (required by the `conference` dynamic
+feature). Application singletons are `@SingleIn(AppScope::class)`. `CallRepository` is provided by
+`ApplicationComponent` through `CallDataModule`, and `ConferenceComponent` (a second graph, scoped
+with `@Feature`) takes `ApplicationComponent` as an `@Includes` factory parameter (so it gets
+`CallRepository` from its accessor). A graph can only use what an included graph exposes as an
+accessor. Where a provider is needed, inject `() -> T`. Metro is a compiler plugin
+(`apply plugin: 'dev.zacsweers.metro'`), applied to every module that has injected classes,
+binding containers or graphs; `domain` packages never import it. It is tied to the Kotlin compiler,
+so a Kotlin upgrade needs a Metro release compatible with it.
 
 **ViewModels.** ViewModels extend `ViewModel` and launch work in
-`viewModelScope` (e.g. `ContactViewModel`, `LoginViewModel`). ViewModels get constructor-injected with `@Inject`, and are
-bound in `app/.../dagger/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
+`viewModelScope` (e.g. `ContactViewModel`, `LoginViewModel`). ViewModels get constructor-injected with `@Inject` (on the class), and are
+bound in `app/.../di/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
 
@@ -130,7 +138,7 @@ implements it. Feature modules never reference each other's screens directly.
 
 **Strings.** User-facing text goes in `resources`, in English, Catalan and Spanish; read it with `stringResource(Res.string.…)` in Compose or the suspending `getString(Res.string.…)` elsewhere (`org.jetbrains.compose.resources`). Use positional arguments (`%1$s`; `%s` is not replaced) and do not escape quotes. ViewModels and states expose typed values, never text or resources. Only text the Android system reads stays in `res/values*`: the app names and `title_conference` (manifests, in `core`) and the notification channel name (in `app`).
 
-**Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` imports); map platform types in `data`. Enforced by `checkDomainPurity`.
+**Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` or Metro imports); map platform types in `data`. Enforced by `checkDomainPurity`.
 
 **Persistence.** SQLDelight lives in `core`: tables and queries are in `core/src/main/sqldelight/cat/xlagunas/core/persistence/sql/*.sq` and generate `VivDatabase` in `cat.xlagunas.core.persistence.sql`. Callers use the hand-written `UserDao` / `FriendDao` (`cat.xlagunas.core.persistence.db`); every DAO function is `suspend` or returns `Flow`, on the injected `CoroutineDispatchers`. `createVivDatabase(driver)` is platform-free; `androidSqlDriver(context, name)` is the only Android file and turns foreign keys on (`name = null` gives an in-memory database). The schema of every version is exported to `core/src/main/sqldelight/databases/<version>.db` (`./gradlew :core:generateDevelopmentDebugVivDatabaseSchema`) and must be committed; `verifyMigrations` checks it (`./gradlew :core:verifySqlDelightMigration`; run the two tasks as separate invocations, one combined invocation fails). Changing the schema needs a migration file `core/src/main/sqldelight/migrations/<from-version>.sqm` plus the newly exported `.db`; do not use destructive migrations (never drop and recreate tables to lose data).
 
@@ -145,7 +153,7 @@ Every PR that adds or changes behaviour follows these rules:
   converters, `AuthHeaderPlugin`, the SQLDelight database in memory (`jdbcInMemoryDriver()` from `test-utils`, plain JVM; the push harness keeps `androidSqlDriver(context, null)` under Robolectric), and the Ktor client built
   with `HttpClientFactory.ktorClient(backend.engine, backend.url)`. Fake only the edges: HTTP with `FakeBackend`, `Navigator` with
   `RecordingNavigator`, and Firebase, time and notifications with hand-written fakes.
-  Build the graph by hand in a small harness, not with Dagger.
+  Build the graph by hand in a small harness, not with Metro.
 - **Assert only observable behaviour:** the sequence of states (Turbine `test { }`), the
   recorded navigation, the HTTP requests the backend received, and persisted data when
   that is the behaviour. Cover success, 401/403, other 4xx, 5xx, disconnect and malformed
@@ -157,7 +165,7 @@ Every PR that adds or changes behaviour follows these rules:
 - **Never mock** repositories, data sources or converters in new tests. Prefer fakes in
   `test-utils`. No mocking library is on the classpath; if a mock is unavoidable, add Mokkery
   (it supports Kotlin/Native), never Mockito or MockK.
-- **No new test code tied to an HTTP engine or Dagger** beyond the adapters in
+- **No new test code tied to an HTTP engine or Metro** beyond the graph tests in `app` and the adapters in
   `test-utils` (`CoreTestRule`, `recordStates`), so tests move to `commonTest` mechanically.
 - **Layer 2 — pure unit tests** only for logic with no collaborators (converters,
   mappers, decisions such as `PermissionsOutcome`).

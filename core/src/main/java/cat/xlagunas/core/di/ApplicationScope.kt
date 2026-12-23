@@ -1,6 +1,6 @@
 package cat.xlagunas.core.di
 
-import javax.inject.Qualifier
+import dev.zacsweers.metro.Qualifier
 
 /**
  * Qualifies the application-wide CoroutineScope used by work that outlives any screen.

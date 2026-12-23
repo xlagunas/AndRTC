@@ -1,4 +1,4 @@
-package cat.xlagunas.viv.dagger
+package cat.xlagunas.viv.di
 
 import android.app.Application
 import cat.xlagunas.core.network.BaseUrl
@@ -6,18 +6,19 @@ import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.user.auth.AuthHeaderPlugin
 import com.chuckerteam.chucker.api.ChuckerInterceptor
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
-import javax.inject.Singleton
 
-@Module
+@BindingContainer
 class NetworkModule {
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideOkHttpClient(application: Application): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
@@ -26,7 +27,7 @@ class NetworkModule {
 
     // The OkHttpClient is shared with Socket.IO: never close this HttpClient, it would shut down the shared dispatcher.
     @Provides
-    @Singleton
+    @SingleIn(AppScope::class)
     fun provideHttpClient(
         okHttpClient: OkHttpClient,
         authDataStore: AuthDataStore,

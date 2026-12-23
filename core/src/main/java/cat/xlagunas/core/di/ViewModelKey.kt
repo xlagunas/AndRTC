@@ -1,7 +1,7 @@
 package cat.xlagunas.core.di
 
 import androidx.lifecycle.ViewModel
-import dagger.MapKey
+import dev.zacsweers.metro.MapKey
 import kotlin.reflect.KClass
 
 @MustBeDocumented

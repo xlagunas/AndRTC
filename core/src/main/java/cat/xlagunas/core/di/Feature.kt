@@ -1,6 +1,6 @@
 package cat.xlagunas.core.di
 
-import javax.inject.Scope
+import dev.zacsweers.metro.Scope
 
 @Scope
 @MustBeDocumented

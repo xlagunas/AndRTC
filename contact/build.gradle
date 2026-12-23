@@ -3,7 +3,7 @@ plugins {
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
@@ -55,9 +55,6 @@ dependencies {
     implementation project(':resources')
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(path: ':core')
-
-    ksp libs.dagger.compiler
-    implementation libs.dagger
 
     implementation libs.kermit
 

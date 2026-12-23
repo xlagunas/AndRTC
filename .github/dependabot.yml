@@ -11,7 +11,7 @@ updates:
       androidx:
         patterns: ["androidx.*"]
       kotlin:
-        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*"]
+        patterns: ["org.jetbrains.kotlin*", "dev.zacsweers.metro*"]
       test:
         patterns: ["junit:*", "org.robolectric:*"]
   - package-ecosystem: "github-actions"

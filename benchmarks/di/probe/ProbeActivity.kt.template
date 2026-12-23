@@ -1,0 +1,43 @@
+// Rendered by run_runtime.sh (@DI_PACKAGE@ is the package of VivApplication in the measured
+// version). Uses only API that is the same with Dagger and with Metro.
+package cat.xlagunas.viv.benchmark
+
+import android.app.Activity
+import android.os.Bundle
+import android.util.Log
+import cat.xlagunas.user.login.LoginViewModel
+import @DI_PACKAGE@.VivApplication
+
+private const val REPETITIONS = 1000
+
+class ProbeActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val app = application as VivApplication
+        var sink = 0
+
+        val start = System.nanoTime()
+        val component = app.appComponent
+        val graphReady = System.nanoTime()
+        val factory = component.viewModelProvider()
+        sink += factory.create(LoginViewModel::class.java).hashCode()
+        val viewModelReady = System.nanoTime()
+        sink += component.pushMessageRouter().hashCode()
+        val routerReady = System.nanoTime()
+        repeat(REPETITIONS) { sink += factory.create(LoginViewModel::class.java).hashCode() }
+        val viewModelsRepeated = System.nanoTime()
+        repeat(REPETITIONS) { sink += component.pushMessageRouter().hashCode() }
+        val routersRepeated = System.nanoTime()
+
+        Log.i(
+            "VivBench",
+            "probe graph_ns=${graphReady - start}" +
+                " first_view_model_ns=${viewModelReady - graphReady}" +
+                " first_push_router_ns=${routerReady - viewModelReady}" +
+                " repeated_view_model_ns=${(viewModelsRepeated - routerReady) / REPETITIONS}" +
+                " repeated_push_router_ns=${(routersRepeated - viewModelsRepeated) / REPETITIONS}" +
+                " sink=$sink",
+        )
+        finish()
+    }
+}

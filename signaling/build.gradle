@@ -1,4 +1,5 @@
 apply plugin: 'com.android.library'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 android {
@@ -51,7 +52,6 @@ dependencies {
         exclude group: 'org.json', module: 'json'
     }
     implementation libs.kermit
-    implementation libs.dagger
     implementation libs.kotlinx.serialization.json
 
     testImplementation libs.coroutines.test

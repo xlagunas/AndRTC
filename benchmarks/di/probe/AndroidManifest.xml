@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Added to e2eDebug by benchmark.init.gradle only. -->
+        <activity
+                android:name="cat.xlagunas.viv.benchmark.ProbeActivity"
+                android:exported="true"
+                android:theme="@android:style/Theme.NoDisplay" />
+    </application>
+</manifest>

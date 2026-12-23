@@ -5,7 +5,7 @@
 // }
 
 apply plugin: 'com.android.application'
-apply plugin: 'com.google.devtools.ksp'
+apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'com.google.firebase.firebase-perf'
 apply plugin: 'com.google.firebase.crashlytics'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
@@ -107,8 +107,6 @@ android {
         }
     }
 
-
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -134,7 +132,7 @@ androidComponents {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     // Exposed as api so the :conference dynamic feature (which depends on :app's
-    // ApplicationComponent) can resolve these modules' Dagger @Modules at kapt time.
+    // ApplicationComponent) can resolve the types of these modules when Metro builds its graph.
     // AGP 8 enforces stricter classpath isolation than AGP 4, which previously leaked these.
     api project(':push')
     api project(':call')
@@ -144,9 +142,6 @@ dependencies {
     api project(':resources')
 
     debugImplementation libs.leakcanary
-
-    ksp libs.dagger.compiler
-    implementation libs.dagger
 
     implementation libs.material
     implementation libs.androidx.core.splashscreen

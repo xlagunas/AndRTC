@@ -3,11 +3,11 @@ package cat.xlagunas.user
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepository
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
-import dagger.Module
-import dagger.Provides
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
 import io.ktor.client.HttpClient
 
-@Module
+@BindingContainer
 class UserModule {
     @Provides
     fun provideRegisterApi(client: HttpClient): AuthenticationApi = AuthenticationApi(client)
