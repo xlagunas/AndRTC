@@ -2,9 +2,8 @@ name: Android CI
 
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    branches: [ main, kmp-migration ]
+  pull_request: # every base branch, so stacked PRs are checked too
   workflow_dispatch:
 
 concurrency:
