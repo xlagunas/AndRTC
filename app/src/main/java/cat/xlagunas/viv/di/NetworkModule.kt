@@ -1,10 +1,12 @@
 package cat.xlagunas.viv.di
 
 import android.app.Application
+import cat.xlagunas.conference.ConferenceSettings
 import cat.xlagunas.core.network.BaseUrl
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.user.auth.AuthHeaderPlugin
+import cat.xlagunas.viv.BuildConfig
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -36,4 +38,7 @@ class NetworkModule {
         HttpClientFactory.ktorClient(OkHttp.create { preconfigured = okHttpClient }, baseUrl) {
             install(AuthHeaderPlugin(authDataStore))
         }
+
+    @Provides
+    fun provideConferenceSettings(): ConferenceSettings = ConferenceSettings(websocketUrl = BuildConfig.WEBSOCKET_URL)
 }

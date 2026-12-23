@@ -32,8 +32,10 @@ class ConferenceModule {
 
     @Provides
     @Feature
-    fun provideSignalingConnection(okHttpClient: OkHttpClient): SignalingConnection =
-        SocketIOConnection(ConferenceSettings.WEBSOCKET_URL, okHttpClient)
+    fun provideSignalingConnection(
+        settings: ConferenceSettings,
+        okHttpClient: OkHttpClient,
+    ): SignalingConnection = SocketIOConnection(settings.websocketUrl, okHttpClient)
 
     @Provides
     @Feature

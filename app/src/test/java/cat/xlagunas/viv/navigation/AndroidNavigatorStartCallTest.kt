@@ -1,11 +1,13 @@
 package cat.xlagunas.viv.navigation
 
 import android.app.Application
-import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import cat.xlagunas.conference.ui.ConferenceActivity
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.TopActivityProvider
@@ -37,23 +39,10 @@ class AndroidNavigatorStartCallTest {
     }
 
     @Test
-    fun givenTheConferenceFeatureIsNotInstalled_whenStartCall_thenDoesNotCrash() {
-        val withoutConference =
-            Robolectric.buildActivity(ActivityWithoutConference::class.java).create().get()
-        val navigator = AndroidNavigator(TopActivityProvider().apply { onActivityResumed(withoutConference) })
+    fun givenTheInstalledApp_whenTheInAppEntryIsLookedUp_thenItIsPrivateAndOpensTheConference() {
+        val entry = activity.packageManager.getActivityInfo(ComponentName(activity, ConferenceEntry.IN_APP_ENTRY_CLASS), 0)
 
-        navigator.startCall(10, "Jordi", "jordi")
-
-        assertThat(withoutConference.startAttempts).isEqualTo(1)
-    }
-
-    /** Starts nothing, as a device without the conference split: the activity is not found. */
-    class ActivityWithoutConference : AppCompatActivity() {
-        var startAttempts = 0
-
-        override fun startActivity(intent: Intent) {
-            startAttempts++
-            throw ActivityNotFoundException("No activity for $intent")
-        }
+        assertThat(entry.targetActivity).isEqualTo(ConferenceActivity::class.java.name)
+        assertThat(entry.exported).isFalse()
     }
 }

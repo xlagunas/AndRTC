@@ -8,13 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import cat.xlagunas.conference.ComponentActivityRegistrationRule
 import cat.xlagunas.conference.domain.CallContact
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.EndReason
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -23,10 +21,8 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class CallScreenTest {
-    private val composeRule = createComposeRule()
-
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(ComponentActivityRegistrationRule()).around(composeRule)
+    val composeRule = createComposeRule()
 
     private var toggleControlsCalls = 0
     private var hangUpCalls = 0

@@ -1,6 +1,6 @@
 package cat.xlagunas.core.navigation
 
-/** How other modules open the conference screen, which lives in a dynamic feature they cannot reference. */
+/** How other modules open the conference screen without referencing it. */
 object ConferenceEntry {
     /**
      * The in-app entry: a non-exported `activity-alias` of the conference activity. Only this app can

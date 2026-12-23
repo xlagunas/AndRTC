@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:dist="http://schemas.android.com/apk/distribution"
         xmlns:tools="http://schemas.android.com/tools">
-
-    <dist:module
-            dist:instant="false"
-            dist:onDemand="false"
-            dist:title="@string/title_conference">
-        <dist:fusing dist:include="true" />
-    </dist:module>
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
@@ -19,15 +11,7 @@
             android:name="android.permission.CAPTURE_VIDEO_OUTPUT"
             tools:ignore="ProtectedPermissions" />
 
-    <application
-            android:name="cat.xlagunas.viv.di.VivApplication"
-            android:allowBackup="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="${appName}"
-            android:roundIcon="@mipmap/ic_launcher_round"
-            android:supportsRtl="true"
-            android:theme="@style/AppTheme"
-            android:usesCleartextTraffic="true">
+    <application>
         <activity
                 android:name="cat.xlagunas.conference.ui.ConferenceActivity"
                 android:exported="true"
