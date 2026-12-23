@@ -21,8 +21,8 @@ class VivColorsTest {
         }
     }
 
-    private val light = parse("../core/src/main/res/values/colors.xml")
-    private val dark = light + parse("../core/src/main/res/values-night/colors.xml")
+    private val light = parse("../core/src/androidMain/res/values/colors.xml")
+    private val dark = light + parse("../core/src/androidMain/res/values-night/colors.xml")
 
     private data class Row(
         val role: String,
