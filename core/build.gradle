@@ -13,20 +13,12 @@ android {
         minSdk = 24
     }
 
-    buildFeatures {
-        buildConfig = true
-    }
-
     flavorDimensions "version"
 
     productFlavors {
-        production {
-            buildConfigField "String", "ENDPOINT", '"https://api.viv.xlagunas.dev"'
-        }
+        production {}
 
-        development {
-            buildConfigField "String", "ENDPOINT", '"http://192.168.0.159:8080"'
-        }
+        development {}
     }
 
     buildTypes {

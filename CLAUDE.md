@@ -8,8 +8,8 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 
 | Module | Purpose |
 |---|---|
-| `app` | Application module. Owns the single application graph (`ApplicationComponent`), `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
-| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the platform-free `KeyValueStore` interface and its Android `SharedPreferencesKeyValueStore` (provided in `app` over the `"preferences"` SharedPreferences file; same keys and types as earlier versions, so no migration). Defines the `ENDPOINT` build config per flavor. |
+| `app` | Application module. Defines the `ENDPOINT` build config per flavor. Owns the single application graph (`ApplicationComponent`), `VivApplication`, `MainActivity`, `AndroidNavigator`, push handling. |
+| `core` | Shared foundations: `Result`, `CoroutineDispatchers`, `Navigator` interface, ViewModel factory/keys, SQLDelight database (`.sq` schema, generated `VivDatabase` in `cat.xlagunas.core.persistence.sql`, hand-written DAOs and entities in `cat.xlagunas.core.persistence.db`), `AuthDataStore`, `MessageProcessor`, the platform-free `KeyValueStore` interface and its Android `SharedPreferencesKeyValueStore` (provided in `app` over the `"preferences"` SharedPreferences file; same keys and types as earlier versions, so no migration). |
 | `user` | Login, registration, profile and authentication (token storage, `AuthHeaderPlugin`). Login, Register and You (profile) are Compose screens built on `designsystem`; their Roborazzi baselines live in `user/src/test/screenshots/`. |
 | `contact` | Contact list and friend requests (remote + local data sources, cache). The contacts home (`ContactsScreen`) and the Add contact sheet (`AddContactSheet`) are Compose screens built on `designsystem`, hosted by `ContactFragment`, with `ContactViewModel` (home) and `AddContactViewModel` (sheet); their Roborazzi baselines live in `contact/src/test/screenshots/`. |
 | `call` | Call creation API (`CallRepository`, `PUT /call/`) and incoming-call push (`CallMessageProcessor`), which builds the incoming-call notification (caller name and avatar looked up by `params.senderId` in the local `friend` table, Answer and Decline actions); no screens. |
@@ -248,7 +248,7 @@ Every PR that adds or changes behaviour follows these rules:
   flip it without refactoring the `R` imports.
 - `app/build.gradle` excludes `com.google.protobuf:protobuf-lite` everywhere to avoid a
   Firebase Performance crash seen in past instrumentation tests (none remain). Keep that exclusion.
-- The `development` flavor `ENDPOINT` is a LAN IP (`core/build.gradle`); it is not reachable
+- The `development` flavor `ENDPOINT` is a LAN IP (`app/build.gradle`); it is not reachable
   from CI or emulators outside that network.
 - Dependency and plugin versions live only in the version catalog `gradle/libs.versions.toml`.
   Reference them as `libs.…` in `build.gradle` files; never hardcode a version in a module.
