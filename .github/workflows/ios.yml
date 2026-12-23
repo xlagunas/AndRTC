@@ -48,6 +48,7 @@ jobs:
           :push:compileKotlinIosArm64 :push:iosSimulatorArm64Test
           :call:compileKotlinIosArm64 :call:iosSimulatorArm64Test
           :designsystem:compileKotlinIosArm64 :designsystem:iosSimulatorArm64Test
+          :user:compileKotlinIosArm64 :user:iosSimulatorArm64Test
 
       - name: Upload test reports
         if: failure()
