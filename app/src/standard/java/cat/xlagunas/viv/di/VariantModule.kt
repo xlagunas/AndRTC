@@ -1,9 +1,9 @@
 package cat.xlagunas.viv.di
 
-import cat.xlagunas.core.BuildConfig
 import cat.xlagunas.core.network.BaseUrl
 import cat.xlagunas.push.PushTokenProvider
 import cat.xlagunas.push.PushTokenProviderImpl
+import cat.xlagunas.viv.BuildConfig
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
 

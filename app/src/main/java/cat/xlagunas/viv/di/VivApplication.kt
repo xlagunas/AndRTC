@@ -3,8 +3,8 @@ package cat.xlagunas.viv.di
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
-import cat.xlagunas.core.BuildConfig
 import cat.xlagunas.core.di.HasViewModelFactory
+import cat.xlagunas.viv.BuildConfig
 import cat.xlagunas.viv.logging.configureLogging
 import dev.zacsweers.metro.createGraphFactory
 

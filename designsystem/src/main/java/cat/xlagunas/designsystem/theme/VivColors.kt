@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Values mirror core/src/main/res/values(-night)/colors.xml; VivColorsTest keeps them in sync.
+// Values mirror core/src/androidMain/res/values(-night)/colors.xml; VivColorsTest keeps them in sync.
 private val Tinta = VivBrandColors.Tinta
 private val Rec = VivBrandColors.Rec
 private val White = Color(0xFFFFFFFF)

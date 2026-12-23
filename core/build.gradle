@@ -1,51 +1,63 @@
-apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'dev.zacsweers.metro'
 apply plugin: 'app.cash.sqldelight'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
-android {
-    namespace = 'cat.xlagunas.core'
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = 'cat.xlagunas.core'
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 24
-    }
-
-    buildFeatures {
-        buildConfig = true
-    }
-
-    flavorDimensions "version"
-
-    productFlavors {
-        production {
-            buildConfigField "String", "ENDPOINT", '"https://api.viv.xlagunas.dev"'
-        }
-
-        development {
-            buildConfigField "String", "ENDPOINT", '"http://192.168.0.159:8080"'
+        // Themes, colors and launcher icons.
+        androidResources.enable = true
+        withHostTest {}
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        // The tests reach :push, which still has flavors and build types, through :test-utils.
+        // Remove this once :push is multiplatform.
+        localDependencySelection {
+            selectBuildTypeFrom.set(['debug'])
+            productFlavorDimension('version') {
+                selectFrom.set(['development'])
+            }
         }
     }
+    iosArm64()
+    iosSimulatorArm64()
 
-    buildTypes {
-        release {
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+    sourceSets {
+        commonMain.dependencies {
+            api libs.sqldelight.runtime
+            implementation libs.sqldelight.coroutines.extensions
+
+            api libs.androidx.lifecycle.viewmodel
+
+            api libs.coroutines.core
+            api libs.ktor.client.core
+            api libs.ktor.client.content.negotiation
+            api libs.ktor.serialization.kotlinx.json
+            api libs.kotlinx.serialization.json
         }
-    }
-
-    testOptions {
-        targetSdk = 35
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    lint {
-        targetSdk = 35
+        androidMain.dependencies {
+            implementation libs.sqldelight.android.driver
+            implementation libs.androidx.lifecycle.runtime.ktx
+            implementation libs.androidx.lifecycle.viewmodel.ktx
+            implementation libs.androidx.appcompat
+            implementation libs.androidx.core.ktx
+            implementation libs.material
+        }
+        iosMain.dependencies {
+            implementation libs.sqldelight.native.driver
+        }
+        commonTest.dependencies {
+            implementation project(':test-utils')
+            implementation libs.kotlin.test
+            implementation libs.turbine
+            implementation libs.assertk
+            implementation libs.coroutines.test
+        }
     }
 }
 
@@ -53,39 +65,13 @@ sqldelight {
     databases {
         create("VivDatabase") {
             packageName.set("cat.xlagunas.core.persistence.sql")
-            schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
             verifyMigrations.set(true)
         }
     }
 }
 
-dependencies {
-    implementation fileTree(include: ['*.jar'], dir: 'libs')
-
-    api libs.sqldelight.runtime
-    implementation libs.sqldelight.android.driver
-    implementation libs.sqldelight.coroutines.extensions
-
-    implementation libs.androidx.lifecycle.runtime.ktx
-    implementation libs.androidx.lifecycle.viewmodel.ktx
-
-    implementation libs.material
-
-    api libs.coroutines.core
-    api libs.ktor.client.core
-    api libs.ktor.client.content.negotiation
-    api libs.ktor.serialization.kotlinx.json
-    api libs.kotlinx.serialization.json
-
-    implementation libs.androidx.appcompat
-
-
-    implementation libs.androidx.core.ktx
-
-    testImplementation project(':test-utils')
-    testImplementation libs.junit
-    testImplementation libs.kotlin.test.junit
-    testImplementation libs.turbine
-    testImplementation libs.assertk
-    testImplementation libs.coroutines.test
+// CI runs testDevelopmentDebugUnitTest; this module has no flavors, so alias it.
+tasks.register('testDevelopmentDebugUnitTest') {
+    dependsOn 'testAndroidHostTest'
 }

@@ -43,10 +43,12 @@ android {
 
     productFlavors {
         production {
+            buildConfigField "String", "ENDPOINT", '"https://api.viv.xlagunas.dev"'
         }
 
         development {
             versionNameSuffix = '.local'
+            buildConfigField "String", "ENDPOINT", '"http://192.168.0.159:8080"'
         }
 
         // Variant used by the Maestro E2E flows: talks to :e2e-backend on the host machine
