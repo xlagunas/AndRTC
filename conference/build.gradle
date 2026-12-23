@@ -2,91 +2,91 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'dev.zacsweers.metro'
+apply plugin: 'org.jetbrains.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-android {
-    namespace = 'cat.xlagunas.conference'
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = 'cat.xlagunas.conference'
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 24
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
-    testOptions {
-        unitTests {
+        withHostTest {
             includeAndroidResources = true
         }
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+    // The SQLDelight plugin links SQLite only in :core; the tests here link its driver too.
+    [iosArm64(), iosSimulatorArm64()].each { target ->
+        target.binaries.all { linkerOpts '-lsqlite3' }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-}
-
-tasks.withType(Test) {
-    testLogging {
-        events "passed", "skipped", "failed"
+    sourceSets {
+        commonMain.dependencies {
+            implementation project(':core')
+            implementation project(':call')
+            implementation project(':signaling')
+            implementation project(':resources')
+            implementation project(':designsystem')
+            implementation libs.kermit
+            implementation libs.atomicfu
+            implementation libs.androidx.lifecycle.runtime.compose
+            implementation libs.compose.multiplatform.runtime
+            implementation libs.compose.multiplatform.foundation
+            implementation libs.compose.multiplatform.ui
+            implementation libs.compose.multiplatform.ui.tooling.preview
+            implementation libs.compose.multiplatform.material3
+        }
+        androidMain.dependencies {
+            // Android keeps the androidx versions of the BOM, like the other modules.
+            implementation project.dependencies.platform(libs.compose.bom)
+            implementation libs.androidx.appcompat
+            implementation libs.androidx.lifecycle.viewmodel.ktx
+            implementation libs.coroutines.android
+            implementation libs.okhttp
+            implementation libs.webrtc
+        }
+        commonTest.dependencies {
+            implementation project(':test-utils')
+            implementation project(':user')
+            implementation libs.kotlin.test
+            implementation libs.turbine
+            implementation libs.assertk
+        }
+        androidHostTest.dependencies {
+            implementation libs.junit
+            implementation libs.robolectric
+            implementation libs.compose.ui.test.junit4
+            implementation libs.roborazzi
+            implementation libs.roborazzi.compose
+            implementation libs.roborazzi.junit.rule
+            implementation libs.compose.ui.test.manifest
+        }
+        iosTest.dependencies {
+            implementation libs.compose.multiplatform.ui.test
+        }
     }
 }
 
 dependencies {
-    implementation project(':core')
-    implementation project(':call')
-    implementation project(':resources')
-    implementation project(':signaling')
-    implementation project(':designsystem')
-
-    implementation libs.androidx.appcompat
-    implementation libs.androidx.lifecycle.runtime.ktx
-    implementation libs.androidx.lifecycle.viewmodel.ktx
-    implementation libs.androidx.lifecycle.runtime.compose
-
-    implementation libs.coroutines.android
-    implementation libs.coroutines.core
-
-    //TODO once this is propagated implement right version
-    implementation(libs.socketio.client) {
+    androidMainImplementation(libs.socketio.client) {
         // excluding org.json which is provided by Android
         exclude group: 'org.json', module: 'json'
     }
-    implementation libs.webrtc
-    implementation libs.okhttp
-    implementation libs.kermit
 
-    implementation platform(libs.compose.bom)
-    implementation libs.compose.runtime
-    implementation libs.compose.foundation
-    implementation libs.compose.ui
-    implementation libs.compose.ui.tooling.preview
-    implementation libs.compose.material3
-    debugImplementation libs.compose.ui.tooling
-
-    testImplementation project(':test-utils')
-    testImplementation project(':user')
-    testImplementation libs.assertk
-    testImplementation libs.junit
-    testImplementation libs.turbine
-    testImplementation libs.robolectric
-    testImplementation libs.compose.ui.test.junit4
-    testImplementation libs.compose.ui.test.manifest
-    testImplementation libs.roborazzi
-    testImplementation libs.roborazzi.compose
-    testImplementation libs.roborazzi.junit.rule
+    // Renders the previews in Android Studio; it is not published to the modules that use this one.
+    androidRuntimeClasspath platform(libs.compose.bom)
+    androidRuntimeClasspath libs.compose.ui.tooling
 }
 
 // Plain test runs compare against the committed baselines (verify) and fail on a difference or a
-// missing baseline. Record them with ./gradlew :conference:recordRoborazziDebug.
+// missing baseline. Record them with ./gradlew :conference:recordRoborazziAndroidHostTest.
 roborazzi {
-    outputDir = file("src/test/screenshots")
+    outputDir = file("src/androidHostTest/screenshots")
 }
 
 // Verify by default, scoped to this module. The record and compare tasks of the Roborazzi plugin
@@ -99,10 +99,10 @@ tasks.withType(Test).configureEach {
 
 // The committed baselines are inputs of the tests, so changing a PNG reruns them.
 tasks.withType(Test).configureEach {
-    inputs.files(fileTree('src/test/screenshots')).withPropertyName('screenshotBaselines')
+    inputs.files(fileTree('src/androidHostTest/screenshots')).withPropertyName('screenshotBaselines')
 }
 
 // CI runs testDevelopmentDebugUnitTest; this module has no flavors, so alias it.
 tasks.register('testDevelopmentDebugUnitTest') {
-    dependsOn 'testDebugUnitTest'
+    dependsOn 'testAndroidHostTest'
 }
