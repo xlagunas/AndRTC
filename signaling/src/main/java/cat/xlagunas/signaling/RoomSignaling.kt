@@ -23,16 +23,16 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 
-private val log = Logger.withTag("SocketSignaling")
+private val log = Logger.withTag("RoomSignaling")
 
-/** The signaling protocol (rooms and direct messages) over a [SignalingSocket]. */
+/** The signaling protocol (rooms and direct messages) over a [SignalingConnection]. */
 @Inject
-class SocketSignaling(
+class RoomSignaling(
     private val messageMapper: MessageMapper,
     private val sessionMapper: SessionMapper,
-    private val socket: SignalingSocket,
+    private val connection: SignalingConnection,
 ) : Signaling {
-    /** A room to join as soon as the socket connects. */
+    /** A room to join as soon as it connects. */
     private val pendingRoom = MutableStateFlow<String?>(null)
 
     /** The socket id the room was joined with: the one the peers know this client by. */
@@ -42,20 +42,20 @@ class SocketSignaling(
         MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     init {
-        socket.onConnected {
+        connection.onConnected {
             val lastJoinedId = joinedId.value
-            if (!joinPendingRoom() && lastJoinedId != null && lastJoinedId != socket.id) {
+            if (!joinPendingRoom() && lastJoinedId != null && lastJoinedId != connection.id) {
                 reconnections.tryEmit(Unit)
             }
         }
     }
 
-    override fun connect() = socket.connect()
+    override fun connect() = connection.connect()
 
     override fun disconnect() {
         pendingRoom.value = null
         joinedId.value = null
-        socket.disconnect()
+        connection.disconnect()
     }
 
     override fun onReconnected(): Flow<Unit> = reconnections.asSharedFlow()
@@ -67,10 +67,10 @@ class SocketSignaling(
 
     /** Joins the pending room if there is one and the socket is connected; called from both events, joins once. */
     private fun joinPendingRoom(): Boolean {
-        val id = socket.id ?: return false
+        val id = connection.id ?: return false
         val room = pendingRoom.getAndUpdate { null } ?: return false
         joinedId.value = id
-        socket.emit(JOIN_ROOM, room)
+        connection.emit(JOIN_ROOM, room)
         return true
     }
 
@@ -95,21 +95,21 @@ class SocketSignaling(
         type: MessageType,
         messageFrom: (Session) -> Message,
     ) {
-        val localId = joinedId.value ?: socket.id
+        val localId = joinedId.value ?: connection.id
         if (localId == null) {
             log.w("Not connected, dropping $type")
             return
         }
         log.d("Sending $type")
         val data = messageMapper.serializeMessage(messageFrom(UserSession(localId)))
-        socket.emit(DIRECT_MESSAGE, messageMapper.serializeMessageDto(MessageDto(localId, to.getId(), type, data)))
+        connection.emit(DIRECT_MESSAGE, messageMapper.serializeMessageDto(MessageDto(localId, to.getId(), type, data)))
     }
 
     private fun directMessages(): Flow<Message> = events(DIRECT_MESSAGE).map { messageMapper.convertMessageDto(it) }
 
     private fun events(event: String): Flow<String> =
         callbackFlow {
-            val subscription = socket.on(event) { trySend(it) }
+            val subscription = connection.on(event) { trySend(it) }
             awaitClose { subscription.cancel() }
         }
 

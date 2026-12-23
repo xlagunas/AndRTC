@@ -19,16 +19,16 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 
-class SocketSignalingTest {
+class RoomSignalingTest {
     private val mapper = MessageMapper(TestUtils.json)
-    private val socket = FakeSignalingSocket()
-    private val signaling = SocketSignaling(mapper, SessionMapper(TestUtils.json), socket)
+    private val connection = FakeSignalingConnection()
+    private val signaling = RoomSignaling(mapper, SessionMapper(TestUtils.json), connection)
 
     @Test
     fun givenAListener_whenAUserJoins_thenItsSessionIsReceived() =
         runTest {
             signaling.onNewSession().test {
-                socket.receive("NEW_USER", "1234")
+                connection.receive("NEW_USER", "1234")
 
                 assertThat(awaitItem()).isEqualTo(UserSession("1234"))
             }
@@ -71,30 +71,30 @@ class SocketSignalingTest {
     fun givenAListener_whenItStopsCollecting_thenItIsRemovedFromTheSocket() =
         runTest {
             signaling.onReceiveOffer().test {
-                assertThat(socket.listenerCount).isEqualTo(1)
+                assertThat(connection.listenerCount).isEqualTo(1)
                 cancelAndIgnoreRemainingEvents()
             }
 
-            assertThat(socket.listenerCount).isEqualTo(0)
+            assertThat(connection.listenerCount).isEqualTo(0)
         }
 
     @Test
     fun givenAConnectedSocket_whenJoining_thenTheRoomIsJoinedAtOnce() {
-        socket.connected("a")
+        connection.connected("a")
 
         signaling.joinConference("room")
 
-        assertThat(socket.sentData("JOIN_ROOM")).containsExactly("room")
+        assertThat(connection.sentData("JOIN_ROOM")).containsExactly("room")
     }
 
     @Test
     fun givenASocketStillConnecting_whenJoining_thenTheRoomIsJoinedOnceWhenItConnects() {
         signaling.joinConference("room")
-        assertThat(socket.sent).isEmpty()
+        assertThat(connection.sent).isEmpty()
 
-        socket.connected("a")
+        connection.connected("a")
 
-        assertThat(socket.sentData("JOIN_ROOM")).containsExactly("room")
+        assertThat(connection.sentData("JOIN_ROOM")).containsExactly("room")
     }
 
     @Test
@@ -102,9 +102,9 @@ class SocketSignalingTest {
         signaling.joinConference("room")
 
         signaling.disconnect()
-        socket.connected("a")
+        connection.connected("a")
 
-        assertThat(socket.sent).isEmpty()
+        assertThat(connection.sent).isEmpty()
     }
 
     @Test
@@ -112,14 +112,14 @@ class SocketSignalingTest {
         runTest {
             signaling.onReconnected().test {
                 signaling.joinConference("room")
-                socket.connected("a")
+                connection.connected("a")
                 expectNoEvents()
 
-                socket.connectionLost()
-                socket.connected("b")
+                connection.connectionLost()
+                connection.connected("b")
 
                 awaitItem()
-                assertThat(socket.sentData("JOIN_ROOM")).containsExactly("room")
+                assertThat(connection.sentData("JOIN_ROOM")).containsExactly("room")
             }
         }
 
@@ -127,9 +127,9 @@ class SocketSignalingTest {
     fun givenNoRoomJoined_whenTheSocketReconnects_thenNothingIsReported() =
         runTest {
             signaling.onReconnected().test {
-                socket.connected("a")
-                socket.connectionLost()
-                socket.connected("b")
+                connection.connected("a")
+                connection.connectionLost()
+                connection.connected("b")
 
                 expectNoEvents()
             }
@@ -138,10 +138,10 @@ class SocketSignalingTest {
     /** The peers of the call know this client by the id it joined with. */
     @Test
     fun givenAReconnectionWithoutRejoining_whenSending_thenTheSenderIsTheIdItJoinedWith() {
-        socket.connected("a")
+        connection.connected("a")
         signaling.joinConference("room")
-        socket.connectionLost()
-        socket.connected("b")
+        connection.connectionLost()
+        connection.connected("b")
 
         signaling.sendIceCandidate(fakeIceCandidateMessage())
 
@@ -150,15 +150,15 @@ class SocketSignalingTest {
 
     @Test
     fun givenARejoinAfterAReconnection_whenSending_thenTheSenderIsTheNewId() {
-        socket.connected("a")
+        connection.connected("a")
         signaling.joinConference("room")
-        socket.connectionLost()
-        socket.connected("b")
+        connection.connectionLost()
+        connection.connected("b")
         signaling.joinConference("room")
 
         signaling.sendOffer(fakeOfferSessionMessage())
 
-        assertThat(socket.sentData("JOIN_ROOM")).containsExactly("room", "room")
+        assertThat(connection.sentData("JOIN_ROOM")).containsExactly("room", "room")
         val sent = sentMessages().single()
         assertThat(sent.localId).isEqualTo("b")
         assertThat(mapper.convertMessageDto(TestUtils.json.encodeToString(sent)).receiver).isEqualTo(UserSession("b"))
@@ -168,10 +168,13 @@ class SocketSignalingTest {
     fun givenASocketThatNeverConnected_whenSending_thenTheMessageIsDropped() {
         signaling.sendOffer(fakeOfferSessionMessage())
 
-        assertThat(socket.sent).isEmpty()
+        assertThat(connection.sent).isEmpty()
     }
 
-    private fun sentMessages(): List<MessageDto> = socket.sentData("DIRECT_MESSAGE").map { TestUtils.json.decodeFromString<MessageDto>(it) }
+    private fun sentMessages(): List<MessageDto> =
+        connection.sentData(
+            "DIRECT_MESSAGE",
+        ).map { TestUtils.json.decodeFromString<MessageDto>(it) }
 
     private fun receiveOneOfEach() {
         receive(MessageType.ANSWER, fakeAnswerSessionMessage())
@@ -184,6 +187,6 @@ class SocketSignalingTest {
         message: Message,
     ) {
         val dto = MessageDto(message.receiver.getId(), "local", type, mapper.serializeMessage(message))
-        socket.receive("DIRECT_MESSAGE", mapper.serializeMessageDto(dto))
+        connection.receive("DIRECT_MESSAGE", mapper.serializeMessageDto(dto))
     }
 }

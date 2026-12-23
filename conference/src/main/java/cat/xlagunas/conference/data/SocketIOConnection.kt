@@ -1,6 +1,6 @@
 package cat.xlagunas.conference.data
 
-import cat.xlagunas.signaling.SignalingSocket
+import cat.xlagunas.signaling.SignalingConnection
 import co.touchlab.kermit.Logger
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -12,13 +12,13 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import java.util.concurrent.TimeUnit
 
-private val log = Logger.withTag("SocketIOSignalingSocket")
+private val log = Logger.withTag("SocketIOConnection")
 
-/** The Android [SignalingSocket]: the Java Socket.IO client over the app's OkHttp client. */
-class SocketIOSignalingSocket(
+/** The Android [SignalingConnection]: the Java Socket.IO client over the app's OkHttp client. */
+class SocketIOConnection(
     url: String,
     okHttpClient: OkHttpClient,
-) : SignalingSocket {
+) : SignalingConnection {
     private val socket: Socket = IO.socket(url, socketOptions(okHttpClient))
 
     override val id: String?
@@ -44,10 +44,10 @@ class SocketIOSignalingSocket(
     override fun on(
         event: String,
         listener: (String) -> Unit,
-    ): SignalingSocket.Subscription {
+    ): SignalingConnection.Subscription {
         val socketListener = Emitter.Listener { args -> listener(args.first() as String) }
         socket.on(event, socketListener)
-        return SignalingSocket.Subscription { socket.off(event, socketListener) }
+        return SignalingConnection.Subscription { socket.off(event, socketListener) }
     }
 
     override fun onConnected(listener: () -> Unit) {

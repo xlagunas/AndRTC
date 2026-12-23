@@ -4,7 +4,7 @@ package cat.xlagunas.signaling
  * The connection to the signaling server, implemented on each platform with its Socket.IO client.
  * Callbacks instead of `Flow`, so it can also be implemented in Swift.
  */
-interface SignalingSocket {
+interface SignalingConnection {
     /** The id the server gave to the current connection, or null while disconnected. It changes on every connection. */
     val id: String?
 

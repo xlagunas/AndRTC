@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
-class SocketIOSignalingSocketTest {
+class SocketIOConnectionTest {
     @Test
     fun givenAppClient_whenSocketConnects_thenTransportUsesIt() {
         val seen = StateRecorder<String>()
@@ -29,7 +29,7 @@ class SocketIOSignalingSocketTest {
                     throw IOException("stop")
                 }
                 .build()
-        val socket = SocketIOSignalingSocket("http://socket.test", client)
+        val socket = SocketIOConnection("http://socket.test", client)
 
         val url =
             try {

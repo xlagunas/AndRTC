@@ -6,8 +6,8 @@ import assertk.assertions.contains
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
-import cat.xlagunas.signaling.FakeSignalingSocket
-import cat.xlagunas.signaling.SocketSignaling
+import cat.xlagunas.signaling.FakeSignalingConnection
+import cat.xlagunas.signaling.RoomSignaling
 import cat.xlagunas.signaling.TestUtils
 import cat.xlagunas.signaling.data.MessageDto
 import cat.xlagunas.signaling.data.UserSession
@@ -35,8 +35,8 @@ import kotlin.test.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageWireFormatTest {
-    private val socket = FakeSignalingSocket().apply { connected("local") }
-    private val signaling = SocketSignaling(MessageMapper(TestUtils.json), SessionMapper(TestUtils.json), socket)
+    private val connection = FakeSignalingConnection().apply { connected("local") }
+    private val signaling = RoomSignaling(MessageMapper(TestUtils.json), SessionMapper(TestUtils.json), connection)
 
     @Test
     fun givenAnOffer_whenSent_thenTheDataJsonIsUnchanged() {
@@ -74,9 +74,9 @@ class MessageWireFormatTest {
             val received = mutableListOf<Message>()
             val job = launch { receivedMessages().collect { received.add(it) } }
 
-            socket.receive("DIRECT_MESSAGE", outer(MessageType.OFFER, OFFER_DATA))
-            socket.receive("DIRECT_MESSAGE", outer(MessageType.ANSWER, ANSWER_DATA))
-            socket.receive("DIRECT_MESSAGE", outer(MessageType.ICE_CANDIDATE, ICE_DATA))
+            connection.receive("DIRECT_MESSAGE", outer(MessageType.OFFER, OFFER_DATA))
+            connection.receive("DIRECT_MESSAGE", outer(MessageType.ANSWER, ANSWER_DATA))
+            connection.receive("DIRECT_MESSAGE", outer(MessageType.ICE_CANDIDATE, ICE_DATA))
             job.cancel()
 
             assertThat(received.size).isEqualTo(3)
@@ -99,7 +99,7 @@ class MessageWireFormatTest {
             val received = mutableListOf<Message>()
             val job = launch { receivedMessages().collect { received.add(it) } }
 
-            socket.receive("DIRECT_MESSAGE", outer(MessageType.ICE_CANDIDATE, LEGACY_ICE_DATA))
+            connection.receive("DIRECT_MESSAGE", outer(MessageType.ICE_CANDIDATE, LEGACY_ICE_DATA))
             job.cancel()
 
             assertThat(received.size).isEqualTo(1)
@@ -110,7 +110,7 @@ class MessageWireFormatTest {
     fun givenAnIceCandidate_whenSent_thenTheOuterMessageHasFromToTypeDataInOrder() {
         signaling.sendIceCandidate(IceCandidateMessage(UserSession("remote"), IceCandidate("0", 0, CANDIDATE)))
 
-        assertThat(socket.sentData("DIRECT_MESSAGE").single()).isEqualTo(
+        assertThat(connection.sentData("DIRECT_MESSAGE").single()).isEqualTo(
             "{\"from\":\"local\",\"to\":\"remote\",\"type\":\"ICE_CANDIDATE\",\"data\":" +
                 quote(ICE_DATA) + "}",
         )
@@ -147,7 +147,7 @@ class MessageWireFormatTest {
             val received = mutableListOf<Message>()
             val job = launch { receivedMessages().collect { received.add(it) } }
 
-            socket.receive(
+            connection.receive(
                 "DIRECT_MESSAGE",
                 "{\"from\":\"remote\",\"to\":\"local\",\"type\":\"ICE_CANDIDATE\",\"extra\":1,\"data\":" +
                     quote(ICE_DATA) + "}",
@@ -165,7 +165,7 @@ class MessageWireFormatTest {
             val received = mutableListOf<Message>()
             val job = launch { receivedMessages().collect { received.add(it) } }
 
-            socket.receive(
+            connection.receive(
                 "DIRECT_MESSAGE",
                 outer(
                     MessageType.OFFER,
@@ -207,7 +207,7 @@ class MessageWireFormatTest {
     ): String = TestUtils.json.encodeToString(MessageDto("remote", "local", type, data))
 
     private fun sentData(expectedType: MessageType): String {
-        val dto = TestUtils.json.decodeFromString<MessageDto>(socket.sentData("DIRECT_MESSAGE").single())
+        val dto = TestUtils.json.decodeFromString<MessageDto>(connection.sentData("DIRECT_MESSAGE").single())
         assertThat(dto.type).isEqualTo(expectedType)
         return dto.data
     }

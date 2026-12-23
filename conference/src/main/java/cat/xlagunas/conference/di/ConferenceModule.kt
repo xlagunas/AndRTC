@@ -3,12 +3,12 @@ package cat.xlagunas.conference.di
 import android.app.Application
 import cat.xlagunas.conference.ConferenceSettings
 import cat.xlagunas.conference.data.PeerConnectionDataSource
-import cat.xlagunas.conference.data.SocketIOSignalingSocket
+import cat.xlagunas.conference.data.SocketIOConnection
 import cat.xlagunas.core.di.Feature
 import cat.xlagunas.core.network.HttpClientFactory
+import cat.xlagunas.signaling.RoomSignaling
 import cat.xlagunas.signaling.Signaling
-import cat.xlagunas.signaling.SignalingSocket
-import cat.xlagunas.signaling.SocketSignaling
+import cat.xlagunas.signaling.SignalingConnection
 import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
 import dev.zacsweers.metro.BindingContainer
@@ -28,12 +28,12 @@ import kotlin.time.Clock
 class ConferenceModule {
     @Provides
     @Feature
-    fun provideSignaling(signaling: SocketSignaling): Signaling = signaling
+    fun provideSignaling(signaling: RoomSignaling): Signaling = signaling
 
     @Provides
     @Feature
-    fun provideSignalingSocket(okHttpClient: OkHttpClient): SignalingSocket =
-        SocketIOSignalingSocket(ConferenceSettings.WEBSOCKET_URL, okHttpClient)
+    fun provideSignalingConnection(okHttpClient: OkHttpClient): SignalingConnection =
+        SocketIOConnection(ConferenceSettings.WEBSOCKET_URL, okHttpClient)
 
     @Provides
     @Feature

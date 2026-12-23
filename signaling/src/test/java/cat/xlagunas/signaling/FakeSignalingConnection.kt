@@ -4,7 +4,7 @@ package cat.xlagunas.signaling
  * Socket fake that behaves like a Socket.IO client: the id exists only while connected and changes on
  * every connection, and an incoming event reaches only the listeners registered when it arrives.
  */
-class FakeSignalingSocket : SignalingSocket {
+class FakeSignalingConnection : SignalingConnection {
     data class Sent(val event: String, val data: String, val socketId: String?)
 
     private val listeners = mutableListOf<Pair<String, (String) -> Unit>>()
@@ -56,10 +56,10 @@ class FakeSignalingSocket : SignalingSocket {
     override fun on(
         event: String,
         listener: (String) -> Unit,
-    ): SignalingSocket.Subscription {
+    ): SignalingConnection.Subscription {
         val entry = event to listener
         listeners += entry
-        return SignalingSocket.Subscription { listeners -= entry }
+        return SignalingConnection.Subscription { listeners -= entry }
     }
 
     override fun onConnected(listener: () -> Unit) {
