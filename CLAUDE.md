@@ -226,8 +226,10 @@ Every PR that adds or changes behaviour follows these rules:
 - CI (`.github/workflows/android.yml`) runs `spotlessCheck`, `assembleDevelopmentDebug` and
   `testDevelopmentDebugUnitTest` on every PR to `main`; the `unit-tests` job also runs
   `:app:checkE2eIsolation` and `:app:testE2eDebugUnitTest`. GitHub Actions is the only CI.
-- The `ios-tests` job (macOS runner) compiles the KMP modules for iOS and runs their `commonTest`
-  suites on a simulator. Add every newly converted module to its Gradle command.
+- iOS is optional for now: `.github/workflows/ios.yml` (macOS runner) compiles the KMP modules for iOS and
+  runs their `commonTest` suites on a simulator after a merge to `main` or by hand, never on PRs. Run the
+  `iosSimulatorArm64Test` tasks on a Mac before opening a PR that touches a KMP module, and add every newly
+  converted module to that workflow's Gradle command.
 - The `e2e` job (`E2E (Maestro)`) builds the e2e APK and `e2e-backend`, boots an emulator and
   runs the Maestro flows in `e2e/`; it uploads the `maestro-report` artifact. It is not a
   required check.
