@@ -16,13 +16,6 @@ kotlin {
             includeAndroidResources = true
         }
         compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        // :designsystem still has flavors and build types. Remove this once it is multiplatform.
-        localDependencySelection {
-            selectBuildTypeFrom.set(['debug', 'release'])
-            productFlavorDimension('version') {
-                selectFrom.set(['development', 'production'])
-            }
-        }
     }
     // The SQLDelight plugin links SQLite only in :core; the tests here use the database too.
     [iosArm64(), iosSimulatorArm64()].each { target ->
