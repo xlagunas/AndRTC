@@ -42,6 +42,7 @@ jobs:
           ./gradlew --continue
           :signaling:compileKotlinIosArm64 :signaling:iosSimulatorArm64Test
           :resources:compileKotlinIosArm64 :resources:iosSimulatorArm64Test
+          :test-utils-jvm:compileKotlinIosArm64 :test-utils-jvm:iosSimulatorArm64Test
 
       - name: Upload test reports
         if: failure()

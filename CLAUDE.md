@@ -19,7 +19,7 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `push` | Firebase push token registration. |
 | `signaling` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`; all code in `commonMain`, tests in `commonTest`). Signaling protocol used by the conference (`Signaling`, implemented by `RoomSignaling`: rooms, offers, answers, ICE candidates). It has no Android or Socket.IO dependency: it talks to the server through the `SignalingConnection` interface, whose Android implementation (`SocketIOConnection`, Java Socket.IO client) lives in `conference`. The connection lives as long as the call (`ConferenceViewModel`), not the screen. |
 | `test-utils` | Shared test code for JVM and Robolectric tests (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, `InMemoryKeyValueStore` (and `KeyValueStoreContract`, which every `KeyValueStore` implementation must pass), JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on). Re-exports `test-utils-jvm`. |
-| `test-utils-jvm` | Pure-JVM shared test code (`StateRecorder`, `FakeBackend` on Ktor `MockEngine`, `RouteTable`, fixtures), re-exported by `test-utils`. |
+| `test-utils-jvm` | **Kotlin Multiplatform** module (JVM, `iosArm64`, `iosSimulatorArm64`; the name predates iOS) with shared test code (`StateRecorder`, `FakeBackend` on Ktor `MockEngine`, `RouteTable`, fixtures), re-exported by `test-utils`. JSON fixtures live in `src/commonMain/fixtures` and are compiled in by `generateFixtures`; read them with `fixture(path)`. `FakeBackend` is a JUnit rule on the JVM; `commonTest` has no rules, so tests there call `backend.wrap { }`. |
 | `e2e-backend` | JVM fake backend, a Ktor server (CIO) (built on `test-utils-jvm` routing (`RouteTable`) and fixtures) that the Maestro E2E flows talk to. |
 
 Feature modules follow `ui/` → `domain/` → `data/` packages (`domain` holds interfaces and
@@ -31,7 +31,7 @@ models, `data` holds DTOs, converters, APIs and repository implementations). Old
 Product flavors: `development` (points to a LAN backend), `production` and the debug-only `e2e`
 (wired to `e2e-backend`).
 Build types: `debug` and `release`. Use the `developmentDebug` variant for local work.
-The `test` tasks of pure-JVM modules and `testAndroidHostTest` of KMP modules are aliased as `testDevelopmentDebugUnitTest`, so the
+The `test` tasks of pure-JVM modules and `testAndroidHostTest` (or `jvmTest`) of KMP modules are aliased as `testDevelopmentDebugUnitTest`, so the
 commands below also cover them.
 
 The `e2e` flavor is debug-only, lives in `app/src/e2e/` and never ships. A per-flavor
@@ -56,7 +56,7 @@ maestro test e2e/                                # run the Maestro flows (emulat
 ./gradlew :contact:recordRoborazziDevelopmentDebug  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew :conference:testDevelopmentDebugUnitTest -Proborazzi.test.record=true  # re-record the call and permissions screen screenshot baselines (plain tests verify them; the Roborazzi plugin has no variant tasks in a dynamic feature)
 ./gradlew checkDomainPurity                      # domain packages import no platform types
-./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
+./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test :test-utils-jvm:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
