@@ -16,7 +16,12 @@ class PushTokenPresenter(
     private val authDataStore: AuthDataStore,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
-    /** Sends a token Firebase just rotated. Logged-out users register theirs on login. */
+    /**
+     * Sends the token the platform just handed over. Logged-out users register theirs on login.
+     *
+     * Android calls it when Firebase rotates the token. iOS must call it on every launch: Apple asks
+     * apps to register each time they start and forward the token, without caching it.
+     */
     fun onNewToken(token: String) {
         if (!authDataStore.isAuthTokenAvailable()) {
             log.d("New push token received while logged out, not registering it")

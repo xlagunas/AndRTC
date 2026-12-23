@@ -1,17 +1,18 @@
 package cat.xlagunas.push
 
 import cat.xlagunas.core.persistence.KeyValueStore
-import com.google.android.gms.tasks.Tasks
-import com.google.firebase.messaging.FirebaseMessaging
 import dev.zacsweers.metro.Inject
 
 @Inject
-class PushTokenProviderImpl(private val settings: KeyValueStore) : PushTokenProvider {
+class PushTokenProviderImpl(
+    private val settings: KeyValueStore,
+    private val source: PushTokenSource,
+) : PushTokenProvider {
     companion object {
         const val PUSH_TOKEN_REGISTERED = "pushTokenRegistered"
     }
 
-    override fun getPushToken() = Tasks.await(FirebaseMessaging.getInstance().token)
+    override suspend fun getPushToken(): String = source.getToken()
 
     override fun isTokenRegistered() = settings.getBoolean(PUSH_TOKEN_REGISTERED, false)
 
@@ -19,7 +20,5 @@ class PushTokenProviderImpl(private val settings: KeyValueStore) : PushTokenProv
 
     override fun clearTokenRegistration() = settings.remove(PUSH_TOKEN_REGISTERED)
 
-    override fun invalidatePushToken() {
-        Tasks.await(FirebaseMessaging.getInstance().deleteToken())
-    }
+    override suspend fun invalidatePushToken() = source.deleteToken()
 }

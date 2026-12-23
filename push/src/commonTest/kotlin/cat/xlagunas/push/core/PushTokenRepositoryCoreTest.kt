@@ -17,18 +17,15 @@ import cat.xlagunas.test.utils.http.disconnect
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.junit.Rule
-import org.junit.Test
-import java.io.IOException
+import kotlinx.io.IOException
+import kotlin.test.Test
 
 // The PUT /token/ body is ignored, so a malformed body still succeeds.
 class PushTokenRepositoryCoreTest {
-    @get:Rule
-    val rule = CoreTestRule()
-
-    @get:Rule
-    val backend = FakeBackend()
+    private val rule = CoreTestRule()
+    private val backend = FakeBackend()
 
     private val provider = FakePushTokenProvider()
 
@@ -40,9 +37,11 @@ class PushTokenRepositoryCoreTest {
         )
     }
 
+    private fun coreTest(body: suspend TestScope.() -> Unit) = rule.wrap { backend.wrap { runTest(rule.testDispatcher) { body() } } }
+
     @Test
     fun givenToken_whenRegisterPushToken_thenSendsTokenAndMarksRegistered() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             backend.respondTo("PUT", "/token/", ok())
 
             val result = runCatching { repository.registerPushToken() }
@@ -72,7 +71,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenMalformedBody_whenRegisterPushToken_thenSucceedsAndMarksRegistered() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             backend.respondTo("PUT", "/token/", malformedJson())
 
             val result = runCatching { repository.registerPushToken() }
@@ -84,7 +83,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenTokenUnavailable_whenRegisterPushToken_thenFailsWithoutRequest() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             provider.failure = IOException("Play services unavailable")
 
             val result = runCatching { repository.registerPushToken() }
@@ -96,7 +95,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenNewToken_whenRegisterPushTokenWithToken_thenSendsIt() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             backend.respondTo("PUT", "/token/", ok())
 
             val result = runCatching { repository.registerPushToken("push-token-2") }
@@ -112,7 +111,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenServerError_whenRegisterPushTokenWithToken_thenRegistrationCleared() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             provider.markTokenAsRegistered()
             backend.respondTo("PUT", "/token/", httpError(500))
 
@@ -150,7 +149,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenMalformedBody_whenRegisterPushTokenWithToken_thenSucceeds() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             backend.respondTo("PUT", "/token/", malformedJson())
 
             val result = runCatching { repository.registerPushToken("push-token-2") }
@@ -162,7 +161,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenProviderFails_whenInvalidatePushToken_thenFails() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             provider.failure = IOException("Play services unavailable")
 
             val result = runCatching { repository.invalidatePushToken() }
@@ -173,7 +172,7 @@ class PushTokenRepositoryCoreTest {
 
     @Test
     fun givenRegisteredToken_whenInvalidatePushToken_thenProviderInvalidated() =
-        runTest(rule.testDispatcher) {
+        coreTest {
             provider.markTokenAsRegistered()
 
             val result = runCatching { repository.invalidatePushToken() }
@@ -185,7 +184,7 @@ class PushTokenRepositoryCoreTest {
     private fun assertRegistrationFails(
         response: FakeResponse,
         expectRequest: Boolean = false,
-    ) = runTest(rule.testDispatcher) {
+    ) = coreTest {
         backend.respondTo("PUT", "/token/", response)
 
         val result = runCatching { repository.registerPushToken() }
@@ -198,7 +197,7 @@ class PushTokenRepositoryCoreTest {
     private fun assertRotatedRegistrationFails(
         response: FakeResponse,
         expectRequest: Boolean = false,
-    ) = runTest(rule.testDispatcher) {
+    ) = coreTest {
         provider.markTokenAsRegistered()
         backend.respondTo("PUT", "/token/", response)
 

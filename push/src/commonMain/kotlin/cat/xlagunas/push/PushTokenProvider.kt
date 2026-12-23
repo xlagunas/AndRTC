@@ -1,7 +1,7 @@
 package cat.xlagunas.push
 
 interface PushTokenProvider {
-    fun getPushToken(): String
+    suspend fun getPushToken(): String
 
     fun isTokenRegistered(): Boolean
 
@@ -9,5 +9,5 @@ interface PushTokenProvider {
 
     fun clearTokenRegistration()
 
-    fun invalidatePushToken()
+    suspend fun invalidatePushToken()
 }

@@ -1,8 +1,10 @@
 package cat.xlagunas.viv.di
 
 import cat.xlagunas.core.network.BaseUrl
+import cat.xlagunas.push.FirebasePushTokenSource
 import cat.xlagunas.push.PushTokenProvider
 import cat.xlagunas.push.PushTokenProviderImpl
+import cat.xlagunas.push.PushTokenSource
 import cat.xlagunas.viv.BuildConfig
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
@@ -17,4 +19,7 @@ class VariantModule {
     fun providePushTokenProvider(pushTokenProvider: PushTokenProviderImpl): PushTokenProvider {
         return pushTokenProvider
     }
+
+    @Provides
+    fun providePushTokenSource(source: FirebasePushTokenSource): PushTokenSource = source
 }
