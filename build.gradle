@@ -72,13 +72,16 @@ def coverageExcludes = {
 // New modules that should be covered must be added to this list.
 def coverageModules = [':app', ':core', ':user', ':contact', ':call', ':conference', ':push', ':signaling', ':designsystem']
 
+// Kotlin Multiplatform modules have no flavors: Kover names their only Android variant 'android'.
+def multiplatformModules = [':signaling']
+
 subprojects {
     if (coverageModules.contains(path)) {
         apply plugin: 'org.jetbrains.kotlinx.kover'
         kover {
             currentProject {
                 createVariant('coverage') {
-                    add(['developmentDebug'] as String[], false)
+                    add([multiplatformModules.contains(path) ? 'android' : 'developmentDebug'] as String[], false)
                 }
             }
             reports {
