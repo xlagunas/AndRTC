@@ -87,6 +87,13 @@ class ConferenceViewModel(
      */
     private val joinLock = Any()
 
+    /** The room of the call once joined, to join it again after a reconnection. */
+    @Volatile
+    private var joinedRoom: String? = null
+
+    /** Set by a reconnection until the room is joined again. */
+    private val rejoinPending = AtomicBoolean(false)
+
     /** Listens to signaling for the whole call; cancelled when the call ends. */
     @Volatile
     private var signalingJob: Job? = null
@@ -131,6 +138,8 @@ class ConferenceViewModel(
         // A call that already ended (hung up before the start) starts nothing.
         if (started || ended.get()) return
         started = true
+        // Connected for as long as the call lasts, whatever happens to the screen.
+        signaling.connect()
         conferenceRepository.startLocalMedia(userConstraints)
         signalingJob =
             viewModelScope.launch(dispatchers.io) {
@@ -145,6 +154,8 @@ class ConferenceViewModel(
                 handleIncomingAnswerRequests()
 
                 handleIncomingUsers(userConstraints)
+
+                handleReconnections()
 
                 if (target is CallTarget.Incoming) joinRoomUnlessEnded(target.roomId)
             }
@@ -198,7 +209,9 @@ class ConferenceViewModel(
      */
     private fun joinRoomUnlessEnded(roomId: String) {
         synchronized(joinLock) {
-            if (!ended.get()) conferenceRepository.joinRoom(roomId)
+            if (ended.get()) return
+            joinedRoom = roomId
+            conferenceRepository.joinRoom(roomId)
         }
     }
 
@@ -259,6 +272,7 @@ class ConferenceViewModel(
         // No peer connection is created or answered once the call ended and the media is released.
         signalingJob?.cancel()
         conferenceRepository.logoutRoom()
+        signaling.disconnect()
         _state.update { it.copy(phase = CallPhase.Ended(reason)) }
     }
 
@@ -308,6 +322,28 @@ class ConferenceViewModel(
             }
             .catch { log.e("", it) }
             .launchIn(this)
+    }
+
+    private fun CoroutineScope.handleReconnections() {
+        signaling.onReconnected()
+            .onEach {
+                rejoinPending.set(true)
+                rejoinWhenAlone()
+            }
+            .launchIn(this)
+    }
+
+    /**
+     * Joins the room again after a lost connection, but only with nobody in the call: the media goes
+     * directly between the peers and can survive it, and they would see this client as another
+     * participant, because the server gives it a new id. When the peers were lost too, it joins once the
+     * last one is removed.
+     */
+    private fun rejoinWhenAlone() {
+        val room = joinedRoom ?: return
+        if (_remoteParticipants.value.isEmpty() && rejoinPending.compareAndSet(true, false)) {
+            joinRoomUnlessEnded(room)
+        }
     }
 
     private fun CoroutineScope.handleIncomingAnswerRequests() {
@@ -398,6 +434,7 @@ class ConferenceViewModel(
         if (removed) {
             conferenceRepository.removePeer(session)
             onPeerRemoved(remaining)
+            rejoinWhenAlone()
         }
     }
 
@@ -416,6 +453,7 @@ class ConferenceViewModel(
 
     override fun onCleared() {
         conferenceRepository.logoutRoom()
+        signaling.disconnect()
     }
 
     companion object {

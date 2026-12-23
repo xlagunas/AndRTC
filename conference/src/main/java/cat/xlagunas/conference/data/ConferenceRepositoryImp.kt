@@ -7,7 +7,7 @@ import cat.xlagunas.conference.domain.LocalMediaControls
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
 import cat.xlagunas.core.di.Feature
-import cat.xlagunas.signaling.SocketIOSignaling
+import cat.xlagunas.signaling.Signaling
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
@@ -28,7 +28,7 @@ private val log = Logger.withTag("ConferenceRepositoryImp")
 class ConferenceRepositoryImp(
     private val peerConnectionDataSource: PeerConnectionDataSource,
     private val mediaSourceDataSource: MediaDataSourceImp,
-    private val signaling: SocketIOSignaling,
+    private val signaling: Signaling,
 ) : ConferenceRepository, ConferenceRenderers, LocalMediaControls {
     @Volatile
     private var micEnabled = true

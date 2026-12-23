@@ -18,7 +18,6 @@ interface ConferenceComponent {
         fun create(
             @Includes parent: ApplicationComponent,
             @Provides target: CallTarget,
-            @Provides activity: ConferenceActivity,
         ): ConferenceComponent
     }
 }

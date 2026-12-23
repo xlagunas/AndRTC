@@ -3,19 +3,16 @@ package cat.xlagunas.conference.di
 import android.app.Application
 import cat.xlagunas.conference.ConferenceSettings
 import cat.xlagunas.conference.data.PeerConnectionDataSource
-import cat.xlagunas.conference.ui.ConferenceActivity
+import cat.xlagunas.conference.data.SocketIOConnection
 import cat.xlagunas.core.di.Feature
 import cat.xlagunas.core.network.HttpClientFactory
+import cat.xlagunas.signaling.RoomSignaling
 import cat.xlagunas.signaling.Signaling
-import cat.xlagunas.signaling.SocketIOSignaling
-import cat.xlagunas.signaling.controller.SocketIOController
-import cat.xlagunas.signaling.data.LifecycleAwareSocketIOProvider
-import cat.xlagunas.signaling.data.SocketIOEmitterProvider
+import cat.xlagunas.signaling.SignalingConnection
 import cat.xlagunas.signaling.data.mapper.MessageMapper
 import cat.xlagunas.signaling.data.mapper.SessionMapper
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
-import io.socket.client.IO
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import org.webrtc.DefaultVideoDecoderFactory
@@ -25,56 +22,18 @@ import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
-import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
 @BindingContainer
 class ConferenceModule {
     @Provides
     @Feature
-    fun provideSignaling(websocketIOController: SocketIOController): Signaling {
-        return SocketIOSignaling(
-            websocketIOController,
-        )
-    }
+    fun provideSignaling(signaling: RoomSignaling): Signaling = signaling
 
     @Provides
     @Feature
-    fun provideWebSocketController(
-        messageMapper: MessageMapper,
-        sessionMapper: SessionMapper,
-        socketIOEmitterProvider: SocketIOEmitterProvider,
-    ): SocketIOController {
-        return SocketIOController(
-            messageMapper,
-            sessionMapper,
-            socketIOEmitterProvider,
-        )
-    }
-
-    @Provides
-    @Feature
-    fun provideSocketOptions(okHttpClient: OkHttpClient): IO.Options {
-        // Keeps the app's interceptors and dispatcher; engine.io long-polling needs a 1-minute read timeout.
-        val socketClient = okHttpClient.newBuilder().readTimeout(1, TimeUnit.MINUTES).build()
-        return IO.Options().apply {
-            callFactory = socketClient
-            webSocketFactory = socketClient
-        }
-    }
-
-    @Provides
-    @Feature
-    fun provideWebSocketEmitterProvider(
-        activity: ConferenceActivity,
-        options: IO.Options,
-    ): SocketIOEmitterProvider {
-        return LifecycleAwareSocketIOProvider(
-            activity,
-            ConferenceSettings.WEBSOCKET_URL,
-            options,
-        )
-    }
+    fun provideSignalingConnection(okHttpClient: OkHttpClient): SignalingConnection =
+        SocketIOConnection(ConferenceSettings.WEBSOCKET_URL, okHttpClient)
 
     @Provides
     @Feature
