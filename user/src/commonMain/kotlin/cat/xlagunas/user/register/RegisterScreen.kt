@@ -53,7 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Register screen. [state] is the current [RegistrationState]; the button is disabled while it is
  * [RegistrationState.Loading]. An invalid form shows inline errors and never reaches [onRegister].
- * [onGoogle] adds "Continue with Google"; null hides it.
+ * [onGoogle] adds "Continue with Google"; null hides it. While [googleBusy], registering is disabled.
  */
 @Composable
 fun RegisterScreen(
@@ -63,6 +63,7 @@ fun RegisterScreen(
     modifier: Modifier = Modifier,
     onGoogle: (() -> Unit)? = null,
     googleEnabled: Boolean = true,
+    googleBusy: Boolean = false,
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var firstName by rememberSaveable { mutableStateOf("") }
@@ -145,7 +146,7 @@ fun RegisterScreen(
                     showErrors = true
                     if (!RegisterFormValidator.validate(form).hasErrors) onRegister(form)
                 },
-                enabled = state != RegistrationState.Loading,
+                enabled = !googleBusy && state != RegistrationState.Loading,
                 modifier = Modifier.fillMaxWidth().testTag("register_button"),
             )
             if (onGoogle != null) {

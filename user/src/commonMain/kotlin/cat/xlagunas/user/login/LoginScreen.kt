@@ -54,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * [LoginState.Loading] so only one request is in flight. Empty fields show an inline error and
  * never reach [onLogin]. With [linking], a banner says that logging in will link Google and offers to
  * cancel. [onGoogle] adds "Continue with Google", hidden while linking; null hides it.
+ * While [googleBusy], password login and account creation are disabled.
  */
 @Composable
 fun LoginScreen(
@@ -65,6 +66,7 @@ fun LoginScreen(
     onCancelLinking: () -> Unit = {},
     onGoogle: (() -> Unit)? = null,
     googleEnabled: Boolean = true,
+    googleBusy: Boolean = false,
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -107,7 +109,7 @@ fun LoginScreen(
                     showErrors = true
                     if (username.isNotBlank() && password.isNotEmpty()) onLogin(username, password)
                 },
-                enabled = state != LoginState.Loading && state !is LoginState.RequestingCredential,
+                enabled = !googleBusy && state != LoginState.Loading && state !is LoginState.RequestingCredential,
                 modifier = Modifier.fillMaxWidth().testTag("login_button"),
             )
             if (onGoogle != null && !linking) {
@@ -119,7 +121,11 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth().testTag("login_google"),
                 )
             }
-            TextButton(onClick = onCreateAccount, modifier = Modifier.testTag("login_create_account")) {
+            TextButton(
+                onClick = onCreateAccount,
+                enabled = !googleBusy && state !is LoginState.RequestingCredential,
+                modifier = Modifier.testTag("login_create_account"),
+            ) {
                 Text(stringResource(Res.string.login_no_account_create))
             }
         }

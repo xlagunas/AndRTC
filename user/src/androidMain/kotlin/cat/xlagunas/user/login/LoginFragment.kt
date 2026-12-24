@@ -80,6 +80,7 @@ class LoginFragment : Fragment() {
                         onCancelLinking = loginViewModel::cancelLinking,
                         onGoogle = socialLoginViewModel::start,
                         googleEnabled = social.isReady() && state != LoginState.Loading,
+                        googleBusy = !social.isReady(),
                     )
                 }
             }

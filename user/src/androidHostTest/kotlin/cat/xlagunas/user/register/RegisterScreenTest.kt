@@ -83,6 +83,17 @@ class RegisterScreenTest {
         composeRule.onNodeWithTag("register_button").assertIsNotEnabled()
     }
 
+    @Test
+    fun givenGoogleBusy_thenRegisterDisabled() {
+        composeRule.setContent {
+            VivTheme {
+                RegisterScreen(state = RegistrationState.Idle, onRegister = {}, onBack = {}, googleBusy = true)
+            }
+        }
+
+        composeRule.onNodeWithTag("register_button").assertIsNotEnabled()
+    }
+
     private var googleClicks = 0
 
     private fun showWithGoogle(

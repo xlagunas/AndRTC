@@ -81,6 +81,7 @@ class RegisterFragment : Fragment() {
                         onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                         onGoogle = socialLoginViewModel::start,
                         googleEnabled = social.isReady() && state != RegistrationState.Loading,
+                        googleBusy = !social.isReady(),
                     )
                 }
             }

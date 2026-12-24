@@ -42,6 +42,7 @@ class LoginScreenTest {
     private fun show(
         state: LoginState = LoginState.Idle,
         linking: Boolean = false,
+        googleBusy: Boolean = false,
     ) {
         composeRule.setContent {
             VivTheme {
@@ -51,6 +52,7 @@ class LoginScreenTest {
                     onCreateAccount = { createAccountClicks++ },
                     linking = linking,
                     onCancelLinking = { cancelLinkingClicks++ },
+                    googleBusy = googleBusy,
                 )
             }
         }
@@ -123,6 +125,29 @@ class LoginScreenTest {
         show(LoginState.RequestingCredential("nonce-1"))
 
         composeRule.onNodeWithTag("login_button").assertIsNotEnabled()
+    }
+
+    @Test
+    fun givenAskingGoogle_thenCreateAccountDisabled() {
+        show(LoginState.RequestingCredential("nonce-1"))
+
+        composeRule.onNodeWithTag("login_create_account").assertIsNotEnabled()
+    }
+
+    @Test
+    fun givenGoogleBusy_thenPasswordLoginAndCreateAccountDisabled() {
+        show(googleBusy = true)
+
+        composeRule.onNodeWithTag("login_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("login_create_account").assertIsNotEnabled()
+    }
+
+    @Test
+    fun givenGoogleNotBusy_thenPasswordLoginAndCreateAccountEnabled() {
+        show()
+
+        composeRule.onNodeWithTag("login_button").assertIsEnabled()
+        composeRule.onNodeWithTag("login_create_account").assertIsEnabled()
     }
 
     private var googleClicks = 0
