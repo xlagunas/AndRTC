@@ -24,6 +24,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpRequest.BodyPublishers
 import java.net.http.HttpResponse
+import javax.imageio.ImageIO
 
 class E2eBackendTest {
     private val backend = E2eBackend()
@@ -213,8 +214,46 @@ class E2eBackendTest {
     }
 
     @Test
+    fun givenManyContacts_whenListed_then200AcceptedEachWithItsPicture() {
+        call("POST", "/__scenario/contacts_many")
+
+        val contacts = Json.parseToJsonElement(call("GET", "/contact/list").body()).jsonArray.map { it.jsonObject }
+
+        assertThat(contacts.size).isEqualTo(200)
+        assertThat(contacts.first()["name"]!!.jsonPrimitive.content).isEqualTo("Contact 001")
+        assertThat(contacts.last()["name"]!!.jsonPrimitive.content).isEqualTo("Contact 200")
+        assertThat(contacts.map { it["status"]!!.jsonPrimitive.content }.distinct()).containsExactly("ACCEPTED")
+        assertThat(contacts[6]["profilePic"]!!.jsonPrimitive.content).isEqualTo("${backend.url}/picture/7.png")
+    }
+
+    @Test
+    fun givenPicture_whenRequested_thenPng() {
+        val request = HttpRequest.newBuilder(URI("${backend.url}/picture/7.png")).build()
+
+        val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.headers().firstValue("Content-Type").get()).isEqualTo("image/png")
+        assertThat(ImageIO.read(response.body()).width).isEqualTo(256)
+    }
+
+    @Test
+    fun givenHost_whenStarted_thenListensThereAndPicturesPointToIt() {
+        val other = E2eBackend(host = "localhost")
+        other.start(0)
+        try {
+            assertThat(other.url).startsWith("http://localhost:")
+            call("POST", "/__scenario/contacts_many", baseUrl = other.url)
+
+            assertThat(call("GET", "/contact/list", baseUrl = other.url).body()).contains("${other.url}/picture/1.png")
+        } finally {
+            other.shutdown()
+        }
+    }
+
+    @Test
     fun givenDisconnectRoute_whenRequested_thenServerErrorExplainsUnsupported() {
-        val custom = E2eBackend(mapOf("d" to { routes -> routes.respondTo("GET", "/d", disconnect()) }))
+        val custom = E2eBackend(scenarios = { mapOf("d" to { routes -> routes.respondTo("GET", "/d", disconnect()) }) })
         custom.start(0)
         try {
             call("POST", "/__scenario/d", baseUrl = custom.url)

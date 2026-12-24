@@ -55,7 +55,7 @@ curl localhost:8484/__health
 ```
 
 Scenarios: `logged_in_contacts` (auth, contact list, search, accept/reject/request, call creation),
-`contacts_empty` (logged in, no contacts), `register` (`PUT /user/` succeeds), `login_rejected`
+`contacts_empty` (logged in, no contacts), `contacts_many` (200 contacts with pictures, to measure scrolling), `register` (`PUT /user/` succeeds), `login_rejected`
 (`POST /auth` returns 401), `google_known_user` (Google login of an existing account),
 `google_new_user` (Google login asks to register, then `POST /auth/social/register` succeeds),
 `google_link` (password login, then `POST /user/identities` links Google),
@@ -82,7 +82,8 @@ method and path (and, optionally, a body containing the `BODY_CONTAINS` substrin
 Add it to `e2e-backend/src/main/java/cat/xlagunas/e2e/backend/Scenarios.kt` (routes and
 JSON fixtures), then set it in the `SCENARIO` env of your flow's `runScript`. Each flow owns its scenario. To try a
 scenario, select it with `curl -X POST localhost:8484/__scenario/<name>` or run a single flow file
-(`maestro test e2e/flows/<flow>.yaml`). `BACKEND_URL` can be overridden with `maestro test -e BACKEND_URL=...`.
+(`maestro test e2e/flows/<flow>.yaml`). The backend only listens on this computer;
+`E2E_BACKEND_HOST=<LAN address>` lets a real phone reach it (see `docs/ios-fluidity.md`). `BACKEND_URL` can be overridden with `maestro test -e BACKEND_URL=...`.
 
 Compose screens (Log in, Register, You) expose their `testTag`s as view ids (`login_username`,
 `login_password`, `login_button`, `login_create_account`, `register_*`, `profile_back`,

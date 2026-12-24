@@ -4,9 +4,14 @@ import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.RouteTable
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
 
 object Scenarios {
-    val all: Map<String, (RouteTable) -> Unit> =
+    private const val MANY_CONTACTS = 200
+
+    fun all(baseUrl: () -> String): Map<String, (RouteTable) -> Unit> =
         mapOf(
             "logged_in_contacts" to { routes ->
                 routes.authenticatedUser()
@@ -16,6 +21,12 @@ object Scenarios {
             "contacts_empty" to { routes ->
                 routes.authenticatedUser()
                 routes.contactList("contact/contact_list_empty.json")
+            },
+            // To measure how smooth a long list is.
+            "contacts_many" to { routes ->
+                routes.authenticatedUser()
+                routes.respondTo("GET", "/contact/list", FakeResponse(body = manyContacts(baseUrl()), json = true))
+                routes.contactActions()
             },
             "register" to { routes ->
                 routes.respondTo("PUT", "/user/", ok())
@@ -46,6 +57,21 @@ object Scenarios {
             },
             "empty" to { },
         )
+
+    private fun manyContacts(baseUrl: String): String =
+        buildJsonArray {
+            for (id in 1..MANY_CONTACTS) {
+                val number = id.toString().padStart(3, '0')
+                addJsonObject {
+                    put("id", id)
+                    put("username", "contact$number")
+                    put("name", "Contact $number")
+                    put("email", "contact$number@example.com")
+                    put("profilePic", "$baseUrl/picture/$id.png")
+                    put("status", "ACCEPTED")
+                }
+            }
+        }.toString()
 
     private fun RouteTable.authenticatedUser() {
         respondTo("POST", "/auth", ok("user/auth_token.json"))
