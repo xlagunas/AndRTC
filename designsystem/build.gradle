@@ -24,6 +24,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation project(':resources')
             implementation libs.compose.multiplatform.runtime
             implementation libs.compose.multiplatform.foundation
             implementation libs.compose.multiplatform.ui
