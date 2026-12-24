@@ -39,13 +39,16 @@ import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.viv.BuildConfig
 import cat.xlagunas.viv.home.MainViewModel
 import cat.xlagunas.viv.push.PushMessageHandler
+import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.google.firebase.messaging.RemoteMessage
 import dev.zacsweers.metro.createGraphFactory
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -93,6 +96,7 @@ class ApplicationGraphTest {
         // else fails.
         try {
             viewModelStore.clear()
+            if (::graph.isInitialized) awaitChucker()
         } finally {
             try {
                 if (::graph.isInitialized) graph.sqlDriver().close()
@@ -230,6 +234,21 @@ class ApplicationGraphTest {
         val recorded = await { chuckerPaths().takeIf { "/user/" in it } }
         assertThat(recorded.filter { it in socialPaths }).isEmpty()
     }
+
+    /**
+     * Chucker stores every request from a coroutine on the main dispatcher, after the response is
+     * back. One still running while the rule swaps that dispatcher throws, and the next test that uses
+     * runTest fails for it. The scope is private to Chucker, hence the reflection.
+     */
+    private fun awaitChucker() {
+        val interceptor = graph.okHttpClient().interceptors.filterIsInstance<ChuckerInterceptor>().single()
+        val scope = interceptor.privateField("collector").privateField("scope") as CoroutineScope
+        runBlocking {
+            withTimeout(10.seconds) { scope.coroutineContext.job.children.forEach { it.join() } }
+        }
+    }
+
+    private fun Any.privateField(name: String): Any = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
 
     /**
      * Chucker keeps one repository per process, on the database of whichever test used it first.

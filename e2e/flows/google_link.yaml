@@ -26,7 +26,13 @@ appId: dev.xlagunas.viv.e2e.dev
     timeout: 10000
 - tapOn:
     id: action_profile
-# The button is below the details, out of view on short screens.
+- extendedWaitUntil:
+    visible:
+      id: profile_name
+    timeout: 10000
+# On short screens the button starts right below the visible part, and Maestro takes it for visible:
+# scroll to the end first, which does nothing where everything fits.
+- scroll
 - scrollUntilVisible:
     element:
       id: profile_link_google
