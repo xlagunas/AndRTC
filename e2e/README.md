@@ -42,7 +42,10 @@ curl localhost:8484/__health
 
 Scenarios: `logged_in_contacts` (auth, contact list, search, accept/reject/request, call creation),
 `contacts_empty` (logged in, no contacts), `register` (`PUT /user/` succeeds), `login_rejected`
-(`POST /auth` returns 401), `empty` (no routes).
+(`POST /auth` returns 401), `google_known_user` (Google login of an existing account),
+`google_new_user` (Google login asks to register, then `POST /auth/social/register` succeeds),
+`empty` (no routes). The `e2e` flavor signs in with a fake Google (`login_google`), so no
+Google account is needed.
 
 ## Assert a request reached the backend
 

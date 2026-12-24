@@ -1,0 +1,26 @@
+appId: dev.xlagunas.viv.e2e.dev
+---
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: google_known_user
+- runFlow: ../subflows/launch_app.yaml
+# The e2e build signs in with a fake Google that needs no account.
+- tapOn:
+    id: login_google
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- assertVisible: "Welcome back, anna"
+- runScript:
+    file: ../scripts/assert_request.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      METHOD: POST
+      PATH: /auth/social
+      BODY_CONTAINS: e2e-id-token
