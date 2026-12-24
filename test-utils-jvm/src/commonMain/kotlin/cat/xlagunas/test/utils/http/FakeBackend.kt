@@ -117,10 +117,11 @@ class FakeBackend(private val gateTimeout: Duration = DEFAULT_TIMEOUT) : TestLif
         tracker.begin()
         try {
             val receivedRequest = request.toReceivedRequest()
-            received.record(receivedRequest)
             val method = receivedRequest.method
             val path = receivedRequest.path
+            // Before recording it: a test that saw the request may change the route for the next one.
             val response = routes.match(method, path)
+            received.record(receivedRequest)
             if (response == null) {
                 unmatched.add("$method $path")
                 return respond("No fake response for $method $path", HttpStatusCode.NotFound)
