@@ -37,6 +37,7 @@ class ProfileScreenTest {
         logoutState: LogoutState = LogoutState.Idle,
         notificationsOff: Boolean = false,
         linkState: LinkState = LinkState.Idle,
+        onLinkGoogle: (() -> Unit)? = { linkClicks++ },
     ) {
         composeRule.setContent {
             VivTheme {
@@ -48,7 +49,7 @@ class ProfileScreenTest {
                     onLogout = { logoutClicks++ },
                     onOpenNotificationSettings = { settingsClicks++ },
                     linkState = linkState,
-                    onLinkGoogle = { linkClicks++ },
+                    onLinkGoogle = onLinkGoogle,
                 )
             }
         }
@@ -68,6 +69,14 @@ class ProfileScreenTest {
         show()
 
         composeRule.onNodeWithTag("profile_notifications_off").assertDoesNotExist()
+    }
+
+    @Test
+    fun givenNoGoogle_whenShown_thenLinkButtonIsAbsent() {
+        show(onLinkGoogle = null)
+
+        composeRule.onNodeWithTag("profile_name").assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_link_google").assertDoesNotExist()
     }
 
     @Test

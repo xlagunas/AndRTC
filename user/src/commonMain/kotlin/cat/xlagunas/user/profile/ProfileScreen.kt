@@ -63,7 +63,7 @@ fun ProfileScreen(
     onOpenNotificationSettings: () -> Unit,
     modifier: Modifier = Modifier,
     linkState: LinkState = LinkState.Idle,
-    onLinkGoogle: () -> Unit = {},
+    onLinkGoogle: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize().exposeTestTags(),
@@ -82,13 +82,15 @@ fun ProfileScreen(
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 if (userState is ProfileUserState.Loaded) {
                     UserDetails(userState.user, notificationsOff, onOpenNotificationSettings)
-                    // Always there: the backend does not say whether an account is linked already.
-                    VivGoogleButton(
-                        text = stringResource(Res.string.social_link_google),
-                        onClick = onLinkGoogle,
-                        enabled = linkState.isReady() && logoutState != LogoutState.InProgress,
-                        modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("profile_link_google"),
-                    )
+                    if (onLinkGoogle != null) {
+                        // Also for accounts linked already: the backend does not say so.
+                        VivGoogleButton(
+                            text = stringResource(Res.string.social_link_google),
+                            onClick = onLinkGoogle,
+                            enabled = linkState.isReady() && logoutState != LogoutState.InProgress,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("profile_link_google"),
+                        )
+                    }
                 }
             }
             // Pinned below the scrolling details so it is always reachable.
