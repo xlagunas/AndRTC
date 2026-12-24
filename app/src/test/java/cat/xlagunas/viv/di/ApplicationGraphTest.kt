@@ -235,7 +235,7 @@ class ApplicationGraphTest {
     }
 
     private fun route(vararg data: Pair<String, String>) {
-        graph.pushMessageRouter().route(remoteMessage(*data))
+        graph.pushMessageRouter().route(mapOf(*data))
     }
 
     private fun remoteMessage(vararg data: Pair<String, String>) = RemoteMessage.Builder("test@fcm").setData(mapOf(*data)).build()

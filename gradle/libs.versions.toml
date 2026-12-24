@@ -8,6 +8,8 @@ spotless = "8.12.0"
 kover = "0.9.11"
 compose-bom = "2026.12.00"
 compose-multiplatform = "1.13.0"
+compose-multiplatform-material-icons = "1.7.3"
+compose-multiplatform-material3 = "1.13.0"
 
 androidx-appcompat = "1.8.0"
 androidx-constraintlayout = "2.2.2"
@@ -20,10 +22,10 @@ androidx-test = "1.7.0"
 assertk = "0.28.1"
 chucker = "4.4.0"
 coroutines = "1.11.0"
+atomicfu = "0.33.0"
 firebase-crashlytics = "21.1.1"
 firebase-messaging = "26.0.3"
 firebase-perf = "23.0.2"
-jsr305 = "3.0.2"
 junit = "4.13.2"
 leakcanary = "2.14"
 material = "1.14.0"
@@ -63,6 +65,7 @@ androidx-fragment-testing = { module = "androidx.fragment:fragment-testing", ver
 androidx-fragment-testing-manifest = { module = "androidx.fragment:fragment-testing-manifest", version.ref = "androidx-fragment" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "androidx-lifecycle" }
 androidx-navigation-fragment-ktx = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "androidx-navigation" }
 androidx-navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "androidx-navigation" }
@@ -72,6 +75,12 @@ material = { module = "com.google.android.material:material", version.ref = "mat
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 compose-multiplatform-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+compose-multiplatform-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
+compose-multiplatform-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+compose-multiplatform-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
+compose-multiplatform-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
+compose-multiplatform-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-multiplatform-material3" }
+compose-multiplatform-material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "compose-multiplatform-material-icons" }
 compose-runtime = { module = "androidx.compose.runtime:runtime" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -102,6 +111,7 @@ okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-intercepto
 socketio-client = { module = "io.socket:socket.io-client", version.ref = "socketio" }
 
 # Reactive and coroutines
+atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
@@ -110,10 +120,10 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 # Persistence
 sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
+sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 
 # Misc
-jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 webrtc = { module = "io.github.webrtc-sdk:android", version.ref = "webrtc" }

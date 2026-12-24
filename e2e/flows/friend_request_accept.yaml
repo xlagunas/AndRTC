@@ -1,4 +1,4 @@
-appId: cat.xlagunas.viv.e2e.dev
+appId: dev.xlagunas.viv.e2e.dev
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.

@@ -2,71 +2,68 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'com.android.kotlin.multiplatform.library'
+apply plugin: 'org.jetbrains.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-android {
-    namespace = 'cat.xlagunas.designsystem'
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = 'cat.xlagunas.designsystem'
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 24
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
-    flavorDimensions "version"
-
-    productFlavors {
-        production {}
-
-        development {}
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    lint {
-        targetSdk = 35
-    }
-    testOptions {
-        targetSdk = 35
-        unitTests {
+        withHostTest {
             includeAndroidResources = true
+        }
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation libs.compose.multiplatform.runtime
+            implementation libs.compose.multiplatform.foundation
+            implementation libs.compose.multiplatform.ui
+            implementation libs.compose.multiplatform.ui.tooling.preview
+            implementation libs.compose.multiplatform.material3
+            implementation libs.compose.multiplatform.material.icons.core
+        }
+        androidMain.dependencies {
+            // Android keeps the androidx versions of the BOM, like the other modules.
+            implementation project.dependencies.platform(libs.compose.bom)
+        }
+        commonTest.dependencies {
+            implementation libs.kotlin.test
+            implementation libs.assertk
+        }
+        androidHostTest.dependencies {
+            implementation libs.junit
+            implementation libs.robolectric
+            implementation libs.compose.ui.test.junit4
+            implementation libs.roborazzi
+            implementation libs.roborazzi.compose
+            implementation libs.roborazzi.junit.rule
+            implementation libs.compose.ui.test.manifest
+        }
+        iosTest.dependencies {
+            implementation libs.compose.multiplatform.ui.test
         }
     }
 }
 
-// Plain test runs compare against the committed baselines (verify) and fail on a difference or a
-// missing baseline. Record them with ./gradlew :designsystem:recordRoborazziDevelopmentDebug.
-roborazzi {
-    outputDir = file("src/test/screenshots")
+dependencies {
+    // Renders the previews in Android Studio; it is not published to the modules that use this one.
+    androidRuntimeClasspath platform(libs.compose.bom)
+    androidRuntimeClasspath libs.compose.ui.tooling
 }
 
-dependencies {
-    implementation platform(libs.compose.bom)
-    implementation libs.compose.runtime
-    implementation libs.compose.foundation
-    implementation libs.compose.ui
-    implementation libs.compose.ui.tooling.preview
-    implementation libs.compose.material3
-    implementation libs.compose.material.icons.core
-    debugImplementation libs.compose.ui.tooling
-
-    testImplementation libs.junit
-    testImplementation libs.assertk
-    testImplementation libs.robolectric
-    testImplementation libs.compose.ui.test.junit4
-    testImplementation libs.roborazzi
-    testImplementation libs.roborazzi.compose
-    testImplementation libs.roborazzi.junit.rule
-    testImplementation libs.compose.ui.test.manifest
+// Plain test runs compare against the committed baselines (verify) and fail on a difference or a
+// missing baseline. Record them with ./gradlew :designsystem:recordRoborazziAndroidHostTest.
+roborazzi {
+    outputDir = file("src/androidHostTest/screenshots")
 }
 
 // Verify by default, scoped to this module. The record and compare tasks of the Roborazzi plugin
@@ -79,5 +76,10 @@ tasks.withType(Test).configureEach {
 
 // The committed baselines are inputs of the tests, so changing a PNG reruns them.
 tasks.withType(Test).configureEach {
-    inputs.dir('src/test/screenshots').withPropertyName('screenshotBaselines').optional()
+    inputs.dir('src/androidHostTest/screenshots').withPropertyName('screenshotBaselines').optional()
+}
+
+// CI runs testDevelopmentDebugUnitTest; this module has no flavors, so alias it.
+tasks.register('testDevelopmentDebugUnitTest') {
+    dependsOn 'testAndroidHostTest'
 }

@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
         "android_client_info": {
-          "package_name": "cat.xlagunas.viv"
+          "package_name": "dev.xlagunas.viv"
         }
       },
       "oauth_client": [],
@@ -28,7 +28,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:000000000000:android:0000000000000001",
         "android_client_info": {
-          "package_name": "cat.xlagunas.viv.dev"
+          "package_name": "dev.xlagunas.viv.dev"
         }
       },
       "oauth_client": [],
@@ -47,7 +47,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:000000000000:android:0000000000000002",
         "android_client_info": {
-          "package_name": "cat.xlagunas.viv.e2e.dev"
+          "package_name": "dev.xlagunas.viv.e2e.dev"
         }
       },
       "oauth_client": [],

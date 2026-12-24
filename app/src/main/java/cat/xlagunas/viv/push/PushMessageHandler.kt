@@ -20,7 +20,7 @@ class PushMessageHandler : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
-        pushMessageRouter.route(remoteMessage)
+        pushMessageRouter.route(remoteMessage.data)
     }
 
     override fun onNewToken(token: String) = pushTokenPresenter.onNewToken(token)
