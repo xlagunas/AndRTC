@@ -43,5 +43,6 @@ object Scenarios {
         respondTo("POST", "/contact/\\d+/accept", ok())
         respondTo("POST", "/contact/\\d+/reject", ok())
         respondTo("PUT", "/call/", ok("call/call_created.json"))
+        respondTo("GET", "/call/ice-servers", ok("call/ice_servers.json"))
     }
 }

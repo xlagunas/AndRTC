@@ -1,0 +1,1 @@
+{"iceServers":[{"urls":["stun:turn.test:3478"]},{"urls":["turn:turn.test:3478?transport=udp","turn:turn.test:3478?transport=tcp"],"username":"1798200000:42","credential":"secret"}]}

@@ -2,6 +2,7 @@ package cat.xlagunas.conference.di
 
 import android.app.Application
 import cat.xlagunas.call.CallRepository
+import cat.xlagunas.call.IceServerRepository
 import cat.xlagunas.conference.ConferenceSettings
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import okhttp3.OkHttpClient
@@ -13,6 +14,8 @@ interface ConferenceDependencies {
     fun okHttpClient(): OkHttpClient
 
     fun callRepository(): CallRepository
+
+    fun iceServerRepository(): IceServerRepository
 
     fun coroutineDispatchers(): CoroutineDispatchers
 

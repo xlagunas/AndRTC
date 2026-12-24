@@ -89,9 +89,10 @@ class ConferenceModule {
             .createInitializationOptions()
     }
 
+    /** Without ICE servers: each peer connection gets the ones of its call. */
     @Provides
     fun provideRTCConfiguration(): PeerConnection.RTCConfiguration {
-        return PeerConnection.RTCConfiguration(provideGoogleTurnServers())
+        return PeerConnection.RTCConfiguration(emptyList())
             .also {
                 it.tcpCandidatePolicy = PeerConnection.TcpCandidatePolicy.DISABLED
                 it.bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
@@ -102,37 +103,6 @@ class ConferenceModule {
                 // enableDtlsSrtp removed in modern WebRTC — DTLS-SRTP is always enabled now.
                 it.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             }
-    }
-
-    private fun provideGoogleTurnServers(): List<PeerConnection.IceServer> {
-        return listOf(
-            PeerConnection.IceServer.builder("stun:[2a00:1450:400c:c06::7f]:19302")
-                .setTlsCertPolicy(PeerConnection.TlsCertPolicy.TLS_CERT_POLICY_SECURE)
-                .createIceServer(),
-            PeerConnection.IceServer.builder("stun:66.102.1.127:19302")
-                .setTlsCertPolicy(PeerConnection.TlsCertPolicy.TLS_CERT_POLICY_SECURE)
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turn:74.125.140.127:19305?transport=udp")
-                .setUsername("CJ73qeMFEgYNfwosX/EYzc/s6OMTIICjBQ")
-                .setPassword("SBi08lceLMsFWYdAQsT0XDnW4i4=")
-                .setTlsCertPolicy(PeerConnection.TlsCertPolicy.TLS_CERT_POLICY_SECURE)
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turn:[2a00:1450:400c:c08::7f]:19305?transport=udp")
-                .setUsername("CJ73qeMFEgYNfwosX/EYzc/s6OMTIICjBQ")
-                .setPassword("SBi08lceLMsFWYdAQsT0XDnW4i4=")
-                .setTlsCertPolicy(PeerConnection.TlsCertPolicy.TLS_CERT_POLICY_SECURE)
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turn:74.125.140.127:19305?transport=tcp")
-                .setUsername("CJ73qeMFEgYNfwosX/EYzc/s6OMTIICjBQ")
-                .setPassword("SBi08lceLMsFWYdAQsT0XDnW4i4==")
-                .setTlsCertPolicy(PeerConnection.TlsCertPolicy.TLS_CERT_POLICY_SECURE)
-                .createIceServer(),
-            PeerConnection.IceServer.builder("turn:[2a00:1450:400c:c08::7f]:19305?transport=tcp")
-                .setUsername("CJ73qeMFEgYNfwosX/EYzc/s6OMTIICjBQ")
-                .setPassword("SBi08lceLMsFWYdAQsT0XDnW4i4==")
-                .setTlsCertPolicy(PeerConnection.TlsCertPolicy.TLS_CERT_POLICY_SECURE)
-                .createIceServer(),
-        )
     }
 
     /** The wall clock the call screen measures the call time with. */

@@ -3,6 +3,7 @@ package cat.xlagunas.conference.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.call.CallRepository
+import cat.xlagunas.call.IceServerRepository
 import cat.xlagunas.conference.domain.CallContact
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.CallTarget
@@ -58,6 +59,7 @@ class ConferenceViewModel(
     private val signaling: cat.xlagunas.signaling.Signaling,
     private val target: CallTarget,
     private val callRepository: CallRepository,
+    private val iceServerRepository: IceServerRepository,
     private val dispatchers: CoroutineDispatchers,
     private val mediaControls: LocalMediaControls,
     private val clock: Clock,
@@ -158,7 +160,10 @@ class ConferenceViewModel(
 
                 handleReconnections()
 
-                if (target is CallTarget.Incoming) joinRoomUnlessEnded(target.roomId)
+                if (target is CallTarget.Incoming) {
+                    loadIceServers()
+                    joinRoomUnlessEnded(target.roomId)
+                }
             }
         // The call may have ended while the signaling was starting.
         if (ended.load()) signalingJob?.cancel()
@@ -169,8 +174,23 @@ class ConferenceViewModel(
         _localVideo.value = LocalVideoState.Ready(renderers.localVideo())
     }
 
+    /**
+     * Before joining the room, because the peers connect as soon as it is joined. A failure does not
+     * stop the call: peers on the same network connect without servers.
+     */
+    private suspend fun loadIceServers() {
+        try {
+            conferenceRepository.useIceServers(iceServerRepository.getIceServers())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.w("Could not load the ICE servers, calling without them", e)
+        }
+    }
+
     /** Creates the call with [contact] on the backend, then joins its room; any failure ends the call. */
     private suspend fun createCallAndJoin(contact: CallContact) {
+        loadIceServers()
         val call =
             try {
                 callRepository.createCall(listOf(contact.id))

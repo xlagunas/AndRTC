@@ -11,5 +11,8 @@ class CallDataModule {
     fun provideCallRepository(impl: CallRepositoryImpl): CallRepository = impl
 
     @Provides
+    fun provideIceServerRepository(impl: IceServerRepositoryImpl): IceServerRepository = impl
+
+    @Provides
     fun provideCallApi(client: HttpClient): CallApi = CallApi(client)
 }

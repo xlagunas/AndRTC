@@ -3,6 +3,9 @@ package cat.xlagunas.conference.ui
 import cat.xlagunas.call.CallApi
 import cat.xlagunas.call.CallConverter
 import cat.xlagunas.call.CallRepositoryImpl
+import cat.xlagunas.call.IceServer
+import cat.xlagunas.call.IceServerRepository
+import cat.xlagunas.call.IceServerRepositoryImpl
 import cat.xlagunas.conference.data.ConferenceRepositoryImp
 import cat.xlagunas.conference.domain.CallTarget
 import cat.xlagunas.conference.domain.ConferenceRepository
@@ -21,11 +24,13 @@ import io.ktor.client.HttpClient
  * The conference screen wired by hand with the real call creation core underneath. Only the edges
  * are fakes: HTTP ([FakeBackend]), signaling ([FakeSignaling]), WebRTC ([FakeConferenceRepository],
  * or only [FakePeerEngine] to run the real negotiation too)
- * and time ([TestClock]).
+ * and time ([TestClock]). The ICE servers only come from the backend with `loadIceServers`; otherwise
+ * there are none, and an incoming call joins its room without waiting for HTTP.
  */
 class ConferenceCoreHarness(
     backend: FakeBackend,
     private val rule: CoreTestRule,
+    loadIceServers: Boolean = false,
 ) {
     val signaling = FakeSignaling()
     val repository = FakeConferenceRepository(signaling.newSession.flow())
@@ -38,6 +43,13 @@ class ConferenceCoreHarness(
         HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val callRepository = CallRepositoryImpl(CallApi(ktorClient), CallConverter())
+
+    private val iceServerRepository: IceServerRepository =
+        if (loadIceServers) IceServerRepositoryImpl(CallApi(ktorClient)) else NoIceServers
+
+    private object NoIceServers : IceServerRepository {
+        override suspend fun getIceServers(): List<IceServer> = emptyList()
+    }
 
     fun givenLoggedInUser(token: String = "token-123") {
         dataStore.insertAuthToken(token)
@@ -59,6 +71,7 @@ class ConferenceCoreHarness(
             signaling = signaling,
             target = target,
             callRepository = callRepository,
+            iceServerRepository = iceServerRepository,
             dispatchers = rule.dispatchers,
             mediaControls = repository,
             clock = clock,

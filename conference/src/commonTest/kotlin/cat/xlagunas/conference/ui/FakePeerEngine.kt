@@ -2,6 +2,7 @@ package cat.xlagunas.conference.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.data.Peer
 import cat.xlagunas.conference.data.PeerEngine
 import cat.xlagunas.conference.data.RemoteVideo
@@ -49,11 +50,12 @@ class FakePeerEngine : PeerEngine {
 
     override fun createPeer(
         peerId: String,
+        iceServers: List<IceServer>,
         onIceCandidate: (IceCandidate) -> Unit,
         onStatusChanged: (PeerStatus) -> Unit,
     ): Peer? {
         if (failsToCreatePeers) return null
-        return FakePeer(peerId, onIceCandidate, onStatusChanged).also { created.getOrPut(peerId) { mutableListOf() } += it }
+        return FakePeer(peerId, iceServers, onIceCandidate, onStatusChanged).also { created.getOrPut(peerId) { mutableListOf() } += it }
     }
 }
 
@@ -63,6 +65,7 @@ class FakePeerEngine : PeerEngine {
  */
 class FakePeer(
     private val peerId: String,
+    val iceServers: List<IceServer>,
     val gatherIceCandidate: (IceCandidate) -> Unit,
     val reportStatus: (PeerStatus) -> Unit,
 ) : Peer {

@@ -1,5 +1,6 @@
 package cat.xlagunas.conference.data
 
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.domain.ConferenceMedia
 import cat.xlagunas.conference.domain.ConferenceRepository
 import cat.xlagunas.conference.domain.LocalMediaControls
@@ -50,6 +51,9 @@ class ConferenceRepositoryImp(
     @Volatile
     private var mediaRequest = MediaRequest(audio = true, video = true)
 
+    @Volatile
+    private var iceServers = emptyList<IceServer>()
+
     /** Guards [peers] only: a peer is never called, and above all never closed, while holding it. */
     private val peersLock = SynchronizedObject()
     private val peers = mutableMapOf<String, Peer>()
@@ -60,6 +64,10 @@ class ConferenceRepositoryImp(
     override fun startLocalMedia(request: MediaRequest) {
         mediaRequest = request
         media.localMedia(request)
+    }
+
+    override fun useIceServers(servers: List<IceServer>) {
+        iceServers = servers
     }
 
     override fun setMicrophoneEnabled(enabled: Boolean) {
@@ -120,7 +128,7 @@ class ConferenceRepositoryImp(
     ): Boolean {
         val peerId = user.getId()
         log.d("Creating peer connection per $peerId")
-        val peer = engine.createPeer(peerId, { onIceCandidateGenerated(user to it) }, onStatusChanged)
+        val peer = engine.createPeer(peerId, iceServers, { onIceCandidateGenerated(user to it) }, onStatusChanged)
         if (peer == null) {
             log.w("PeerConnection was not correctly instantiated, returned null on creation")
             return false

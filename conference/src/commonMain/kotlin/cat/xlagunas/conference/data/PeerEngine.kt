@@ -1,5 +1,6 @@
 package cat.xlagunas.conference.data
 
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.domain.LocalAudio
 import cat.xlagunas.conference.domain.LocalMedia
 import cat.xlagunas.conference.domain.LocalVideo
@@ -27,9 +28,10 @@ interface PeerEngine {
     /** A new video for a remote peer, empty until [Peer.showVideoOn]. */
     fun newRemoteVideo(): RemoteVideo
 
-    /** Creates the connection to [peerId]; null when it could not be created. */
+    /** Creates the connection to [peerId], reachable through [iceServers]; null when it could not be created. */
     fun createPeer(
         peerId: String,
+        iceServers: List<IceServer>,
         onIceCandidate: (IceCandidate) -> Unit,
         onStatusChanged: (PeerStatus) -> Unit,
     ): Peer?

@@ -1,5 +1,6 @@
 package cat.xlagunas.conference.domain
 
+import cat.xlagunas.call.IceServer
 import cat.xlagunas.signaling.domain.IceCandidate
 import cat.xlagunas.signaling.domain.Sdp
 import cat.xlagunas.signaling.domain.Session
@@ -13,6 +14,9 @@ interface ConferenceRepository {
      * camera shows before any peer joins.
      */
     fun startLocalMedia(request: MediaRequest)
+
+    /** Every peer connection created from now on uses [servers]. Without them, only peers on the same network connect. */
+    fun useIceServers(servers: List<IceServer>)
 
     suspend fun registerUser()
 
