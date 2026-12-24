@@ -18,12 +18,12 @@ import kotlinx.coroutines.launch
 class NotificationsFragment : Fragment() {
     private lateinit var notificationsViewModel: NotificationsViewModel
 
-    // Registered with the Fragment, so an answer given while it was recreated still arrives.
+    // Registered with the Fragment, so the result also arrives after a rotation.
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            // The answer arrives before the activity resumes, and until then the Navigator has no
-            // activity to navigate in and ignores the request.
-            lifecycleScope.launch { withResumed { notificationsViewModel.onAnswered() } }
+            // At once, not when resumed: if the screen is recreated first, its buttons still work.
+            notificationsViewModel.onRequestFinished()
+            continueWhenResumed()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,10 +42,18 @@ class NotificationsFragment : Fragment() {
                 VivTheme {
                     NotificationsScreen(
                         // Only shown where the permission exists (NotificationAccess.needsPermission).
-                        onAllow = { permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                        onNotNow = { notificationsViewModel.onAnswered() },
+                        onAllow = {
+                            if (notificationsViewModel.startRequest()) permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        },
+                        onNotNow = ::continueWhenResumed,
                     )
                 }
             }
         }
+
+    // A permission result arrives before the activity resumes, and until then the Navigator has no
+    // activity to navigate in and ignores the request.
+    private fun continueWhenResumed() {
+        lifecycleScope.launch { withResumed { notificationsViewModel.onAnswered() } }
+    }
 }
