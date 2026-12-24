@@ -323,7 +323,7 @@ class FakeBackendTest {
             repeat(2_000) {
                 backend.respondTo("GET", "/changing", ok())
                 coroutineScope {
-                    val response = async(Dispatchers.IO) { client.get(backend.url + "/changing") }
+                    val response = async(Dispatchers.Default) { client.get(backend.url + "/changing") }
                     backend.awaitRequest()
                     backend.respondTo("GET", "/changing", httpError(500))
 
