@@ -13,6 +13,7 @@ import cat.xlagunas.viv.navigation.CommandNavigator
 import cat.xlagunas.viv.navigation.NativeNavigation
 import cat.xlagunas.viv.notification.IosNotificationAccess
 import cat.xlagunas.viv.ui.ComposeScreens
+import cat.xlagunas.viv.ui.voiceOverState
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ class VivIosApp(
                 viewModelFactory = graph.viewModelFactory,
                 messages = VivMessages(SnackbarHostState(), scope),
                 permission = notificationAccess,
+                voiceOver = voiceOverState(),
                 onBack = { route -> scope.launch { navigation.goBack(from = route) } },
             )
         NativeNavigation(screens::create, screens::onSettled, background = vivBackgroundColor()).also { native ->

@@ -47,6 +47,7 @@ kotlin {
             implementation project.dependencies.platform(libs.compose.bom)
         }
         iosMain.dependencies {
+            implementation libs.jetbrains.navigationevent.compose
             implementation libs.ktor.client.darwin
         }
         commonTest.dependencies {

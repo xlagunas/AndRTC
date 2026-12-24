@@ -2,9 +2,11 @@ package cat.xlagunas.viv.ui
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -12,14 +14,23 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNotEqualTo
+import assertk.assertions.isTrue
 import cat.xlagunas.contact.ui.ContactViewModel
 import cat.xlagunas.contact.ui.add.AddContactViewModel
 import cat.xlagunas.designsystem.components.VivMessages
@@ -56,7 +67,23 @@ class VivScreensIosTest {
     private val rule = CoreTestRule()
     private val backend = FakeBackend()
     private lateinit var harness: VivScreensHarness
+    private lateinit var screens: ComposeScreens
     private lateinit var navigation: NativeNavigation
+
+    private val voiceOver = mutableStateOf(false)
+    private val backInput = BackInput()
+
+    /** What Compose has on a phone: a source of back events that is off while nobody handles them. */
+    private class BackInput : NavigationEventInput() {
+        var isOn = false
+            private set
+
+        override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
+            isOn = hasEnabledHandlers
+        }
+
+        fun back() = dispatchOnBackCompleted()
+    }
 
     private val contents = mutableMapOf<UIViewController, @Composable () -> Unit>()
     private val open = mutableStateOf(emptyList<NativeScreen>())
@@ -66,11 +93,12 @@ class VivScreensIosTest {
             backend.wrap {
                 harness = VivScreensHarness(backend, rule)
                 backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json"))
-                val screens =
+                screens =
                     ComposeScreens(
                         viewModelFactory = harness.viewModelFactory,
                         messages = VivMessages(SnackbarHostState(), rule.testScope),
                         permission = harness.permission,
+                        voiceOver = voiceOver,
                         onBack = { route -> rule.testScope.launch { navigation.goBack(from = route) } },
                         host = { content -> UIViewController().also { contents[it] = content } },
                     )
@@ -102,7 +130,16 @@ class VivScreensIosTest {
 
     private fun ComposeUiTest.open() =
         setContent {
-            open.value.forEach { screen -> key(screen) { contents.getValue(screen.controller)() } }
+            val events = remember { NavigationEventDispatcher().apply { addInput(backInput) } }
+            val owner =
+                remember {
+                    object : NavigationEventDispatcherOwner {
+                        override val navigationEventDispatcher = events
+                    }
+                }
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                open.value.forEach { screen -> key(screen) { contents.getValue(screen.controller)() } }
+            }
             LaunchedEffect(Unit) {
                 harness.navigator.commands.collect { command ->
                     // On a phone the old screen has the frames of the transition to react to what happened. Here
@@ -185,6 +222,7 @@ class VivScreensIosTest {
                     viewModelFactory = harness.viewModelFactory,
                     messages = VivMessages(SnackbarHostState(), rule.testScope),
                     permission = harness.permission,
+                    voiceOver = voiceOver,
                     onBack = {},
                     host = { UIViewController().apply { content = it } },
                 ).create(Route.Login)
@@ -198,6 +236,60 @@ class VivScreensIosTest {
             waitForIdle()
 
             assertThat(harness.aliveViewModels).isEmpty()
+        }
+
+    @Test
+    fun givenProfileAndVoiceOver_whenItsBackGesture_thenContacts() =
+        appTest {
+            harness.givenLoggedInUser()
+            voiceOver.value = true
+            open()
+            awaitTag("action_profile")
+            onNodeWithTag("action_profile").performClick()
+            awaitTag("logout_button")
+
+            runOnIdle { backInput.back() }
+
+            awaitRoutes(Route.Contacts)
+            onNodeWithTag("search").assertExists()
+        }
+
+    /** With a handler, Compose would turn on a back swipe of its own, which fights with the one of UIKit. */
+    @Test
+    fun givenNoVoiceOver_whenProfileOpens_thenComposeHandlesNoBack() =
+        appTest {
+            harness.givenLoggedInUser()
+            open()
+            awaitTag("action_profile")
+            onNodeWithTag("action_profile").performClick()
+            awaitTag("logout_button")
+            assertThat(backInput.isOn).isFalse()
+
+            voiceOver.value = true
+            waitForIdle()
+            assertThat(backInput.isOn).isTrue()
+
+            voiceOver.value = false
+            waitForIdle()
+            assertThat(backInput.isOn).isFalse()
+        }
+
+    /** Compose only works out the accessibility positions again when something changes in its semantics. */
+    @Test
+    fun givenScreen_whenUIKitHasMovedIt_thenItsSemanticsChange() =
+        appTest {
+            open()
+            awaitTag("login_username")
+            waitForIdle()
+
+            fun semantics() = onRoot().fetchSemanticsNode().children.map { it.config }
+            val before = semantics()
+            assertThat(semantics()).isEqualTo(before)
+
+            screens.onSettled()
+            waitForIdle()
+
+            assertThat(semantics()).isNotEqualTo(before)
         }
 
     @Test
