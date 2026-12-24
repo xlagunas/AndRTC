@@ -135,12 +135,13 @@ Each phase is one or more PRs against `main`, following the testing strategy.
 connected four calls, two in each direction, with video on both sides. Not covered: different networks and TURN
 (part of phase 2).
 
-### 1. App without calls
+### 1. App without calls (done, except the fluidity check)
 Xcode project, `shared`, graph, Ktor Darwin engine, navigation, log in with password, register, contacts, profile,
 the notifications page. The Google button is hidden, and calling a contact shows that calls are not available yet **(call)**.
 
 *Done when* the equivalent Maestro flows pass on the simulator against `e2e-backend`, and the first
-fluidity check passes.
+fluidity check passes. The 12 iOS flows and the 16 Android ones pass since 2026-12-24. The fluidity check
+needs the owner's iPhone: see `docs/ios-fluidity.md`.
 
 ### 2. Calling
 Starts with a throwaway test of WebRTC video under Compose controls on a real iPhone, because this is the
