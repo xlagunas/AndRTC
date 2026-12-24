@@ -47,10 +47,13 @@ class LoginFragment : Fragment() {
             setContent {
                 VivTheme {
                     val state by loginViewModel.loginState.collectAsState()
+                    val linking by loginViewModel.linking.collectAsState()
                     LoginScreen(
                         state = state,
                         onLogin = loginViewModel::login,
                         onCreateAccount = { loginViewModel.navigateToRegistration() },
+                        linking = linking,
+                        onCancelLinking = loginViewModel::cancelLinking,
                     )
                 }
             }
@@ -61,7 +64,7 @@ class LoginFragment : Fragment() {
             // The contacts home shows the welcome message (see AppMessages).
             is SuccessLoginState -> Unit
             is InvalidLoginState -> displayMessage(getString(loginState.error.message()))
-            is LoginState.Idle, is LoginState.Loading -> return
+            is LoginState.Idle, is LoginState.Loading, is LoginState.RequestingCredential -> return
         }
         loginViewModel.onLoginResultHandled()
     }

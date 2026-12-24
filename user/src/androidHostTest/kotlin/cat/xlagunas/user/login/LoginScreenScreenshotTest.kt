@@ -23,12 +23,13 @@ class LoginScreenScreenshotTest {
         darkTheme: Boolean,
         state: LoginState = LoginState.Idle,
         clickLogin: Boolean = false,
+        linking: Boolean = false,
     ) = composeRule.captureVivScreenshot(
         name = name,
         darkTheme = darkTheme,
         interact = { if (clickLogin) onNodeWithTag("login_button").performClick() },
     ) {
-        LoginScreen(state = state, onLogin = { _, _ -> }, onCreateAccount = {})
+        LoginScreen(state = state, onLogin = { _, _ -> }, onCreateAccount = {}, linking = linking)
     }
 
     @Test
@@ -48,4 +49,10 @@ class LoginScreenScreenshotTest {
 
     @Test
     fun givenDarkTheme_whenLoginWithFieldErrors_thenMatchesBaseline() = capture("login_errors", darkTheme = true, clickLogin = true)
+
+    @Test
+    fun givenLightTheme_whenLoginLinking_thenMatchesBaseline() = capture("login_linking", darkTheme = false, linking = true)
+
+    @Test
+    fun givenDarkTheme_whenLoginLinking_thenMatchesBaseline() = capture("login_linking", darkTheme = true, linking = true)
 }

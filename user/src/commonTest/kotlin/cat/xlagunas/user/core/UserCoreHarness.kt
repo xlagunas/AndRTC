@@ -102,7 +102,10 @@ class UserCoreHarness(
 
     private val loginCompletion = LoginCompletion(authenticationRepository, pushTokenRepository, navigator, appMessages)
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, loginCompletion, navigator) }
+    fun loginViewModel() =
+        viewModel {
+            LoginViewModel(authenticationRepository, loginCompletion, navigator, socialRepository(), pendingSocialLogin)
+        }
 
     fun socialLoginViewModel() = viewModel { SocialLoginViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
 

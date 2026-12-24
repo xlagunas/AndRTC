@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,6 +37,8 @@ import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.hint_user_password
 import cat.xlagunas.resources.hint_user_username
 import cat.xlagunas.resources.login_button
+import cat.xlagunas.resources.login_cancel_linking
+import cat.xlagunas.resources.login_linking_message
 import cat.xlagunas.resources.login_no_account_create
 import cat.xlagunas.resources.login_password_required
 import cat.xlagunas.resources.login_subtitle
@@ -45,7 +49,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Log in screen. [state] is the current [LoginState]; the button is disabled while it is
  * [LoginState.Loading] so only one request is in flight. Empty fields show an inline error and
- * never reach [onLogin].
+ * never reach [onLogin]. With [linking], a banner says that logging in will link Google and offers to
+ * cancel.
  */
 @Composable
 fun LoginScreen(
@@ -53,6 +58,8 @@ fun LoginScreen(
     onLogin: (username: String, password: String) -> Unit,
     onCreateAccount: () -> Unit,
     modifier: Modifier = Modifier,
+    linking: Boolean = false,
+    onCancelLinking: () -> Unit = {},
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -72,6 +79,7 @@ fun LoginScreen(
             VivMark(modifier = Modifier.size(48.dp))
             Text(stringResource(Res.string.login_title), style = MaterialTheme.typography.displaySmall)
             Text(stringResource(Res.string.login_subtitle), style = MaterialTheme.typography.bodyLarge)
+            if (linking) LinkingBanner(onCancel = onCancelLinking)
             VivTextField(
                 value = username,
                 onValueChange = { username = it },
@@ -94,11 +102,27 @@ fun LoginScreen(
                     showErrors = true
                     if (username.isNotBlank() && password.isNotEmpty()) onLogin(username, password)
                 },
-                enabled = state != LoginState.Loading,
+                enabled = state != LoginState.Loading && state !is LoginState.RequestingCredential,
                 modifier = Modifier.fillMaxWidth().testTag("login_button"),
             )
             TextButton(onClick = onCreateAccount, modifier = Modifier.testTag("login_create_account")) {
                 Text(stringResource(Res.string.login_no_account_create))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkingBanner(onCancel: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)) {
+            Text(stringResource(Res.string.login_linking_message), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End).testTag("login_cancel_linking")) {
+                Text(stringResource(Res.string.login_cancel_linking))
             }
         }
     }

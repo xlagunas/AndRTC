@@ -311,6 +311,20 @@ class ContactsScreenTest {
     }
 
     @Test
+    fun givenGoogleLinked_whenShown_thenSaysSo() {
+        show(message = AppMessage.GoogleLinked)
+
+        composeRule.onNodeWithText("Google linked to your account").assertIsDisplayed()
+    }
+
+    @Test
+    fun givenGoogleNotLinked_whenShown_thenSaysSo() {
+        show(message = AppMessage.GoogleNotLinked)
+
+        composeRule.onNodeWithText("You are logged in, but Google was not linked").assertIsDisplayed()
+    }
+
+    @Test
     fun givenWelcomeBackShowing_whenScreenLeavesComposition_thenMessageShown() {
         composeRule.mainClock.autoAdvance = false
         var visible by mutableStateOf(true)

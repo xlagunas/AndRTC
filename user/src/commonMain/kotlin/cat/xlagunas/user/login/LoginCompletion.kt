@@ -19,12 +19,14 @@ class LoginCompletion(
     private val navigator: Navigator,
     private val appMessages: AppMessages,
 ) {
-    suspend fun complete() {
+    /** [message] is shown by the contacts home instead of the welcome message. */
+    suspend fun complete(message: AppMessage? = null) {
         // The user is already logged in at this point: nothing here may be reported as a login error.
         bestEffort("registering the push token") { pushTokenRepository.registerPushToken() }
         // Shown by the contacts home: a snackbar on the login screen would outlive it and cover its FAB.
         bestEffort("greeting the user") {
-            authenticationRepository.findUser()?.let { appMessages.post(AppMessage.WelcomeBack(it.username)) }
+            val greeting = message ?: authenticationRepository.findUser()?.let { AppMessage.WelcomeBack(it.username) }
+            greeting?.let(appMessages::post)
         }
         navigator.navigateToContacts()
     }

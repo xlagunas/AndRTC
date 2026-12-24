@@ -15,6 +15,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.login_linking_message
 import cat.xlagunas.resources.login_password_required
 import cat.xlagunas.resources.login_username_required
 import kotlinx.coroutines.runBlocking
@@ -34,16 +35,22 @@ class LoginScreenTest {
 
     private val logins = mutableListOf<Pair<String, String>>()
     private var createAccountClicks = 0
+    private var cancelLinkingClicks = 0
 
     private fun string(resource: StringResource) = runBlocking { getString(resource) }
 
-    private fun show(state: LoginState = LoginState.Idle) {
+    private fun show(
+        state: LoginState = LoginState.Idle,
+        linking: Boolean = false,
+    ) {
         composeRule.setContent {
             VivTheme {
                 LoginScreen(
                     state = state,
                     onLogin = { user, password -> logins += user to password },
                     onCreateAccount = { createAccountClicks++ },
+                    linking = linking,
+                    onCancelLinking = { cancelLinkingClicks++ },
                 )
             }
         }
@@ -92,5 +99,29 @@ class LoginScreenTest {
         composeRule.onNodeWithTag("login_create_account").performScrollTo().performClick()
 
         assertThat(createAccountClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenLinking_whenShown_thenBannerAndCancel() {
+        show(linking = true)
+
+        composeRule.onNodeWithText(string(Res.string.login_linking_message)).assertIsDisplayed()
+        composeRule.onNodeWithTag("login_cancel_linking").performClick()
+
+        assertThat(cancelLinkingClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenNotLinking_whenShown_thenNoBanner() {
+        show()
+
+        composeRule.onNodeWithTag("login_cancel_linking").assertDoesNotExist()
+    }
+
+    @Test
+    fun givenAskingGoogle_thenLoginButtonDisabled() {
+        show(LoginState.RequestingCredential("nonce-1"))
+
+        composeRule.onNodeWithTag("login_button").assertIsNotEnabled()
     }
 }

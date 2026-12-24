@@ -65,6 +65,8 @@ import cat.xlagunas.resources.contacts_search_clear
 import cat.xlagunas.resources.contacts_search_placeholder
 import cat.xlagunas.resources.contacts_waiting_for_reply
 import cat.xlagunas.resources.contacts_welcome_back
+import cat.xlagunas.resources.social_linked
+import cat.xlagunas.resources.social_not_linked
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -181,6 +183,8 @@ private fun AppMessageSnackbar(
         when (message) {
             null -> null
             is AppMessage.WelcomeBack -> stringResource(Res.string.contacts_welcome_back, message.username)
+            AppMessage.GoogleLinked -> stringResource(Res.string.social_linked)
+            AppMessage.GoogleNotLinked -> stringResource(Res.string.social_not_linked)
         }
     val currentOnMessageShown by rememberUpdatedState(onMessageShown)
     LaunchedEffect(message) {

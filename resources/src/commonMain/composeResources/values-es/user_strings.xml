@@ -36,4 +36,8 @@
     <string name="social_have_account">Ya tengo una cuenta</string>
     <string name="social_username_taken">Ese nombre de usuario ya está en uso. ¿Usar %1$s?</string>
     <string name="social_account_changed">Has elegido otra cuenta de Google. Revisa tus datos.</string>
+    <string name="login_linking_message">Ya tienes una cuenta. Inicia sesión para vincular Google.</string>
+    <string name="login_cancel_linking">Cancelar</string>
+    <string name="social_linked">Google se ha vinculado a tu cuenta</string>
+    <string name="social_not_linked">Has iniciado sesión, pero Google no se ha vinculado</string>
 </resources>

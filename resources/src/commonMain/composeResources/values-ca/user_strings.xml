@@ -36,4 +36,8 @@
     <string name="social_have_account">Ja tinc un compte</string>
     <string name="social_username_taken">Aquest nom d’usuari ja està agafat. Vols fer servir %1$s?</string>
     <string name="social_account_changed">Has triat un altre compte de Google. Revisa les teves dades.</string>
+    <string name="login_linking_message">Ja tens un compte. Inicia la sessió per enllaçar Google.</string>
+    <string name="login_cancel_linking">Cancel·la</string>
+    <string name="social_linked">Google s’ha enllaçat al teu compte</string>
+    <string name="social_not_linked">Has iniciat la sessió, però Google no s’ha enllaçat</string>
 </resources>
