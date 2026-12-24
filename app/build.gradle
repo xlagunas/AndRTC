@@ -21,6 +21,10 @@ android {
         targetSdk = 35
         versionCode = rootProject.gitCommitCount
         versionName = rootProject.gitTag
+        // The web client of the Google Cloud project, the audience the backend accepts. Not a secret. Not
+        // default_web_client_id, which the placeholder google-services.json does not have.
+        buildConfigField "String", "GOOGLE_WEB_CLIENT_ID",
+                '"562886638909-9hlgvk9gmcdssro4879q9moeo8b9ub6l.apps.googleusercontent.com"'
     }
 
     signingConfigs {

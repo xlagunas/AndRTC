@@ -29,7 +29,7 @@ class LoginScreenScreenshotTest {
         darkTheme = darkTheme,
         interact = { if (clickLogin) onNodeWithTag("login_button").performClick() },
     ) {
-        LoginScreen(state = state, onLogin = { _, _ -> }, onCreateAccount = {}, linking = linking)
+        LoginScreen(state = state, onLogin = { _, _ -> }, onCreateAccount = {}, linking = linking, onGoogle = {})
     }
 
     @Test

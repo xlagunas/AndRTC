@@ -28,7 +28,7 @@ class RegisterScreenScreenshotTest {
         darkTheme = darkTheme,
         interact = { if (clickRegister) onNodeWithTag("register_button").performClick() },
     ) {
-        RegisterScreen(state = state, onRegister = {}, onBack = {})
+        RegisterScreen(state = state, onRegister = {}, onBack = {}, onGoogle = {})
     }
 
     @Test

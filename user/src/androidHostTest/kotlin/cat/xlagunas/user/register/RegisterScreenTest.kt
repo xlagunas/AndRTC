@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.register_email_invalid
@@ -80,5 +81,47 @@ class RegisterScreenTest {
         show(RegistrationState.Loading)
 
         composeRule.onNodeWithTag("register_button").assertIsNotEnabled()
+    }
+
+    private var googleClicks = 0
+
+    private fun showWithGoogle(
+        onGoogle: (() -> Unit)? = { googleClicks++ },
+        googleEnabled: Boolean = true,
+    ) {
+        composeRule.setContent {
+            VivTheme {
+                RegisterScreen(
+                    state = RegistrationState.Idle,
+                    onRegister = {},
+                    onBack = {},
+                    onGoogle = onGoogle,
+                    googleEnabled = googleEnabled,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun givenGoogleCallback_whenRegisterScreenShown_thenButtonCallsIt() {
+        showWithGoogle()
+
+        composeRule.onNodeWithTag("register_google").performScrollTo().performClick()
+
+        assertThat(googleClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenNoCallback_whenRegisterScreenShown_thenNoGoogleButton() {
+        showWithGoogle(onGoogle = null)
+
+        composeRule.onNodeWithTag("register_google").assertDoesNotExist()
+    }
+
+    @Test
+    fun givenGoogleDisabled_whenShown_thenButtonDisabled() {
+        showWithGoogle(googleEnabled = false)
+
+        composeRule.onNodeWithTag("register_google").assertIsNotEnabled()
     }
 }

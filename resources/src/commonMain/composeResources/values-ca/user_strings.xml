@@ -40,4 +40,6 @@
     <string name="login_cancel_linking">Cancel·la</string>
     <string name="social_linked">Google s’ha enllaçat al teu compte</string>
     <string name="social_not_linked">Has iniciat la sessió, però Google no s’ha enllaçat</string>
+    <string name="social_continue_google">Continua amb Google</string>
+    <string name="social_or">o</string>
 </resources>

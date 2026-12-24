@@ -124,4 +124,63 @@ class LoginScreenTest {
 
         composeRule.onNodeWithTag("login_button").assertIsNotEnabled()
     }
+
+    private var googleClicks = 0
+
+    private fun showWithGoogle(
+        onGoogle: (() -> Unit)? = { googleClicks++ },
+        googleEnabled: Boolean = true,
+    ) {
+        composeRule.setContent {
+            VivTheme {
+                LoginScreen(
+                    state = LoginState.Idle,
+                    onLogin = { _, _ -> },
+                    onCreateAccount = {},
+                    onGoogle = onGoogle,
+                    googleEnabled = googleEnabled,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun givenGoogleCallback_whenLoginScreenShown_thenButtonCallsIt() {
+        showWithGoogle()
+
+        composeRule.onNodeWithTag("login_google").performScrollTo().performClick()
+
+        assertThat(googleClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenNoCallback_whenLoginScreenShown_thenNoGoogleButton() {
+        showWithGoogle(onGoogle = null)
+
+        composeRule.onNodeWithTag("login_google").assertDoesNotExist()
+    }
+
+    @Test
+    fun givenGoogleDisabled_whenShown_thenButtonDisabled() {
+        showWithGoogle(googleEnabled = false)
+
+        composeRule.onNodeWithTag("login_google").assertIsNotEnabled()
+    }
+
+    @Test
+    fun givenLinking_whenShown_thenNoGoogleButton() {
+        composeRule.setContent {
+            VivTheme {
+                LoginScreen(
+                    state = LoginState.Idle,
+                    onLogin = { _, _ -> },
+                    onCreateAccount = {},
+                    linking = true,
+                    onGoogle = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("login_google").assertDoesNotExist()
+    }
 }

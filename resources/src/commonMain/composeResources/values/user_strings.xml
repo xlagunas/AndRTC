@@ -41,4 +41,6 @@
     <string name="login_cancel_linking">Cancel</string>
     <string name="social_linked">Google linked to your account</string>
     <string name="social_not_linked">You are logged in, but Google was not linked</string>
+    <string name="social_continue_google">Continue with Google</string>
+    <string name="social_or">or</string>
 </resources>

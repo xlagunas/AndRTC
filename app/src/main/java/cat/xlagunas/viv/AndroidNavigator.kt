@@ -11,6 +11,7 @@ import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.login.LoginFragment
 import cat.xlagunas.user.profile.ProfileFragment
 import cat.xlagunas.user.register.RegisterFragment
+import cat.xlagunas.user.social.SocialRegisterFragment
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import kotlin.reflect.KClass
@@ -59,7 +60,7 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
     }
 
     override fun navigateToSocialRegistration() {
-        log.w("The Google registration screen is not available yet")
+        navigateToFragment(SocialRegisterFragment::class, true)
     }
 
     private fun navigateToFragment(

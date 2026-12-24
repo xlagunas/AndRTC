@@ -5,6 +5,8 @@ import cat.xlagunas.push.FirebasePushTokenSource
 import cat.xlagunas.push.PushTokenProvider
 import cat.xlagunas.push.PushTokenProviderImpl
 import cat.xlagunas.push.PushTokenSource
+import cat.xlagunas.user.social.CredentialManagerSignInFactory
+import cat.xlagunas.user.social.SocialSignInFactory
 import cat.xlagunas.viv.BuildConfig
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
@@ -22,4 +24,7 @@ class VariantModule {
 
     @Provides
     fun providePushTokenSource(source: FirebasePushTokenSource): PushTokenSource = source
+
+    @Provides
+    fun provideSocialSignInFactory(): SocialSignInFactory = CredentialManagerSignInFactory(BuildConfig.GOOGLE_WEB_CLIENT_ID)
 }

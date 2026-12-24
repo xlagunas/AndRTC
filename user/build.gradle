@@ -45,6 +45,9 @@ kotlin {
             implementation libs.androidx.appcompat
             implementation libs.androidx.fragment.ktx
             implementation libs.material
+            implementation libs.androidx.credentials
+            implementation libs.androidx.credentials.play.services.auth
+            implementation libs.googleid
         }
         commonTest.dependencies {
             implementation project(':test-utils')

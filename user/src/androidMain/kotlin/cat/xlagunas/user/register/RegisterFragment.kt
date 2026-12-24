@@ -14,16 +14,24 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cat.xlagunas.core.common.displayMessage
+import cat.xlagunas.core.common.viewModel
 import cat.xlagunas.core.common.viewModelProviderFactory
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.registration_successful
 import cat.xlagunas.user.auth.message
+import cat.xlagunas.user.social.SocialLoginState
+import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialSignInEffect
+import cat.xlagunas.user.social.isReady
+import cat.xlagunas.user.social.message
+import cat.xlagunas.user.social.socialSignIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
 class RegisterFragment : Fragment() {
     private lateinit var registerViewModel: RegisterViewModel
+    private lateinit var socialLoginViewModel: SocialLoginViewModel
 
     private var lastUsername: String = ""
 
@@ -33,12 +41,14 @@ class RegisterFragment : Fragment() {
         registerViewModel =
             ViewModelProvider(this, viewModelProviderFactory())
                 .get(RegisterViewModel::class.java)
+        socialLoginViewModel = viewModel(SocialLoginViewModel::class.java)
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { socialLoginViewModel.state.collect(::handleSocialLogin) }
                 registerViewModel.registrationState.collect(::handleRegistration)
             }
         }
@@ -48,12 +58,20 @@ class RegisterFragment : Fragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View =
-        ComposeView(requireContext()).apply {
+    ): View {
+        val signIn = socialSignIn()
+        return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 VivTheme {
                     val state by registerViewModel.registrationState.collectAsState()
+                    val social by socialLoginViewModel.state.collectAsState()
+                    SocialSignInEffect(
+                        nonce = (social as? SocialLoginState.RequestingCredential)?.nonce,
+                        signIn = signIn,
+                        onCredential = socialLoginViewModel::onCredential,
+                        onFailure = socialLoginViewModel::onSignInFailure,
+                    )
                     RegisterScreen(
                         state = state,
                         onRegister = { form ->
@@ -61,10 +79,20 @@ class RegisterFragment : Fragment() {
                             registerViewModel.register(RegisterUserConverter().toUser(form))
                         },
                         onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
+                        onGoogle = socialLoginViewModel::start,
+                        googleEnabled = social.isReady() && state != RegistrationState.Loading,
                     )
                 }
             }
         }
+    }
+
+    private suspend fun handleSocialLogin(state: SocialLoginState) {
+        if (state is SocialLoginState.Failed) {
+            displayMessage(getString(state.reason.message()))
+            socialLoginViewModel.onFailureShown()
+        }
+    }
 
     private suspend fun handleRegistration(registrationState: RegistrationState) {
         when (registrationState) {

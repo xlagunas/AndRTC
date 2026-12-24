@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cat.xlagunas.designsystem.brand.VivMark
+import cat.xlagunas.designsystem.components.VivGoogleButton
 import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivTextField
 import cat.xlagunas.designsystem.platform.exposeTestTags
@@ -44,13 +45,15 @@ import cat.xlagunas.resources.login_password_required
 import cat.xlagunas.resources.login_subtitle
 import cat.xlagunas.resources.login_title
 import cat.xlagunas.resources.login_username_required
+import cat.xlagunas.resources.social_continue_google
+import cat.xlagunas.user.social.OrDivider
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Log in screen. [state] is the current [LoginState]; the button is disabled while it is
  * [LoginState.Loading] so only one request is in flight. Empty fields show an inline error and
  * never reach [onLogin]. With [linking], a banner says that logging in will link Google and offers to
- * cancel.
+ * cancel. [onGoogle] adds "Continue with Google", hidden while linking; null hides it.
  */
 @Composable
 fun LoginScreen(
@@ -60,6 +63,8 @@ fun LoginScreen(
     modifier: Modifier = Modifier,
     linking: Boolean = false,
     onCancelLinking: () -> Unit = {},
+    onGoogle: (() -> Unit)? = null,
+    googleEnabled: Boolean = true,
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -105,6 +110,15 @@ fun LoginScreen(
                 enabled = state != LoginState.Loading && state !is LoginState.RequestingCredential,
                 modifier = Modifier.fillMaxWidth().testTag("login_button"),
             )
+            if (onGoogle != null && !linking) {
+                OrDivider()
+                VivGoogleButton(
+                    text = stringResource(Res.string.social_continue_google),
+                    onClick = onGoogle,
+                    enabled = googleEnabled,
+                    modifier = Modifier.fillMaxWidth().testTag("login_google"),
+                )
+            }
             TextButton(onClick = onCreateAccount, modifier = Modifier.testTag("login_create_account")) {
                 Text(stringResource(Res.string.login_no_account_create))
             }

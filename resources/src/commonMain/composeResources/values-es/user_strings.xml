@@ -40,4 +40,6 @@
     <string name="login_cancel_linking">Cancelar</string>
     <string name="social_linked">Google se ha vinculado a tu cuenta</string>
     <string name="social_not_linked">Has iniciado sesión, pero Google no se ha vinculado</string>
+    <string name="social_continue_google">Continuar con Google</string>
+    <string name="social_or">o</string>
 </resources>

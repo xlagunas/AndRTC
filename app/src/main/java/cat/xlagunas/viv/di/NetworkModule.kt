@@ -17,6 +17,8 @@ import io.ktor.client.engine.okhttp.OkHttp
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 
+private val SOCIAL_PATHS = arrayOf("/auth/social", "/auth/social/register", "/auth/social/nonce", "/user/identities")
+
 @BindingContainer
 class NetworkModule {
     @Provides
@@ -24,7 +26,8 @@ class NetworkModule {
     fun provideOkHttpClient(application: Application): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
-            .addInterceptor(ChuckerInterceptor.Builder(application).build())
+            // Chucker keeps bodies on the phone: the requests with an ID token or a nonce skip it.
+            .addInterceptor(ChuckerInterceptor.Builder(application).skipPaths(*SOCIAL_PATHS).build())
             .build()
 
     // The OkHttpClient is shared with Socket.IO: never close this HttpClient, it would shut down the shared dispatcher.

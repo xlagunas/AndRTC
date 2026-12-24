@@ -21,6 +21,9 @@ sealed interface SocialLoginState {
     data class Failed(val reason: SocialLoginFailure) : SocialLoginState
 }
 
+/** Whether the Google button can be tapped. */
+fun SocialLoginState.isReady() = this is SocialLoginState.Idle || this is SocialLoginState.Failed
+
 sealed interface SocialLoginFailure {
     data class Server(val error: SocialError) : SocialLoginFailure
 
