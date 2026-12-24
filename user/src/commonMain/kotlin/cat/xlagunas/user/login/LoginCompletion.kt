@@ -2,7 +2,7 @@ package cat.xlagunas.user.login
 
 import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.core.message.AppMessages
-import cat.xlagunas.core.navigation.Navigator
+import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
@@ -16,7 +16,7 @@ private val log = Logger.withTag("LoginCompletion")
 class LoginCompletion(
     private val authenticationRepository: AuthenticationRepository,
     private val pushTokenRepository: PushTokenRepository,
-    private val navigator: Navigator,
+    private val homeEntry: HomeEntry,
     private val appMessages: AppMessages,
 ) {
     /** [message] is shown by the contacts home instead of the welcome message. */
@@ -28,7 +28,7 @@ class LoginCompletion(
             val greeting = message ?: authenticationRepository.findUser()?.let { AppMessage.WelcomeBack(it.username) }
             greeting?.let(appMessages::post)
         }
-        navigator.navigateToContacts()
+        homeEntry.open()
     }
 
     private suspend fun bestEffort(

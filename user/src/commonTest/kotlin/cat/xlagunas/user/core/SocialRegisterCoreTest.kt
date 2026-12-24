@@ -76,6 +76,22 @@ class SocialRegisterCoreTest {
         }
 
     @Test
+    fun givenPermissionNeeded_whenGoogleRegistrationSucceeds_thenNotificationsPage() =
+        coreTest {
+            givenBackendRegisters()
+            harness.notificationAccess.permissionNeeded = true
+
+            onRegisterScreen { viewModel ->
+                viewModel.register(SocialRegisterForm("anna", "Anna", "Puig"))
+                assertThat(awaitItem().step).isEqualTo(SocialLoginState.Working)
+                assertThat(awaitItem().step).isEqualTo(SocialLoginState.Idle)
+
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToNotifications)
+                assertThat(harness.appMessages.pending.value).isEqualTo(AppMessage.WelcomeBack("anna"))
+            }
+        }
+
+    @Test
     fun givenPendingRegistration_whenOpened_thenShowsItsSuggestion() =
         coreTest {
             val state = registerViewModel().state.value

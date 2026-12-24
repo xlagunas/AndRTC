@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.message.AppMessages
+import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.KeyValueStore
@@ -18,6 +19,7 @@ import cat.xlagunas.push.PushTokenApi
 import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.db.inMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.FakeNotificationAccess
 import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.RecordingNavigator
@@ -30,6 +32,7 @@ import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import cat.xlagunas.user.login.LoginCompletion
 import cat.xlagunas.user.login.LoginViewModel
+import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.user.social.PendingSocialLogin
@@ -64,6 +67,7 @@ class UserCoreHarness(
     val pushTokenProvider = FakePushTokenProvider()
     val appMessages = AppMessages()
     val pendingSocialLogin = PendingSocialLogin()
+    val notificationAccess = FakeNotificationAccess()
 
     val settings: KeyValueStore = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
@@ -100,7 +104,7 @@ class UserCoreHarness(
 
     fun socialRepository(): SocialRepository = SocialRepositoryImpl(SocialApi(ktorClient), authenticationRepository)
 
-    private val loginCompletion = LoginCompletion(authenticationRepository, pushTokenRepository, navigator, appMessages)
+    private val loginCompletion = LoginCompletion(authenticationRepository, pushTokenRepository, homeEntry(), appMessages)
 
     fun loginViewModel() =
         viewModel {
@@ -109,9 +113,11 @@ class UserCoreHarness(
 
     fun socialLoginViewModel() = viewModel { SocialLoginViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
 
+    fun notificationsViewModel() = viewModel { NotificationsViewModel(homeEntry()) }
+
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
-    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
+    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator, notificationAccess) }
 
     fun socialRegisterViewModel() =
         viewModel { SocialRegisterViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
@@ -142,6 +148,8 @@ class UserCoreHarness(
             driver.close()
         }
     }
+
+    private fun homeEntry() = HomeEntry(navigator, notificationAccess, settings)
 
     private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {
         val factory = viewModelFactory { initializer { create() } }

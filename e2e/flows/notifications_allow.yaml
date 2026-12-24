@@ -1,0 +1,57 @@
+appId: dev.xlagunas.viv.e2e.dev
+---
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: logged_in_contacts
+# Maestro grants every permission by default, so the other flows never see the notifications page.
+# This one launches without the notification permission; retried for the reason in launch_app.yaml.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          permissions:
+            notifications: deny
+      - extendedWaitUntil:
+          visible:
+            id: login_username
+          timeout: 20000
+- tapOn:
+    id: login_username
+- inputText: anna
+- hideKeyboard
+- tapOn:
+    id: login_password
+- inputText: secret
+- hideKeyboard
+- tapOn:
+    id: login_button
+- extendedWaitUntil:
+    visible:
+      id: notifications_screen
+    timeout: 10000
+# The system dialog pauses the app, and its answer arrives before the app resumes.
+- tapOn:
+    id: notifications_allow_button
+- extendedWaitUntil:
+    visible:
+      id: com.android.permissioncontroller:id/permission_message
+    timeout: 10000
+- tapOn:
+    id: com.android.permissioncontroller:id/permission_allow_button
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+- assertNotVisible:
+    id: profile_notifications_off

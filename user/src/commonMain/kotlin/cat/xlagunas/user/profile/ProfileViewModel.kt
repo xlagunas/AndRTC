@@ -3,6 +3,7 @@ package cat.xlagunas.user.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.navigation.Navigator
+import cat.xlagunas.core.notification.NotificationAccess
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
@@ -24,6 +25,7 @@ class ProfileViewModel(
     private val authenticationRepository: AuthenticationRepository,
     private val pushTokenRepository: PushTokenRepository,
     private val navigator: Navigator,
+    private val notificationAccess: NotificationAccess,
 ) : ViewModel() {
     val user: StateFlow<ProfileUserState> =
         authenticationRepository.getUser()
@@ -33,6 +35,16 @@ class ProfileViewModel(
 
     private val _logoutState = MutableStateFlow<LogoutState>(LogoutState.Idle)
     val logoutState: StateFlow<LogoutState> = _logoutState.asStateFlow()
+
+    private val _notificationsOff = MutableStateFlow(!notificationAccess.areEnabled())
+
+    /** True while the system does not let incoming calls be shown. */
+    val notificationsOff: StateFlow<Boolean> = _notificationsOff.asStateFlow()
+
+    /** The system does not report changes: the screen calls it whenever it comes back. */
+    fun refreshNotifications() {
+        _notificationsOff.value = !notificationAccess.areEnabled()
+    }
 
     fun logout() {
         if (_logoutState.value == LogoutState.InProgress) return

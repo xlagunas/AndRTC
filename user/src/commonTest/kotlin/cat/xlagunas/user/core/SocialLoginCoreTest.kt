@@ -68,6 +68,26 @@ class SocialLoginCoreTest {
         }
 
     @Test
+    fun givenPermissionNeeded_whenGoogleLoginSucceeds_thenNotificationsPage() =
+        coreTest {
+            givenNonce()
+            backend.respondTo("POST", "/auth/social", ok("user/social_authenticated.json"))
+            backend.respondTo("GET", "/user/", ok("user/user_anna.json"))
+            backend.respondTo("PUT", "/token/", ok())
+            harness.notificationAccess.permissionNeeded = true
+
+            signingIn { viewModel ->
+                viewModel.onCredential(SocialCredential("id-token"))
+                assertThat(awaitItem()).isEqualTo(SocialLoginState.Working)
+                assertThat(awaitItem()).isEqualTo(SocialLoginState.Idle)
+
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToNotifications)
+                // Contacts shows it once the page is answered.
+                assertThat(harness.appMessages.pending.value).isEqualTo(AppMessage.WelcomeBack("anna"))
+            }
+        }
+
+    @Test
     fun givenNewUser_whenCredentialArrives_thenPendingRegistrationAndNavigatesToSocialRegistration() =
         coreTest {
             givenNonce()

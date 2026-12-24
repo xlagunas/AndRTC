@@ -77,6 +77,13 @@ login lands on the contacts home (`search`). Its top bar avatar (`action_profile
 `add_contact_search`, `add_friend_button`, `request_sent_label`). The list is `contacts_list`, with
 `contacts_empty`, `requests_section` and `requests_badge` for pending requests.
 
+The page that asks for notifications (`notifications_screen`, `notifications_allow_button`,
+`notifications_not_now_button`) opens before contacts only without the notification permission.
+`launchApp` grants every permission by default, so a flow that needs the page launches with
+`permissions: { notifications: deny }` (see `notifications_not_now.yaml` and
+`notifications_allow.yaml`). While notifications are
+off, You shows `profile_notifications_off`.
+
 Calling a contact
 (`call_friend_button`) opens the call screen (`call_screen`) with no confirmation dialog. The
 permissions explanation page (`permissions_allow_button`) is skipped when camera and microphone are

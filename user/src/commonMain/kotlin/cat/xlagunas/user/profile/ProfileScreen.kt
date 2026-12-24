@@ -36,6 +36,8 @@ import cat.xlagunas.resources.hint_user_name
 import cat.xlagunas.resources.profile_back
 import cat.xlagunas.resources.profile_details
 import cat.xlagunas.resources.profile_logout
+import cat.xlagunas.resources.profile_notifications_off
+import cat.xlagunas.resources.profile_notifications_off_hint
 import cat.xlagunas.resources.profile_title
 import cat.xlagunas.resources.profile_username
 import cat.xlagunas.user.User
@@ -45,14 +47,17 @@ import org.jetbrains.compose.resources.stringResource
  * The "You" screen: the logged-in user's avatar, name, `@username` and read-only details, with
  * "Log out" at the bottom. Nothing is editable. While [userState] is [ProfileUserState.Loading]
  * only the top bar and "Log out" are shown. "Log out" is disabled while [logoutState] is
- * [LogoutState.InProgress] so only one logout runs at a time.
+ * [LogoutState.InProgress] so only one logout runs at a time. While [notificationsOff], a row above
+ * the details opens the system settings.
  */
 @Composable
 fun ProfileScreen(
     userState: ProfileUserState,
     logoutState: LogoutState,
+    notificationsOff: Boolean,
     onBack: () -> Unit,
     onLogout: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -70,7 +75,9 @@ fun ProfileScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                if (userState is ProfileUserState.Loaded) UserDetails(userState.user)
+                if (userState is ProfileUserState.Loaded) {
+                    UserDetails(userState.user, notificationsOff, onOpenNotificationSettings)
+                }
             }
             // Pinned below the scrolling details so it is always reachable.
             TextButton(
@@ -86,7 +93,11 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun UserDetails(user: User) {
+private fun UserDetails(
+    user: User,
+    notificationsOff: Boolean,
+    onOpenNotificationSettings: () -> Unit,
+) {
     val fullName = listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" ")
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp),
@@ -105,6 +116,15 @@ private fun UserDetails(user: User) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("profile_username"),
+        )
+    }
+    if (notificationsOff) {
+        VivListRow(
+            headline = stringResource(Res.string.profile_notifications_off),
+            supporting = stringResource(Res.string.profile_notifications_off_hint),
+            leading = { Icon(VivIcons.Notifications, contentDescription = null) },
+            onClick = onOpenNotificationSettings,
+            modifier = Modifier.testTag("profile_notifications_off"),
         )
     }
     VivListSection(title = stringResource(Res.string.profile_details)) {
@@ -133,8 +153,10 @@ private fun ProfileScreenPreview() {
                     User(3, "anna", "Anna", "Puig", "anna@example.com", "", null),
                 ),
             logoutState = LogoutState.Idle,
+            notificationsOff = true,
             onBack = {},
             onLogout = {},
+            onOpenNotificationSettings = {},
         )
     }
 }

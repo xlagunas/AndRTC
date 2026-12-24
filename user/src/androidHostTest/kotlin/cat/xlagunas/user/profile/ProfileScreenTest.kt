@@ -28,21 +28,41 @@ class ProfileScreenTest {
 
     private var backClicks = 0
     private var logoutClicks = 0
+    private var settingsClicks = 0
 
     private fun show(
         userState: ProfileUserState = ProfileUserState.Loaded(anna),
         logoutState: LogoutState = LogoutState.Idle,
+        notificationsOff: Boolean = false,
     ) {
         composeRule.setContent {
             VivTheme {
                 ProfileScreen(
                     userState = userState,
                     logoutState = logoutState,
+                    notificationsOff = notificationsOff,
                     onBack = { backClicks++ },
                     onLogout = { logoutClicks++ },
+                    onOpenNotificationSettings = { settingsClicks++ },
                 )
             }
         }
+    }
+
+    @Test
+    fun givenNotificationsOff_whenRowTapped_thenOpensNotificationSettings() {
+        show(notificationsOff = true)
+
+        composeRule.onNodeWithTag("profile_notifications_off").performClick()
+
+        assertThat(settingsClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenNotificationsOn_whenShown_thenNoNotificationsRow() {
+        show()
+
+        composeRule.onNodeWithTag("profile_notifications_off").assertDoesNotExist()
     }
 
     @Test

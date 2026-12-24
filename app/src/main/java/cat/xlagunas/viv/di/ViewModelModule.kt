@@ -7,6 +7,7 @@ import cat.xlagunas.contact.ui.add.AddContactViewModel
 import cat.xlagunas.core.di.ViewModelFactory
 import cat.xlagunas.core.di.ViewModelKey
 import cat.xlagunas.user.login.LoginViewModel
+import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.user.social.SocialLoginViewModel
@@ -57,6 +58,11 @@ abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(SocialRegisterViewModel::class)
     abstract fun provideSocialRegisterViewModel(viewModel: SocialRegisterViewModel): ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(NotificationsViewModel::class)
+    abstract fun provideNotificationsViewModel(notificationsViewModel: NotificationsViewModel): ViewModel
 
     @Binds
     abstract fun bindViewModelFactory(factory: ViewModelFactory): ViewModelProvider.Factory

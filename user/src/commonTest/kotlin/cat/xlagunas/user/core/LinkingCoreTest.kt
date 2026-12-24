@@ -68,6 +68,42 @@ class LinkingCoreTest {
         }
 
     @Test
+    fun givenPermissionNeeded_whenLinked_thenNotificationsPageAndContactsStillSaysSo() =
+        coreTest {
+            givenBackendAcceptsLogin()
+            backend.respondTo("POST", "/user/identities", FakeResponse(code = 204))
+            harness.notificationAccess.permissionNeeded = true
+
+            logIn {
+                assertThat(awaitItem()).isEqualTo(SuccessLoginState)
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToNotifications)
+
+                harness.notificationsViewModel().onAnswered()
+
+                assertThat(harness.navigator.calls.awaitCount(2).last()).isEqualTo(NavigationCall.ToContacts)
+                assertThat(harness.appMessages.pending.value).isEqualTo(AppMessage.GoogleLinked)
+            }
+        }
+
+    @Test
+    fun givenPermissionNeeded_whenGoogleNotLinked_thenNotificationsPageAndContactsStillSaysSo() =
+        coreTest {
+            givenBackendAcceptsLogin()
+            backend.respondTo("POST", "/user/identities", httpError(500))
+            harness.notificationAccess.permissionNeeded = true
+
+            logIn {
+                assertThat(awaitItem()).isEqualTo(SuccessLoginState)
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToNotifications)
+
+                harness.notificationsViewModel().onAnswered()
+
+                assertThat(harness.navigator.calls.awaitCount(2).last()).isEqualTo(NavigationCall.ToContacts)
+                assertThat(harness.appMessages.pending.value).isEqualTo(AppMessage.GoogleNotLinked)
+            }
+        }
+
+    @Test
     fun givenLinking_whenWrongPassword_thenErrorAndStillLinking() =
         coreTest {
             backend.respondTo("POST", "/auth", httpError(401))
