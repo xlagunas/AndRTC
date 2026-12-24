@@ -40,7 +40,8 @@ fun VivTextField(
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = keyboardOptions,
+        // Usernames, names, e-mails and passwords: the keyboard must not change what was typed.
+        keyboardOptions = keyboardOptions.copy(autoCorrectEnabled = false),
         singleLine = singleLine,
         shape = RoundedCornerShape(12.dp),
     )
