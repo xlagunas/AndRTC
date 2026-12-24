@@ -1,7 +1,7 @@
 # E2E tests (Maestro)
 
 Black-box flows that run the `e2e` flavor of the app against `e2e-backend`, a JVM fake backend.
-App id: `cat.xlagunas.viv.e2e.dev`.
+App id: `dev.xlagunas.viv.e2e.dev`.
 
 ## Prerequisites
 
@@ -15,10 +15,9 @@ App id: `cat.xlagunas.viv.e2e.dev`.
 # 1. Start the fake backend on 127.0.0.1:8484 (the app reaches it at http://10.0.2.2:8484)
 ./gradlew :e2e-backend:run                 # keep it running in its own terminal
 
-# 2. Build and install the app with its conference split (needs a booted emulator)
-./gradlew :app:assembleE2eDebug :conference:assembleE2eDebug
-adb install-multiple -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk \
-  conference/build/outputs/apk/e2e/debug/conference-e2e-debug.apk
+# 2. Build and install the app (needs a booted emulator)
+./gradlew :app:assembleE2eDebug
+adb install -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk
 
 # 3. Run the flows
 maestro test e2e/
@@ -43,7 +42,11 @@ curl localhost:8484/__health
 
 Scenarios: `logged_in_contacts` (auth, contact list, search, accept/reject/request, call creation),
 `contacts_empty` (logged in, no contacts), `register` (`PUT /user/` succeeds), `login_rejected`
-(`POST /auth` returns 401), `empty` (no routes).
+(`POST /auth` returns 401), `google_known_user` (Google login of an existing account),
+`google_new_user` (Google login asks to register, then `POST /auth/social/register` succeeds),
+`google_link` (password login, then `POST /user/identities` links Google),
+`empty` (no routes). The `e2e` flavor signs in with a fake Google (`login_google`), so no
+Google account is needed.
 
 ## Assert a request reached the backend
 
@@ -69,17 +72,23 @@ scenario, select it with `curl -X POST localhost:8484/__scenario/<name>` or run 
 
 Compose screens (Log in, Register, You) expose their `testTag`s as view ids (`login_username`,
 `login_password`, `login_button`, `login_create_account`, `register_*`, `profile_back`,
-`logout_button`), so flows select them by id. A logged-out launch lands on Log in; a successful
+`logout_button`, `profile_link_google`), so flows select them by id. A logged-out launch lands on Log in; a successful
 login lands on the contacts home (`search`). Its top bar avatar (`action_profile`) opens You, and
 `add_contact_button` opens the Add contact sheet (`add_contact_sheet`, search field
 `add_contact_search`, `add_friend_button`, `request_sent_label`). The list is `contacts_list`, with
 `contacts_empty`, `requests_section` and `requests_badge` for pending requests.
 
-The call screen lives in the `conference` dynamic feature, so it is installed as a split next to
-the app APK (`adb install-multiple`, above); without it, starting a call fails. Calling a contact
+The page that asks for notifications (`notifications_screen`, `notifications_allow_button`,
+`notifications_not_now_button`) opens before contacts only without the notification permission.
+`launchApp` grants every permission by default, so a flow that needs the page launches with
+`permissions: { notifications: deny }` (see `notifications_not_now.yaml` and
+`notifications_allow.yaml`). While notifications are
+off, You shows `profile_notifications_off`.
+
+Calling a contact
 (`call_friend_button`) opens the call screen (`call_screen`) with no confirmation dialog. The
 permissions explanation page (`permissions_allow_button`) is skipped when camera and microphone are
 already granted, which `launchApp` does, so flows tap it only conditionally. No signaling server
-runs in E2E (the `e2e` variant of `conference` points its socket at `e2e-backend`), so a call stays
+runs in E2E (the `e2e` flavor of `app` points the call socket at `e2e-backend`), so a call stays
 ringing (`call_ringing`) and flows cannot reach "in call"; they cover creation (`PUT /call/`),
 ringing and hang up (`call_hang_up_button`, back to the contacts home).

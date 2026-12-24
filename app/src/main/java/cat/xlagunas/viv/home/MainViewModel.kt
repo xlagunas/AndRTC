@@ -2,6 +2,7 @@ package cat.xlagunas.viv.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.auth.AuthenticationRepository
 import co.touchlab.kermit.Logger
@@ -22,6 +23,7 @@ private val log = Logger.withTag("MainViewModel")
 class MainViewModel(
     private val authenticationRepository: AuthenticationRepository,
     private val navigator: Navigator,
+    private val homeEntry: HomeEntry,
 ) : ViewModel() {
     fun navigateToContacts() {
         navigator.navigateToContacts()
@@ -32,7 +34,7 @@ class MainViewModel(
     /** True once the launch destination (Log in or contacts) has been decided; the splash waits for it. */
     val startResolved: StateFlow<Boolean> = _startResolved
 
-    /** Lands logged-out users on Log in and logged-in users on contacts. */
+    /** Lands logged-out users on Log in and logged-in users where [HomeEntry] decides. */
     fun resolveStartDestination() {
         viewModelScope.launch {
             val loggedIn =
@@ -46,7 +48,7 @@ class MainViewModel(
                 }
             _startResolved.value = true
             when (loggedIn) {
-                true -> navigator.navigateToContacts()
+                true -> homeEntry.open()
                 false -> navigator.navigateToLogin()
             }
         }

@@ -16,11 +16,15 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
     defaultConfig {
-        applicationId = "cat.xlagunas.viv"
+        applicationId = "dev.xlagunas.viv"
         minSdk = 24
         targetSdk = 35
         versionCode = rootProject.gitCommitCount
         versionName = rootProject.gitTag
+        // The web client of the Google Cloud project, the audience the backend accepts. Not a secret. Not
+        // default_web_client_id, which the placeholder google-services.json does not have.
+        buildConfigField "String", "GOOGLE_WEB_CLIENT_ID",
+                '"562886638909-9hlgvk9gmcdssro4879q9moeo8b9ub6l.apps.googleusercontent.com"'
     }
 
     signingConfigs {
@@ -43,10 +47,14 @@ android {
 
     productFlavors {
         production {
+            buildConfigField "String", "ENDPOINT", '"https://api.viv.xlagunas.dev"'
+            buildConfigField "String", "WEBSOCKET_URL", '"https://wss.viv.xlagunas.dev"'
         }
 
         development {
             versionNameSuffix = '.local'
+            buildConfigField "String", "ENDPOINT", '"http://192.168.0.159:8080"'
+            buildConfigField "String", "WEBSOCKET_URL", '"http://192.168.1.130:3000"'
         }
 
         // Variant used by the Maestro E2E flows: talks to :e2e-backend on the host machine
@@ -56,6 +64,8 @@ android {
             applicationIdSuffix = '.e2e'
             matchingFallbacks = ['development']
             buildConfigField "String", "E2E_BACKEND_URL", "\"http://10.0.2.2:8484\""
+            // There is no signaling server in E2E: e2e-backend answers nothing on it, so calls stay ringing.
+            buildConfigField "String", "WEBSOCKET_URL", "\"http://10.0.2.2:8484\""
         }
     }
 
@@ -111,8 +121,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    dynamicFeatures = [":conference"]
 }
 
 androidComponents {
@@ -131,15 +139,13 @@ androidComponents {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    // Exposed as api so the :conference dynamic feature (which depends on :app's
-    // ApplicationComponent) can resolve the types of these modules when Metro builds its graph.
-    // AGP 8 enforces stricter classpath isolation than AGP 4, which previously leaked these.
-    api project(':push')
-    api project(':call')
-    api project(':contact')
-    api project(':user')
-    api project(':core')
-    api project(':resources')
+    implementation project(':conference')
+    implementation project(':push')
+    implementation project(':call')
+    implementation project(':contact')
+    implementation project(':user')
+    implementation project(':core')
+    implementation project(':resources')
 
     debugImplementation libs.leakcanary
 
@@ -226,7 +232,7 @@ static void syncGoogleServicesJson(File target, String sourcePath) {
 
 apply plugin: 'com.google.gms.google-services'
 
-// Placeholder Firebase config for the e2e package (cat.xlagunas.viv.e2e.dev). It is not
+// Placeholder Firebase config for the e2e package (dev.xlagunas.viv.e2e.dev). It is not
 // a secret and is copied whenever it differs, like the main google-services.json above.
 copyE2eGoogleServicesJson(
         rootProject.file('.github/ci/google-services.placeholder.json'),

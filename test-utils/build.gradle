@@ -1,56 +1,40 @@
-apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 
-android {
-    namespace = 'cat.xlagunas.test_utils'
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-
-    defaultConfig {
+kotlin {
+    androidLibrary {
+        namespace = 'cat.xlagunas.test_utils'
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 24
-
-        consumerProguardFiles "consumer-rules.pro"
+        withHostTest {}
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+    iosArm64()
+    iosSimulatorArm64()
 
-    flavorDimensions "version"
-
-    productFlavors {
-        production {
+    sourceSets {
+        commonMain.dependencies {
+            api project(':test-utils-jvm')
+            implementation project(':core')
+            implementation project(':push')
+            api libs.kermit
+            api libs.coroutines.test
+            // KeyValueStoreContract declares tests
+            implementation libs.kotlin.test
         }
-
-        development {
+        androidMain.dependencies {
+            implementation libs.kotlin.test.junit
+            api libs.sqldelight.sqlite.driver
+            // RecordingPictureLoader
+            implementation libs.coil.compose
+            implementation libs.coil.test
         }
-    }
-
-    buildTypes {
-        release {
-            minifyEnabled = false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    lint {
-        targetSdk = 35
-    }
-    testOptions {
-        targetSdk = 35
     }
 }
 
-dependencies {
-    implementation libs.androidx.core.ktx
-    implementation libs.androidx.appcompat
-    implementation fileTree(dir: "libs", include: ["*.jar"])
-    implementation project(':core')
-    implementation project(':push')
-
-    api libs.kermit
-    api libs.coroutines.test
-    api libs.sqldelight.sqlite.driver
-    api project(':test-utils-jvm')
+// CI runs testDevelopmentDebugUnitTest; this module has no flavors, so alias it.
+tasks.register('testDevelopmentDebugUnitTest') {
+    dependsOn 'testAndroidHostTest'
 }

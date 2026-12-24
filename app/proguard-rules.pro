@@ -79,3 +79,10 @@
 -keep class org.jni_zero.** { *; }
 # Left out of the AAR; only referenced by JniZero.setJniClassLoader, which WebRTC never calls.
 -dontwarn org.jni_zero.JniZeroJni
+
+# Credential Manager loads its Play services provider by reflection (rule from the androidx.credentials
+# documentation).
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** {
+  *;
+}

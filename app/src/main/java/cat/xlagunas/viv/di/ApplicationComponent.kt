@@ -6,7 +6,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModelProvider
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.call.CallDataModule
-import cat.xlagunas.call.CallRepository
+import cat.xlagunas.conference.di.ConferenceDependencies
 import cat.xlagunas.contact.data.FriendConverter
 import cat.xlagunas.contact.di.ContactModule
 import cat.xlagunas.contact.domain.TimeProvider
@@ -15,18 +15,18 @@ import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.sql.VivDatabase
-import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.push.PushMessageRouter
 import cat.xlagunas.push.PushModule
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.UserModule
+import cat.xlagunas.user.auth.AuthenticationRepository
+import cat.xlagunas.user.social.SocialSignInFactory
 import cat.xlagunas.viv.push.PushMessageHandler
 import cat.xlagunas.viv.push.PushMessageProcessorsModule
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import io.ktor.client.HttpClient
-import okhttp3.OkHttpClient
 
 @DependencyGraph(
     AppScope::class,
@@ -43,14 +43,12 @@ import okhttp3.OkHttpClient
         CallDataModule::class,
     ],
 )
-interface ApplicationComponent {
+interface ApplicationComponent : ConferenceDependencies {
     fun friendDao(): FriendDao
 
     fun userDao(): UserDao
 
     fun userConverter(): UserConverter
-
-    fun coroutineDispatchers(): CoroutineDispatchers
 
     fun authTokenDataStore(): AuthDataStore
 
@@ -62,13 +60,9 @@ interface ApplicationComponent {
 
     fun friendConverter(): FriendConverter
 
-    fun okHttpClient(): OkHttpClient
-
     fun httpClient(): HttpClient
 
     fun context(): Context
-
-    fun application(): Application
 
     fun timeProvider(): TimeProvider
 
@@ -78,7 +72,9 @@ interface ApplicationComponent {
 
     fun pushMessageRouter(): PushMessageRouter
 
-    fun callRepository(): CallRepository
+    fun socialSignInFactory(): SocialSignInFactory
+
+    fun authenticationRepository(): AuthenticationRepository
 
     fun inject(pushMessageHandler: PushMessageHandler)
 

@@ -10,6 +10,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
 import cat.xlagunas.contact.data.ContactCacheImpl
 import cat.xlagunas.contact.domain.TimeProvider
+import cat.xlagunas.push.FirebasePushTokenSource
 import cat.xlagunas.push.PushTokenProviderImpl
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import kotlinx.coroutines.test.runTest
@@ -46,7 +47,7 @@ class LegacyPreferencesCompatibilityTest {
             val settings = ApplicationModule().provideKeyValueStore(context)
 
             val auth = AuthPreferenceDataStore(settings)
-            val push = PushTokenProviderImpl(settings)
+            val push = PushTokenProviderImpl(settings, FirebasePushTokenSource())
             val cache = ContactCacheImpl(settings, timeProvider)
 
             assertThat(auth.authToken()).isEqualTo("legacy-token")
@@ -61,7 +62,7 @@ class LegacyPreferencesCompatibilityTest {
         runTest {
             val settings = ApplicationModule().provideKeyValueStore(context)
             val auth = AuthPreferenceDataStore(settings)
-            val push = PushTokenProviderImpl(settings)
+            val push = PushTokenProviderImpl(settings, FirebasePushTokenSource())
             val cache = ContactCacheImpl(settings, timeProvider)
 
             auth.insertAuthToken("t")

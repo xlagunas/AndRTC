@@ -1,6 +1,5 @@
 package cat.xlagunas.viv
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -10,8 +9,10 @@ import cat.xlagunas.contact.ui.ContactFragment
 import cat.xlagunas.core.navigation.ConferenceEntry
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.user.login.LoginFragment
+import cat.xlagunas.user.notifications.NotificationsFragment
 import cat.xlagunas.user.profile.ProfileFragment
 import cat.xlagunas.user.register.RegisterFragment
+import cat.xlagunas.user.social.SocialRegisterFragment
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import kotlin.reflect.KClass
@@ -24,6 +25,7 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
         contactId: Long,
         contactName: String,
         contactUsername: String,
+        contactImageUrl: String?,
     ) {
         val activity =
             activityProvider.topActivity ?: run {
@@ -38,16 +40,16 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
                 .putExtra(ConferenceEntry.EXTRA_CONTACT_ID, contactId)
                 .putExtra(ConferenceEntry.EXTRA_CONTACT_NAME, contactName)
                 .putExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME, contactUsername)
-        try {
-            activity.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            // Only when the conference feature is not installed, e.g. a local install of the base APK.
-            log.e("Cannot start the call: the conference feature is not installed", e)
-        }
+                .putExtra(ConferenceEntry.EXTRA_CONTACT_IMAGE, contactImageUrl)
+        activity.startActivity(intent)
     }
 
     override fun navigateToContacts() {
         navigateToFragment(ContactFragment::class)
+    }
+
+    override fun navigateToNotifications() {
+        navigateToFragment(NotificationsFragment::class)
     }
 
     override fun navigateToProfile() {
@@ -60,6 +62,10 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
 
     override fun navigateToRegistration() {
         navigateToFragment(RegisterFragment::class, true)
+    }
+
+    override fun navigateToSocialRegistration() {
+        navigateToFragment(SocialRegisterFragment::class, true)
     }
 
     private fun navigateToFragment(
@@ -75,7 +81,7 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
             )}fragment to ${fragmentClass.simpleName}",
         )
         val fragmentManager = activity?.supportFragmentManager ?: return
-        // A root destination (contacts, Log in) starts a fresh stack, so back never returns to
+        // A root destination (contacts, Log in, the notifications page) starts a fresh stack, so back never returns to
         // a screen of the previous session, such as You after logging out.
         if (!addToBackStack) fragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         fragmentManager.commit {

@@ -1,6 +1,8 @@
 package cat.xlagunas.viv.push
 
+import cat.xlagunas.call.AndroidIncomingCallNotifier
 import cat.xlagunas.call.CallMessageProcessor
+import cat.xlagunas.call.IncomingCallNotifier
 import cat.xlagunas.contact.ui.ContactsMessageProcessor
 import cat.xlagunas.core.push.MessageProcessor
 import cat.xlagunas.core.push.MessageType
@@ -31,4 +33,7 @@ abstract class PushMessageProcessorsModule {
     @IntoMap
     @PushMessageProcessorKey(MessageType.CREATE_CALL)
     abstract fun provideCallsMessageProcessor(callMessageProcessor: CallMessageProcessor): MessageProcessor
+
+    @Binds
+    abstract fun provideIncomingCallNotifier(notifier: AndroidIncomingCallNotifier): IncomingCallNotifier
 }

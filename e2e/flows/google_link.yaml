@@ -1,0 +1,62 @@
+appId: dev.xlagunas.viv.e2e.dev
+---
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: google_link
+- runFlow: ../subflows/launch_app.yaml
+- tapOn:
+    id: login_username
+- inputText: anna
+# The keyboard can cover the password field on tall screens: close it before moving on.
+- hideKeyboard
+- tapOn:
+    id: login_password
+- inputText: secret
+- hideKeyboard
+- tapOn:
+    id: login_button
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: profile_name
+    timeout: 10000
+# On short screens the button starts right below the visible part, and Maestro takes it for visible:
+# scroll to the end first, which does nothing where everything fits.
+- scroll
+- scrollUntilVisible:
+    element:
+      id: profile_link_google
+# The e2e build signs in with a fake Google that needs no account.
+- tapOn:
+    id: profile_link_google
+- extendedWaitUntil:
+    visible: "Google linked to your account"
+    timeout: 10000
+- runScript:
+    file: ../scripts/assert_request.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      METHOD: POST
+      PATH: /user/identities
+      BODY_CONTAINS: e2e-id-token
+# The message covers "Log out" while it is shown.
+- extendedWaitUntil:
+    notVisible: "Google linked to your account"
+    timeout: 10000
+# Logging out also signs out of Google (nothing to do in e2e) and still lands on Log in.
+- tapOn:
+    id: logout_button
+- extendedWaitUntil:
+    visible:
+      id: login_username
+    timeout: 10000
