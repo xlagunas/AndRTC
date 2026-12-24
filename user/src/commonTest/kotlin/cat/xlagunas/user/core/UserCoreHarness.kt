@@ -31,6 +31,9 @@ import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
+import cat.xlagunas.user.social.SocialApi
+import cat.xlagunas.user.social.SocialRepository
+import cat.xlagunas.user.social.SocialRepositoryImpl
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
 import kotlin.time.Duration
@@ -89,6 +92,8 @@ class UserCoreHarness(
             PushTokenApi(ktorClient),
             dispatchers,
         )
+
+    fun socialRepository(): SocialRepository = SocialRepositoryImpl(SocialApi(ktorClient), authenticationRepository)
 
     fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, appMessages) }
 

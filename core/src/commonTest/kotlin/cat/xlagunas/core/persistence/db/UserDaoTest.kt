@@ -119,6 +119,23 @@ class UserDaoTest {
         }
 
     @Test
+    fun givenExistingUser_whenReplace_thenOneRowWithNewValues() =
+        runTest {
+            val userDao = userDao()
+            val friendDao = friendDao()
+            userDao.insert(user(10))
+            friendDao.insert(FriendEntity(100, 10, "friend100", "Friend", "f100@email.com", "", "ACCEPTED"))
+
+            userDao.replace(user(10).copy(firstName = "Other", imageUrl = "https://p/a"))
+
+            assertThat(userDao.findUser()).isEqualTo(user(10).copy(firstName = "Other", imageUrl = "https://p/a"))
+            userDao.observeUserCount().test { assertThat(awaitItem()).isEqualTo(1) }
+            assertThat(
+                friendDao.observeUserFriends(10).first(),
+            ).isEqualTo(listOf(FriendEntity(100, 10, "friend100", "Friend", "f100@email.com", "", "ACCEPTED")))
+        }
+
+    @Test
     fun givenUserWithFriends_whenClearingAll_thenBothTablesEmpty() =
         runTest {
             val userDao = userDao()

@@ -37,16 +37,20 @@ class AuthenticationRepositoryImpl(
     }
 
     override suspend fun login(authenticationCredentials: AuthenticationCredentials) {
+        val authToken =
+            authenticationApi.loginUser(
+                AuthDto(
+                    authenticationCredentials.username,
+                    authenticationCredentials.password,
+                ),
+            )
+        startSession(authToken.token)
+    }
+
+    override suspend fun startSession(token: String) {
         var persisted = false
         try {
-            val authToken =
-                authenticationApi.loginUser(
-                    AuthDto(
-                        authenticationCredentials.username,
-                        authenticationCredentials.password,
-                    ),
-                )
-            withContext(dispatchers.io) { insertAuthToken(authToken.token) }
+            withContext(dispatchers.io) { insertAuthToken(token) }
             val entity = userConverter.toUserEntity(authenticationApi.getUser())
             // Validate before any write, so a response without id leaves no user row behind.
             val userId = entity.id ?: throw IllegalStateException()
@@ -57,14 +61,20 @@ class AuthenticationRepositoryImpl(
             }
             log.i("Successfully logged in user")
         } catch (e: Throwable) {
-            // A failure (or cancellation) after /auth must not leave a half-logged-in token
-            // behind: the interceptor would attach it to every later request. Runs outside
-            // withContext, which would refuse to start in a cancelled coroutine. Once the
-            // login is fully persisted (row and current user id) the token is kept, so a
-            // late cancellation cannot leave a user row without a token.
+            // A failure (or cancellation) after the token was issued must not leave a
+            // half-logged-in token behind: the interceptor would attach it to every later
+            // request. Runs outside withContext, which would refuse to start in a cancelled
+            // coroutine. Once the login is fully persisted (row and current user id) the token
+            // is kept, so a late cancellation cannot leave a user row without a token.
             if (!persisted) dataStore.deleteAuthToken()
             throw e
         }
+    }
+
+    override suspend fun refreshUser() {
+        val entity = userConverter.toUserEntity(authenticationApi.getUser())
+        checkNotNull(entity.id)
+        userDao.replace(entity)
     }
 
     override fun authToken(): String? = dataStore.authToken()
