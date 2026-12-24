@@ -5,6 +5,7 @@ import cat.xlagunas.resources.error_unknown
 import cat.xlagunas.resources.social_already_linked
 import cat.xlagunas.resources.social_email_not_verified
 import cat.xlagunas.resources.social_identity_in_use
+import cat.xlagunas.resources.social_link_unavailable
 import cat.xlagunas.resources.social_no_account
 import cat.xlagunas.resources.social_unavailable
 import org.jetbrains.compose.resources.StringResource
@@ -24,3 +25,7 @@ fun SocialLoginFailure.message(): StringResource =
                 else -> Res.string.error_unknown
             }
     }
+
+/** [message] for a user who is already logged in: it must not suggest logging in with a password. */
+fun SocialLoginFailure.linkMessage(): StringResource =
+    message().let { if (it == Res.string.social_unavailable) Res.string.social_link_unavailable else it }

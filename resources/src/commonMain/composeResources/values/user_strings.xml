@@ -50,6 +50,7 @@
     <string name="profile_notifications_off">Notifications are off</string>
     <string name="profile_notifications_off_hint">Turn them on to receive calls</string>
     <string name="social_link_google">Link Google account</string>
+    <string name="social_link_unavailable">Google is not available right now. Try again later.</string>
     <string name="social_already_linked">Your account already has another Google account</string>
     <string name="social_identity_in_use">That Google account belongs to another Viv user</string>
 </resources>

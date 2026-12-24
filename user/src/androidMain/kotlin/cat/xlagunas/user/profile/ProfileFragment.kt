@@ -24,7 +24,7 @@ import cat.xlagunas.resources.logout_error
 import cat.xlagunas.resources.retry
 import cat.xlagunas.resources.social_linked
 import cat.xlagunas.user.social.SocialSignInEffect
-import cat.xlagunas.user.social.message
+import cat.xlagunas.user.social.linkMessage
 import cat.xlagunas.user.social.socialSignIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -104,7 +104,7 @@ class ProfileFragment : Fragment() {
         val message =
             when (state) {
                 LinkState.Linked -> Res.string.social_linked
-                is LinkState.Failed -> state.reason.message()
+                is LinkState.Failed -> state.reason.linkMessage()
                 else -> return
             }
         displayMessage(getString(message))
