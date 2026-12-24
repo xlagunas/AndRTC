@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cat.xlagunas.designsystem.theme.VivTheme
+import coil3.compose.AsyncImage
 
 /** Avatar background colours; every entry has a contrast of at least 4.5 with white text. */
 val VivAvatarPalette: List<Color> =
@@ -68,13 +70,21 @@ private fun firstCodePoint(word: String): String =
         word.substring(0, 1)
     }
 
-/** Circle with the initials of [name] on a colour derived from [key]. Decorative: it has no semantics of its own. */
+/** [value] when it is a picture that can be downloaded, only `https`; null otherwise. */
+internal fun pictureUrl(value: String?): String? = value?.takeIf { it.startsWith("https://") }
+
+/**
+ * Circle with the initials of [name] on a colour derived from [key], and the picture at [imageUrl] over
+ * them once it is loaded. Without a picture, or when it cannot be downloaded, the initials stay.
+ * Decorative: it has no semantics of its own.
+ */
 @Composable
 fun VivAvatar(
     name: String,
     key: String,
     modifier: Modifier = Modifier,
     size: Dp = 36.dp,
+    imageUrl: String? = null,
 ) {
     Box(
         modifier = modifier.clearAndSetSemantics {}.size(size).clip(CircleShape).background(avatarColor(key)),
@@ -87,6 +97,14 @@ fun VivAvatar(
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.labelLarge,
         )
+        pictureUrl(imageUrl)?.let { url ->
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
     }
 }
 
