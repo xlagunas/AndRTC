@@ -206,7 +206,8 @@ Measured in **release builds on a physical iPhone** with Instruments; debug buil
 - Swift implementations: kept thin. What can be tested without a device gets XCTest; the rest is in a manual
   call checklist per phase (both directions, Wi-Fi, mobile data, lost connection, mute, camera, hang up).
 - Maestro flows: the same files for both platforms, with the app id as a parameter.
-- iOS CI stays optional: macOS runners have been unreliable. Run it locally before each iOS PR **(call)**.
+- iOS CI runs the shared tests and builds the app on PRs that can affect iOS, but it is not a required
+  check: macOS runners have been unreliable. The Maestro flows on iOS are run locally before each iOS PR **(call)**.
 
 ## Builder's calls
 
