@@ -35,6 +35,7 @@ import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.user.social.PendingSocialLogin
 import cat.xlagunas.user.social.SocialApi
 import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.user.social.SocialRepository
 import cat.xlagunas.user.social.SocialRepositoryImpl
 import io.ktor.client.HttpClient
@@ -108,6 +109,12 @@ class UserCoreHarness(
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
     fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
+
+    fun socialRegisterViewModel() =
+        viewModel { SocialRegisterViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
+
+    /** Clears every ViewModel, as leaving its screen does. */
+    fun leaveScreens() = viewModelStore.clear()
 
     /**
      * Returns once the backend has no request in flight and the client work each response

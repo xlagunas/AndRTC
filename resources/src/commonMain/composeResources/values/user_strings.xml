@@ -30,4 +30,11 @@
     <string name="social_no_account">Add a Google account to this phone and try again</string>
     <string name="social_unavailable">Google sign-in is not available right now. You can use your password.</string>
     <string name="social_email_not_verified">Verify your email with Google first</string>
+    <string name="social_register_title">Choose your username</string>
+    <string name="social_signed_in_as">Signed in as %1$s</string>
+    <string name="social_last_name_hint">Helps friends find you</string>
+    <string name="social_create_account">Create account</string>
+    <string name="social_have_account">I already have an account</string>
+    <string name="social_username_taken">That username is taken. Use %1$s?</string>
+    <string name="social_account_changed">You picked another Google account. Check your details.</string>
 </resources>

@@ -29,4 +29,11 @@
     <string name="social_no_account">Añade una cuenta de Google a este teléfono y vuelve a intentarlo</string>
     <string name="social_unavailable">Ahora mismo no se puede iniciar sesión con Google. Puedes usar tu contraseña.</string>
     <string name="social_email_not_verified">Primero verifica tu correo con Google</string>
+    <string name="social_register_title">Elige tu nombre de usuario</string>
+    <string name="social_signed_in_as">Has iniciado sesión como %1$s</string>
+    <string name="social_last_name_hint">Ayuda a tus amigos a encontrarte</string>
+    <string name="social_create_account">Crear cuenta</string>
+    <string name="social_have_account">Ya tengo una cuenta</string>
+    <string name="social_username_taken">Ese nombre de usuario ya está en uso. ¿Usar %1$s?</string>
+    <string name="social_account_changed">Has elegido otra cuenta de Google. Revisa tus datos.</string>
 </resources>
