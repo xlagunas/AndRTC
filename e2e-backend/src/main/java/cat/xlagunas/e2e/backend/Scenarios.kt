@@ -1,5 +1,6 @@
 package cat.xlagunas.e2e.backend
 
+import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.RouteTable
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
@@ -34,6 +35,12 @@ object Scenarios {
                 routes.socialNonce()
                 routes.respondTo("POST", "/auth/social", ok("user/social_registration_required.json"))
                 routes.respondTo("POST", "/auth/social/register", ok("user/social_authenticated.json"))
+                routes.authenticatedUser()
+                routes.contactList("contact/contact_list_empty.json")
+            },
+            "google_link" to { routes ->
+                routes.socialNonce()
+                routes.respondTo("POST", "/user/identities", FakeResponse(code = 204))
                 routes.authenticatedUser()
                 routes.contactList("contact/contact_list_empty.json")
             },

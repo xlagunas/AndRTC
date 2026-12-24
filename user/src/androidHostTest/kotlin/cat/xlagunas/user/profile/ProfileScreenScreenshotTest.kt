@@ -23,6 +23,7 @@ class ProfileScreenScreenshotTest {
         userState: ProfileUserState = ProfileUserState.Loaded(User(3, "anna", "Anna", "Puig", "anna@example.com", "", null)),
         logoutState: LogoutState = LogoutState.Idle,
         notificationsOff: Boolean = false,
+        linkState: LinkState = LinkState.Idle,
     ) = composeRule.captureVivScreenshot(name = name, darkTheme = darkTheme) {
         ProfileScreen(
             userState = userState,
@@ -31,6 +32,8 @@ class ProfileScreenScreenshotTest {
             onBack = {},
             onLogout = {},
             onOpenNotificationSettings = {},
+            linkState = linkState,
+            onLinkGoogle = {},
         )
     }
 

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -29,11 +30,13 @@ class ProfileScreenTest {
     private var backClicks = 0
     private var logoutClicks = 0
     private var settingsClicks = 0
+    private var linkClicks = 0
 
     private fun show(
         userState: ProfileUserState = ProfileUserState.Loaded(anna),
         logoutState: LogoutState = LogoutState.Idle,
         notificationsOff: Boolean = false,
+        linkState: LinkState = LinkState.Idle,
     ) {
         composeRule.setContent {
             VivTheme {
@@ -44,6 +47,8 @@ class ProfileScreenTest {
                     onBack = { backClicks++ },
                     onLogout = { logoutClicks++ },
                     onOpenNotificationSettings = { settingsClicks++ },
+                    linkState = linkState,
+                    onLinkGoogle = { linkClicks++ },
                 )
             }
         }
@@ -124,6 +129,44 @@ class ProfileScreenTest {
         composeRule.onNodeWithTag("profile_back").performClick()
 
         assertThat(backClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenLoadedUser_whenLinkGoogleClicked_thenCallsOnLinkGoogle() {
+        show()
+
+        composeRule.onNodeWithTag("profile_link_google").performScrollTo().assertTextContains("Link Google account")
+        composeRule.onNodeWithTag("profile_link_google").performClick()
+
+        assertThat(linkClicks).isEqualTo(1)
+    }
+
+    @Test
+    fun givenLinked_whenShown_thenButtonStaysAvailable() {
+        show(linkState = LinkState.Linked)
+
+        composeRule.onNodeWithTag("profile_link_google").assertIsEnabled()
+    }
+
+    @Test
+    fun givenLinking_whenShown_thenLinkButtonDisabled() {
+        show(linkState = LinkState.Working)
+
+        composeRule.onNodeWithTag("profile_link_google").assertIsNotEnabled()
+    }
+
+    @Test
+    fun givenPickerOpen_whenShown_thenLinkButtonDisabled() {
+        show(linkState = LinkState.RequestingCredential("nonce"))
+
+        composeRule.onNodeWithTag("profile_link_google").assertIsNotEnabled()
+    }
+
+    @Test
+    fun givenLogoutInProgress_whenShown_thenLinkButtonDisabled() {
+        show(logoutState = LogoutState.InProgress)
+
+        composeRule.onNodeWithTag("profile_link_google").assertIsNotEnabled()
     }
 
     private companion object {
