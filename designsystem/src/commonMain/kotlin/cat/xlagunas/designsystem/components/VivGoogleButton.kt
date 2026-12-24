@@ -67,7 +67,7 @@ fun VivGoogleButton(
     }
 }
 
-/** The standard colour "G", from the SVG of Google's own web button. */
+/** The standard colour "G", drawn in code. It is not Google's official logo file. */
 private val googleLogo: ImageVector by lazy {
     ImageVector
         .Builder(name = "GoogleLogo", defaultWidth = 18.dp, defaultHeight = 18.dp, viewportWidth = 48f, viewportHeight = 48f)
