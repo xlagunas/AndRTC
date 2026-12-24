@@ -3,7 +3,8 @@
 The iOS app draws its screens with Compose. This page records whether they feel as smooth as native ones,
 measured on a real iPhone with a Release build. The simulator and Debug builds do not count.
 
-**Status: not measured yet.** Everything needed is ready; it takes an iPhone in Developer Mode and an Apple ID in Xcode.
+**Status: the Compose navigation failed; UIKit navigation is planned** (`docs/superpowers/plans/2026-12-25-ios-native-navigation.md`).
+The table below is for the final version. See "First measurements" for what led to the change.
 
 ## Pass
 
@@ -50,6 +51,24 @@ Phone, iOS version, commit and date: pending. Three recordings of each; the wors
 | First scroll of 200 contacts while pictures load | | | |
 | Add contact sheet with the keyboard | | | |
 | Cold launch | | | |
+
+## First measurements
+
+iPhone 15 Pro Max, iOS 27.2.1, 2026-12-24 and 25. Hitch ratio in ms/s of each recording.
+
+| Scenario | Compose navigation | UIKit prototype |
+|---|---|---|
+| Scroll of 200 contacts, pictures already cached | 0.0 / 1.0 / 0.0 | not measured |
+| Contacts → You → back, buttons and swipes (*) | 13.6 / 8.1 / 13.4 | 0.0 / 0.0 / 2.1 |
+| The same, followed by the Add contact sheet | 27.5 / 8.7 / 17.5 | 3.2 / 70.8 / 3.4 |
+
+(*) The part of each recording before the sheet, cut by hand from the trace, so it is approximate.
+
+- With Compose the back swipe always closed at the same speed, and the owner noticed. The prototype felt very fluid.
+- The 70.8 is one stop of 1.4 s on the first tap on a text field. Without it that recording gives about 6.
+- The first keyboard stopped the app for 0.8 s with Compose and 0.9 and 1.4 s with the prototype. Its cause is
+  being studied in the plan.
+- Two prototype recordings have a gap of 3.2 and 1.9 s without samples, in the sheet part. Probably the recorder failed, but it is not proved.
 
 ## If something fails
 

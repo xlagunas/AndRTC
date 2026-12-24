@@ -41,11 +41,14 @@ so the design keeps the UI replaceable with as few changes as possible.
 
 **Navigation library**
 
-- **JetBrains Navigation (chosen).** Brings the back swipe, transitions, ViewModel scope per screen and
+- **JetBrains Navigation (chosen first, replaced on 2026-12-25).** Brings the back swipe, transitions, ViewModel scope per screen and
   state restoration. It draws like any Compose animation, so it costs the same as our own.
 - Our own list of screens: no dependency, but all of the above by hand.
-- `UINavigationController` with one Compose controller per screen: system transitions, which stay smooth when
-  the app is busy, but a separate navigation for iOS. Kept as the fallback if the measurements fail.
+- **`UINavigationController` with one Compose controller per screen (chosen on 2026-12-25).** System transitions,
+  which stay smooth when the app is busy, but a separate navigation for iOS. It was the fallback, and the first
+  measurement on an iPhone failed: Compose closes a screen at a fixed speed, whatever the speed of the finger.
+  The owner tried a prototype and chose it. What the screens draw stays shared, and Android is not affected.
+  Plan: `docs/superpowers/plans/2026-12-25-ios-native-navigation.md`.
 
 **How two UIs would live together**
 
@@ -88,7 +91,7 @@ so the design keeps the UI replaceable with as few changes as possible.
 | `IncomingCallNotifier` | CallKit |
 | `NotificationAccess` | `UNUserNotificationCenter` |
 | `SocialSignIn`, `SocialSignOut` | GoogleSignIn (phase 4) |
-| `Navigator` | JetBrains Navigation, in `shared` |
+| `Navigator` | `UINavigationController`, in `shared` (`iosMain`) |
 
 ## Keeping the UI replaceable
 
@@ -182,7 +185,7 @@ enough for now **(call)**. Before opening it to external testers, check whether 
 
 ### 5. Decide the UI
 With real use: keep Compose, move single screens, or run the A/B test above. Android moves to the shared root
-at any point after phase 1, in its own PR.
+at any point after phase 1, in its own PR, reusing the shared screens with its own navigation.
 
 ## Fluidity
 
@@ -190,7 +193,7 @@ Measured in **release builds on a physical iPhone** with Instruments; debug buil
 
 | When | What | If it fails |
 |---|---|---|
-| End of phase 1 | Forward and back between screens, slow and fast back swipes, contact list scroll while data and pictures load | Optimise, then `UINavigationController` behind `Navigator` |
+| End of phase 1 | Forward and back between screens, slow and fast back swipes, contact list scroll while data and pictures load | Failed on 2026-12-25: `UINavigationController` behind `Navigator` |
 | Start of phase 2 | Real video with controls appearing and disappearing | Optimise, then the call screen in SwiftUI |
 
 - Target: no visible hitches at 60 Hz, and 120 Hz on Pro iPhones (needs an `Info.plist` key).
