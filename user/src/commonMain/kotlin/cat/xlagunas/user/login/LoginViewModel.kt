@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.core.message.AppMessages
+import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.push.PushTokenRepository
 import cat.xlagunas.user.auth.AuthenticationCredentials
@@ -25,6 +26,7 @@ class LoginViewModel(
     private val pushTokenRepository: PushTokenRepository,
     private val navigator: Navigator,
     private val appMessages: AppMessages,
+    private val homeEntry: HomeEntry,
 ) : ViewModel() {
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Idle)
     val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
@@ -61,7 +63,7 @@ class LoginViewModel(
         _loginState.value = SuccessLoginState
         // Shown by the contacts home: a snackbar here would outlive this screen and cover its FAB.
         appMessages.post(AppMessage.WelcomeBack(username))
-        navigator.navigateToContacts()
+        homeEntry.open()
     }
 
     private fun handleErrorState(throwable: Throwable) {

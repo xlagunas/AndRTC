@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import app.cash.sqldelight.db.SqlDriver
+import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.KeyValueStore
@@ -13,6 +14,7 @@ import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.createVivDatabase
 import cat.xlagunas.test.db.jdbcInMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.FakeNotificationAccess
 import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.RecordingNavigator
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -36,6 +38,7 @@ class MainCoreHarness(
     rule: CoreTestRule,
 ) {
     val navigator = RecordingNavigator()
+    val notificationAccess = FakeNotificationAccess()
 
     // Same preferences file as ApplicationModule.provideSharedPreference.
     private val settings: KeyValueStore = InMemoryKeyValueStore()
@@ -63,11 +66,13 @@ class MainCoreHarness(
             settings,
         )
 
+    private val homeEntry = HomeEntry(navigator, notificationAccess, settings)
+
     fun mainViewModel(): MainViewModel {
         val factory =
             object : ViewModelProvider.Factory {
                 override fun <V : ViewModel> create(modelClass: Class<V>): V =
-                    modelClass.cast(MainViewModel(authenticationRepository, navigator))!!
+                    modelClass.cast(MainViewModel(authenticationRepository, navigator, homeEntry))!!
             }
         return ViewModelProvider(viewModelStore, factory)[MainViewModel::class.java]
     }

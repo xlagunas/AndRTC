@@ -27,6 +27,7 @@ import cat.xlagunas.push.PushTokenProviderImpl
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.http.fixture
 import cat.xlagunas.user.login.LoginViewModel
+import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.viv.BuildConfig
@@ -277,6 +278,7 @@ class ApplicationGraphTest {
                 ContactViewModel::class.java,
                 AddContactViewModel::class.java,
                 ProfileViewModel::class.java,
+                NotificationsViewModel::class.java,
             )
     }
 }

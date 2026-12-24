@@ -26,4 +26,10 @@
     <string name="profile_back">Enrere</string>
     <string name="profile_details">Dades</string>
     <string name="profile_logout">Tanca la sessió</string>
+    <string name="notifications_title">Perquè et puguin trucar</string>
+    <string name="notifications_explain">Viv fa servir les notificacions per avisar-te quan algú et truca. Sense notificacions, perds la trucada.</string>
+    <string name="notifications_allow">Permet</string>
+    <string name="notifications_not_now">Ara no</string>
+    <string name="profile_notifications_off">Notificacions desactivades</string>
+    <string name="profile_notifications_off_hint">Activa-les per rebre trucades</string>
 </resources>

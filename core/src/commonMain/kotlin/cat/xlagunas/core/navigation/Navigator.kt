@@ -9,6 +9,9 @@ interface Navigator {
 
     fun navigateToContacts()
 
+    /** The page that explains why the app asks for notifications. */
+    fun navigateToNotifications()
+
     fun navigateToProfile()
 
     fun navigateToLogin()
