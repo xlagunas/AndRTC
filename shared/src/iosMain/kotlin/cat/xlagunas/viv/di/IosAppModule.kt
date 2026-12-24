@@ -20,8 +20,11 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.plugins.HttpTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** What only the iOS graph provides. */
 @BindingContainer
@@ -38,10 +41,7 @@ class IosAppModule {
     fun provideHttpClient(
         authDataStore: AuthDataStore,
         @BaseUrl baseUrl: String,
-    ): HttpClient =
-        HttpClientFactory.ktorClient(Darwin.create(), baseUrl) {
-            install(AuthHeaderPlugin(authDataStore))
-        }
+    ): HttpClient = iosHttpClient(authDataStore, baseUrl)
 
     @Provides
     fun provideNotificationAccess(access: IosNotificationAccess): NotificationAccess = access
@@ -56,3 +56,14 @@ class IosAppModule {
     @Provides
     fun provideSocialSignOut(): SocialSignOut = SocialSignOut { }
 }
+
+/** Without a limit, iOS waits 60 s for a server that says nothing for [silence]. */
+internal fun iosHttpClient(
+    authDataStore: AuthDataStore,
+    baseUrl: String,
+    silence: Duration = 10.seconds,
+): HttpClient =
+    HttpClientFactory.ktorClient(Darwin.create(), baseUrl) {
+        install(AuthHeaderPlugin(authDataStore))
+        install(HttpTimeout) { socketTimeoutMillis = silence.inWholeMilliseconds }
+    }

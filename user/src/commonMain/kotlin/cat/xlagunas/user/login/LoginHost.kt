@@ -20,7 +20,12 @@ fun LoginHost(
             // The contacts home shows the welcome message (see AppMessages).
             is SuccessLoginState -> Unit
             is InvalidLoginState -> messages.show { getString(current.error.message()) }
-            is LoginState.Idle, is LoginState.Loading, is LoginState.RequestingCredential -> return@LaunchedEffect
+            // The last error says nothing about this attempt, and must not follow the person into contacts.
+            is LoginState.Loading -> {
+                messages.dismiss()
+                return@LaunchedEffect
+            }
+            is LoginState.Idle, is LoginState.RequestingCredential -> return@LaunchedEffect
         }
         viewModel.onLoginResultHandled()
     }

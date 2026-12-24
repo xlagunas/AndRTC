@@ -39,6 +39,8 @@ import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakeNotificationPermission
 import cat.xlagunas.test.utils.NavigationCall
 import cat.xlagunas.test.utils.http.FakeBackend
+import cat.xlagunas.test.utils.http.ResponseGate
+import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.core.UserCoreHarness
@@ -49,6 +51,9 @@ import cat.xlagunas.user.register.RegisterHost
 import kotlinx.coroutines.CompletableDeferred
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
+
+// Much less than what a message stays on screen (10 s).
+private const val SOON_MILLIS = 1_000L
 
 /** The connection between ViewModels and screens that every Compose root shares. */
 @OptIn(ExperimentalTestApi::class)
@@ -103,6 +108,47 @@ class HostsIosTest {
             waitUntil(timeoutMillis = 20_000) { count(error) == 0 }
             waitForIdle()
             assertThat(count(error)).isEqualTo(0)
+        }
+
+    @Test
+    fun givenTwoFailedLogins_whenThirdStarts_thenNoOldErrorIsLeft() =
+        hostTest {
+            backend.respondTo("POST", "/auth", httpError(401))
+            val viewModel = harness.loginViewModel()
+            val error = getString(Res.string.error_authentication)
+            show { LoginHost(viewModel, it) }
+            onNodeWithTag("login_username").performTextInput("anna")
+            onNodeWithTag("login_password").performTextInput("wrong")
+            onNodeWithTag("login_button").performClick()
+            awaitText(error)
+            onNodeWithTag("login_button").performClick()
+            waitUntil(timeoutMillis = 5_000) { backend.requests.size == 2 }
+            awaitText(error)
+
+            val answer = ResponseGate()
+            backend.respondTo("POST", "/auth", httpError(401).heldBy(answer))
+            onNodeWithTag("login_button").performClick()
+            mainClock.advanceTimeBy(SOON_MILLIS)
+            waitForIdle()
+
+            assertThat(count(error)).isEqualTo(0)
+            answer.release()
+        }
+
+    @Test
+    fun givenNewMessage_whenShown_thenReplacesTheOneOnScreen() =
+        hostTest {
+            lateinit var messages: VivMessages
+            show { messages = it }
+
+            runOnUiThread { messages.show { "First" } }
+            awaitText("First")
+            runOnUiThread { messages.show { "Second" } }
+            mainClock.advanceTimeBy(SOON_MILLIS)
+            waitForIdle()
+
+            assertThat(count("First")).isEqualTo(0)
+            assertThat(count("Second")).isEqualTo(1)
         }
 
     @Test
@@ -193,6 +239,29 @@ class HostsIosTest {
             onNodeWithTag("profile_notifications_off").assertIsDisplayed()
             onNodeWithTag("profile_notifications_off").performClick()
             assertThat(permission.settingsOpened).isEqualTo(1)
+        }
+
+    // iOS has no switch in its settings until the app has asked once.
+    @Test
+    fun givenPermissionNeverAsked_whenNotificationsRowTapped_thenAsksInsteadOfOpeningSettings() =
+        hostTest {
+            harness.givenLoggedInUser()
+            harness.notificationAccess.enabled = false
+            harness.notificationAccess.permissionNeeded = true
+            permission.onRequest = {
+                harness.notificationAccess.enabled = true
+                harness.notificationAccess.permissionNeeded = false
+            }
+            val viewModel = harness.profileViewModel()
+            show { ProfileHost(viewModel, it, permission, onBack = {}) }
+            waitUntil { onAllNodesWithTag("profile_notifications_off").fetchSemanticsNodes().isNotEmpty() }
+
+            onNodeWithTag("profile_notifications_off").performClick()
+            waitForIdle()
+
+            assertThat(permission.requests).isEqualTo(1)
+            assertThat(permission.settingsOpened).isEqualTo(0)
+            onNodeWithTag("profile_notifications_off").assertDoesNotExist()
         }
 
     private class TestLifecycleOwner : LifecycleOwner {
