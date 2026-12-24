@@ -1,7 +1,7 @@
 # E2E tests (Maestro)
 
 Black-box flows that run the `e2e` flavor of the app against `e2e-backend`, a JVM fake backend.
-App id: `cat.xlagunas.viv.e2e.dev`.
+App id: `dev.xlagunas.viv.e2e.dev`.
 
 ## Prerequisites
 

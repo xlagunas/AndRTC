@@ -1,4 +1,4 @@
-appId: cat.xlagunas.viv.e2e.dev
+appId: dev.xlagunas.viv.e2e.dev
 ---
 # Launches the app and waits for its first screen: Log in when logged out (login_username) or the
 # contacts screen when logged in (search). The id is a regex, so one wait covers both states.
