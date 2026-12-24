@@ -12,6 +12,7 @@ import cat.xlagunas.user.login.LoginFragment
 import cat.xlagunas.user.notifications.NotificationsFragment
 import cat.xlagunas.user.profile.ProfileFragment
 import cat.xlagunas.user.register.RegisterFragment
+import cat.xlagunas.user.social.SocialRegisterFragment
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import kotlin.reflect.KClass
@@ -61,6 +62,10 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
 
     override fun navigateToRegistration() {
         navigateToFragment(RegisterFragment::class, true)
+    }
+
+    override fun navigateToSocialRegistration() {
+        navigateToFragment(SocialRegisterFragment::class, true)
     }
 
     private fun navigateToFragment(

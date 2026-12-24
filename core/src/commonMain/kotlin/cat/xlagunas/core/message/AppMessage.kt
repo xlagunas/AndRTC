@@ -6,4 +6,9 @@ sealed interface AppMessage {
     data class WelcomeBack(
         val username: String,
     ) : AppMessage
+
+    /** Shown instead of the welcome message after logging in to link Google. */
+    data object GoogleLinked : AppMessage
+
+    data object GoogleNotLinked : AppMessage
 }

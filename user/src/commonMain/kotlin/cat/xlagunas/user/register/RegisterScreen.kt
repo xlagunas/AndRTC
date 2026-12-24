@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cat.xlagunas.designsystem.brand.VivMark
+import cat.xlagunas.designsystem.components.VivGoogleButton
 import cat.xlagunas.designsystem.components.VivPrimaryButton
 import cat.xlagunas.designsystem.components.VivTextField
 import cat.xlagunas.designsystem.platform.exposeTestTags
@@ -45,11 +46,14 @@ import cat.xlagunas.resources.register_email_invalid
 import cat.xlagunas.resources.register_field_required
 import cat.xlagunas.resources.register_subtitle
 import cat.xlagunas.resources.register_title
+import cat.xlagunas.resources.social_continue_google
+import cat.xlagunas.user.social.OrDivider
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Register screen. [state] is the current [RegistrationState]; the button is disabled while it is
  * [RegistrationState.Loading]. An invalid form shows inline errors and never reaches [onRegister].
+ * [onGoogle] adds "Continue with Google"; null hides it. While [googleBusy], registering is disabled.
  */
 @Composable
 fun RegisterScreen(
@@ -57,6 +61,9 @@ fun RegisterScreen(
     onRegister: (RegisterForm) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onGoogle: (() -> Unit)? = null,
+    googleEnabled: Boolean = true,
+    googleBusy: Boolean = false,
 ) {
     var username by rememberSaveable { mutableStateOf("") }
     var firstName by rememberSaveable { mutableStateOf("") }
@@ -139,9 +146,18 @@ fun RegisterScreen(
                     showErrors = true
                     if (!RegisterFormValidator.validate(form).hasErrors) onRegister(form)
                 },
-                enabled = state != RegistrationState.Loading,
+                enabled = !googleBusy && state != RegistrationState.Loading,
                 modifier = Modifier.fillMaxWidth().testTag("register_button"),
             )
+            if (onGoogle != null) {
+                OrDivider()
+                VivGoogleButton(
+                    text = stringResource(Res.string.social_continue_google),
+                    onClick = onGoogle,
+                    enabled = googleEnabled,
+                    modifier = Modifier.fillMaxWidth().testTag("register_google"),
+                )
+            }
             TextButton(onClick = onBack, modifier = Modifier.testTag("register_back")) {
                 Text(stringResource(Res.string.register_back))
             }

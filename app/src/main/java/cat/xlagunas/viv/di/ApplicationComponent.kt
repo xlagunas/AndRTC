@@ -19,6 +19,8 @@ import cat.xlagunas.push.PushMessageRouter
 import cat.xlagunas.push.PushModule
 import cat.xlagunas.user.UserConverter
 import cat.xlagunas.user.UserModule
+import cat.xlagunas.user.auth.AuthenticationRepository
+import cat.xlagunas.user.social.SocialSignInFactory
 import cat.xlagunas.viv.push.PushMessageHandler
 import cat.xlagunas.viv.push.PushMessageProcessorsModule
 import dev.zacsweers.metro.AppScope
@@ -69,6 +71,10 @@ interface ApplicationComponent : ConferenceDependencies {
     fun viewModelProvider(): ViewModelProvider.Factory
 
     fun pushMessageRouter(): PushMessageRouter
+
+    fun socialSignInFactory(): SocialSignInFactory
+
+    fun authenticationRepository(): AuthenticationRepository
 
     fun inject(pushMessageHandler: PushMessageHandler)
 

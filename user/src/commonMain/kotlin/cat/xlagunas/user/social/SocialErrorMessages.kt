@@ -1,0 +1,22 @@
+package cat.xlagunas.user.social
+
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.error_unknown
+import cat.xlagunas.resources.social_email_not_verified
+import cat.xlagunas.resources.social_no_account
+import cat.xlagunas.resources.social_unavailable
+import org.jetbrains.compose.resources.StringResource
+
+/** For the screens: ViewModels expose the [SocialLoginFailure] itself. */
+fun SocialLoginFailure.message(): StringResource =
+    when (this) {
+        is SocialLoginFailure.SignIn ->
+            if (failure == SocialSignInFailure.NoAccount) Res.string.social_no_account else Res.string.social_unavailable
+
+        is SocialLoginFailure.Server ->
+            when (error) {
+                SocialError.UnsupportedProvider, SocialError.ProviderUnavailable -> Res.string.social_unavailable
+                SocialError.EmailNotVerified -> Res.string.social_email_not_verified
+                else -> Res.string.error_unknown
+            }
+    }

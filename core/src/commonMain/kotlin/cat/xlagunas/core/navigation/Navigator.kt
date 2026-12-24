@@ -18,4 +18,7 @@ interface Navigator {
     fun navigateToLogin()
 
     fun navigateToRegistration()
+
+    /** The "Choose your username" screen of a new Google user. */
+    fun navigateToSocialRegistration()
 }

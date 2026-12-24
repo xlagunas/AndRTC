@@ -28,6 +28,7 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -312,6 +313,23 @@ class FakeBackendTest {
             assertThat(withTimeoutOrNull(300.milliseconds) { call.await() }).isNull()
             gate.release()
             assertThat(withTimeout(5.seconds) { call.await() }).isEqualTo(200 to """{"value":"hello"}""")
+        }
+
+    @Test
+    fun givenRequestReceived_whenRouteChanges_thenItKeepsTheFirstResponse() =
+        backendTest {
+            val client = client()
+            // Repeated: the change has to land while the request is being handled.
+            repeat(2_000) {
+                backend.respondTo("GET", "/changing", ok())
+                coroutineScope {
+                    val response = async(Dispatchers.IO) { client.get(backend.url + "/changing") }
+                    backend.awaitRequest()
+                    backend.respondTo("GET", "/changing", httpError(500))
+
+                    assertThat(response.await().status.value).isEqualTo(200)
+                }
+            }
         }
 
     @Test

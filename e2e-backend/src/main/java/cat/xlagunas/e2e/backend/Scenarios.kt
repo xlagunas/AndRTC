@@ -24,6 +24,19 @@ object Scenarios {
                 routes.respondTo("POST", "/auth", httpError(401))
                 routes.contactList("contact/contact_list_empty.json")
             },
+            "google_known_user" to { routes ->
+                routes.socialNonce()
+                routes.respondTo("POST", "/auth/social", ok("user/social_authenticated.json"))
+                routes.authenticatedUser()
+                routes.contactList("contact/contact_list_empty.json")
+            },
+            "google_new_user" to { routes ->
+                routes.socialNonce()
+                routes.respondTo("POST", "/auth/social", ok("user/social_registration_required.json"))
+                routes.respondTo("POST", "/auth/social/register", ok("user/social_authenticated.json"))
+                routes.authenticatedUser()
+                routes.contactList("contact/contact_list_empty.json")
+            },
             "empty" to { },
         )
 
@@ -31,6 +44,10 @@ object Scenarios {
         respondTo("POST", "/auth", ok("user/auth_token.json"))
         respondTo("GET", "/user/", ok("user/user_anna.json"))
         respondTo("PUT", "/token/", ok())
+    }
+
+    private fun RouteTable.socialNonce() {
+        respondTo("POST", "/auth/social/nonce", ok("user/social_nonce.json"))
     }
 
     private fun RouteTable.contactList(fixture: String) {

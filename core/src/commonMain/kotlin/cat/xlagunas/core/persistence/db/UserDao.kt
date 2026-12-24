@@ -31,6 +31,13 @@ class UserDao(
         }
     }
 
+    /** Stores [user], overwriting the row with the same id. */
+    suspend fun replace(user: UserEntity) {
+        withContext(dispatchers.io) {
+            queries.replace(user.id, user.username, user.firstName, user.lastName, user.email, user.imageUrl)
+        }
+    }
+
     suspend fun deleteData() {
         withContext(dispatchers.io) { queries.deleteAll() }
     }

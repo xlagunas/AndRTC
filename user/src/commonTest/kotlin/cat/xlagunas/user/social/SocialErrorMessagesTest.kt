@@ -1,0 +1,32 @@
+package cat.xlagunas.user.social
+
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import cat.xlagunas.resources.Res
+import cat.xlagunas.resources.error_unknown
+import cat.xlagunas.resources.social_email_not_verified
+import cat.xlagunas.resources.social_no_account
+import cat.xlagunas.resources.social_unavailable
+import kotlin.test.Test
+
+class SocialErrorMessagesTest {
+    @Test
+    fun givenSignInFailure_whenMessage_thenItsOwnText() {
+        assertThat(SocialLoginFailure.SignIn(SocialSignInFailure.NoAccount).message()).isEqualTo(Res.string.social_no_account)
+        assertThat(SocialLoginFailure.SignIn(SocialSignInFailure.Unavailable).message()).isEqualTo(Res.string.social_unavailable)
+    }
+
+    @Test
+    fun givenServerError_whenMessage_thenItsOwnText() {
+        SocialError.entries.forEach { error ->
+            val expected =
+                when (error) {
+                    SocialError.UnsupportedProvider, SocialError.ProviderUnavailable -> Res.string.social_unavailable
+                    SocialError.EmailNotVerified -> Res.string.social_email_not_verified
+                    else -> Res.string.error_unknown
+                }
+
+            assertThat(SocialLoginFailure.Server(error).message()).isEqualTo(expected)
+        }
+    }
+}

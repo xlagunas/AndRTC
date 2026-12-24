@@ -30,10 +30,17 @@ import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
+import cat.xlagunas.user.login.LoginCompletion
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
+import cat.xlagunas.user.social.PendingSocialLogin
+import cat.xlagunas.user.social.SocialApi
+import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialRegisterViewModel
+import cat.xlagunas.user.social.SocialRepository
+import cat.xlagunas.user.social.SocialRepositoryImpl
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
 import kotlin.time.Duration
@@ -59,6 +66,7 @@ class UserCoreHarness(
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
     val appMessages = AppMessages()
+    val pendingSocialLogin = PendingSocialLogin()
     val notificationAccess = FakeNotificationAccess()
 
     val settings: KeyValueStore = InMemoryKeyValueStore()
@@ -77,7 +85,7 @@ class UserCoreHarness(
     private val viewModelStore = ViewModelStore()
     private var viewModelCount = 0
 
-    private val authenticationRepository =
+    val authenticationRepository =
         AuthenticationRepositoryImpl(
             AuthenticationApi(ktorClient),
             userDao,
@@ -94,13 +102,28 @@ class UserCoreHarness(
             dispatchers,
         )
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, appMessages, homeEntry()) }
+    fun socialRepository(): SocialRepository = SocialRepositoryImpl(SocialApi(ktorClient), authenticationRepository)
+
+    private val loginCompletion = LoginCompletion(authenticationRepository, pushTokenRepository, homeEntry(), appMessages)
+
+    fun loginViewModel() =
+        viewModel {
+            LoginViewModel(authenticationRepository, loginCompletion, navigator, socialRepository(), pendingSocialLogin)
+        }
+
+    fun socialLoginViewModel() = viewModel { SocialLoginViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
 
     fun notificationsViewModel() = viewModel { NotificationsViewModel(homeEntry()) }
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
     fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator, notificationAccess) }
+
+    fun socialRegisterViewModel() =
+        viewModel { SocialRegisterViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
+
+    /** Clears every ViewModel, as leaving its screen does. */
+    fun leaveScreens() = viewModelStore.clear()
 
     /**
      * Returns once the backend has no request in flight and the client work each response

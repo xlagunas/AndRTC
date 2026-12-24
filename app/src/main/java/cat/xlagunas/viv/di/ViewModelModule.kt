@@ -10,6 +10,8 @@ import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
+import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.viv.home.MainViewModel
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -46,6 +48,16 @@ abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(ProfileViewModel::class)
     abstract fun provideProfileViewModel(profileViewModel: ProfileViewModel): ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(SocialLoginViewModel::class)
+    abstract fun provideSocialLoginViewModel(viewModel: SocialLoginViewModel): ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(SocialRegisterViewModel::class)
+    abstract fun provideSocialRegisterViewModel(viewModel: SocialRegisterViewModel): ViewModel
 
     @Binds
     @IntoMap

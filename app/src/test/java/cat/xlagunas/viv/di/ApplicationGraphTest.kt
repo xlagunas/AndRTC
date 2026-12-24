@@ -3,6 +3,9 @@ package cat.xlagunas.viv.di
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.os.Looper
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -12,6 +15,7 @@ import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotSameInstanceAs
@@ -30,11 +34,16 @@ import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
+import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.viv.BuildConfig
 import cat.xlagunas.viv.home.MainViewModel
 import cat.xlagunas.viv.push.PushMessageHandler
 import com.google.firebase.messaging.RemoteMessage
 import dev.zacsweers.metro.createGraphFactory
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -130,6 +139,8 @@ class ApplicationGraphTest {
         assertThat(graph.vivDatabase()).isSameInstanceAs(graph.vivDatabase())
         assertThat(graph.okHttpClient()).isSameInstanceAs(graph.okHttpClient())
         assertThat(graph.httpClient()).isSameInstanceAs(graph.httpClient())
+        // Its lock only covers callers that share it.
+        assertThat(graph.authenticationRepository()).isSameInstanceAs(graph.authenticationRepository())
     }
 
     @Test
@@ -201,6 +212,50 @@ class ApplicationGraphTest {
         assertThat(request.body).contains("\"rotated-token\"")
         // Also waits for the registration to finish, so nothing is still running at teardown.
         await { graph.keyValueStore().getBoolean(PushTokenProviderImpl.PUSH_TOKEN_REGISTERED, false).takeIf { it } }
+    }
+
+    /** Chucker keeps what it records on the phone, so the requests with an ID token or a nonce skip it. */
+    @Test
+    fun givenSocialRequest_whenSent_thenChuckerDoesNotRecordIt() {
+        assumeCleartextBackend()
+        forgetChuckerDatabase()
+        val socialPaths = listOf("/auth/social", "/auth/social/register", "/auth/social/nonce", "/user/identities")
+
+        runBlocking {
+            socialPaths.forEach { path -> runCatching { graph.httpClient().post(path) { setBody("id-token") } } }
+            graph.httpClient().get("/user/")
+        }
+
+        // The last request is recorded, so Chucker was recording all along.
+        val recorded = await { chuckerPaths().takeIf { "/user/" in it } }
+        assertThat(recorded.filter { it in socialPaths }).isEmpty()
+    }
+
+    /**
+     * Chucker keeps one repository per process, on the database of whichever test used it first.
+     * The object is internal to Chucker, hence the reflection.
+     */
+    private fun forgetChuckerDatabase() {
+        val provider = Class.forName("com.chuckerteam.chucker.internal.data.repository.RepositoryProvider")
+        provider.getMethod("close").invoke(provider.getField("INSTANCE").get(null))
+    }
+
+    /** The paths of the requests Chucker stored, read from its own database. */
+    private fun chuckerPaths(): List<String> {
+        // Chucker stores from a coroutine started on the main looper, which this test thread has to run.
+        shadowOf(Looper.getMainLooper()).idle()
+        val database = app.getDatabasePath("chucker.db")
+        if (!database.exists()) return emptyList()
+        return try {
+            SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                db.rawQuery("SELECT path FROM transactions", null).use { cursor ->
+                    generateSequence { if (cursor.moveToNext()) cursor.getString(0).orEmpty() else null }.toList()
+                }
+            }
+        } catch (e: SQLiteException) {
+            // Chucker is still creating its tables.
+            emptyList()
+        }
     }
 
     private fun assertFriendshipPushRequestsRoster(type: MessageType) {
@@ -278,6 +333,8 @@ class ApplicationGraphTest {
                 ContactViewModel::class.java,
                 AddContactViewModel::class.java,
                 ProfileViewModel::class.java,
+                SocialLoginViewModel::class.java,
+                SocialRegisterViewModel::class.java,
                 NotificationsViewModel::class.java,
             )
     }
