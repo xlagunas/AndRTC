@@ -44,6 +44,10 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
         navigateToFragment(ContactFragment::class)
     }
 
+    override fun navigateToNotifications() {
+        log.w("The notifications page is not available yet")
+    }
+
     override fun navigateToProfile() {
         navigateToFragment(ProfileFragment::class, true)
     }

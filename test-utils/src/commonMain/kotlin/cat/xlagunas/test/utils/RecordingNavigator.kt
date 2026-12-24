@@ -7,6 +7,8 @@ sealed interface NavigationCall {
 
     data object ToContacts : NavigationCall
 
+    data object ToNotifications : NavigationCall
+
     data object ToProfile : NavigationCall
 
     data object ToLogin : NavigationCall
@@ -27,6 +29,8 @@ class RecordingNavigator : Navigator {
     ) = calls.record(NavigationCall.StartCall(contactId, contactName, contactUsername))
 
     override fun navigateToContacts() = calls.record(NavigationCall.ToContacts)
+
+    override fun navigateToNotifications() = calls.record(NavigationCall.ToNotifications)
 
     override fun navigateToProfile() = calls.record(NavigationCall.ToProfile)
 
