@@ -1,0 +1,59 @@
+appId: dev.xlagunas.viv.e2e.dev
+---
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: logged_in_contacts
+# Maestro grants every permission by default, so the other flows never see the notifications page.
+# This one launches without the notification permission; retried for the reason in launch_app.yaml.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          permissions:
+            notifications: deny
+      - extendedWaitUntil:
+          visible:
+            id: login_username
+          timeout: 20000
+- tapOn:
+    id: login_username
+- inputText: anna
+- hideKeyboard
+- tapOn:
+    id: login_password
+- inputText: secret
+- hideKeyboard
+- tapOn:
+    id: login_button
+- extendedWaitUntil:
+    visible:
+      id: notifications_screen
+    timeout: 10000
+- tapOn:
+    id: notifications_not_now_button
+# "Not now" does not block anything: contacts opens and still greets the user.
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- assertVisible: "Welcome back, anna"
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: profile_notifications_off
+    timeout: 10000
+# The page was answered, so the next start goes straight to contacts.
+- stopApp
+- launchApp:
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 20000
