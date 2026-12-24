@@ -8,10 +8,10 @@ import cat.xlagunas.viv.call.CallLauncher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-class ComposeNavigatorTest {
+class CommandNavigatorTest {
     private val calls = mutableListOf<List<Any?>>()
     private val navigator =
-        ComposeNavigator(
+        CommandNavigator(
             CallLauncher { contactId, contactName, contactUsername, contactImageUrl ->
                 calls.add(listOf(contactId, contactName, contactUsername, contactImageUrl))
             },

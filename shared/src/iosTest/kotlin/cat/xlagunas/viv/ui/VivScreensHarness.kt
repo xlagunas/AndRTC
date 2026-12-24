@@ -1,5 +1,8 @@
 package cat.xlagunas.viv.ui
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import cat.xlagunas.contact.data.ContactCacheImpl
 import cat.xlagunas.contact.data.ContactRepositoryImpl
 import cat.xlagunas.contact.data.ContactsApi
@@ -42,11 +45,12 @@ import cat.xlagunas.user.social.SocialRepositoryImpl
 import cat.xlagunas.user.social.SocialSignOut
 import cat.xlagunas.viv.call.CallsUnavailable
 import cat.xlagunas.viv.home.MainViewModel
-import cat.xlagunas.viv.navigation.ComposeNavigator
+import cat.xlagunas.viv.navigation.CommandNavigator
 import kotlinx.coroutines.runBlocking
+import kotlin.reflect.KClass
 
-/** The whole app under [VivApp], wired by hand. Only HTTP and the notification permission are fakes. */
-class VivAppHarness(
+/** Everything under the screens, wired by hand. Only HTTP and the notification permission are fakes. */
+class VivScreensHarness(
     private val backend: FakeBackend,
     rule: CoreTestRule,
 ) {
@@ -61,7 +65,7 @@ class VivAppHarness(
     private val client = HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val appMessages = AppMessages()
-    val navigator = ComposeNavigator(CallsUnavailable(appMessages))
+    val navigator = CommandNavigator(CallsUnavailable(appMessages))
     private val homeEntry = HomeEntry(navigator, notificationAccess, settings)
     private val authentication =
         AuthenticationRepositoryImpl(AuthenticationApi(client), userDao, UserConverter(), rule.dispatchers, dataStore, settings)
@@ -78,7 +82,10 @@ class VivAppHarness(
             )
         }
 
-    val viewModelFactory =
+    /** Of every screen: created and not cleared yet. */
+    val aliveViewModels = mutableListOf<KClass<out ViewModel>>()
+
+    private val factory =
         ViewModelFactory(
             mapOf(
                 MainViewModel::class to { MainViewModel(authentication, navigator, homeEntry) },
@@ -92,6 +99,17 @@ class VivAppHarness(
                 },
             ),
         )
+
+    val viewModelFactory =
+        object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(
+                modelClass: KClass<T>,
+                extras: CreationExtras,
+            ): T {
+                aliveViewModels += modelClass
+                return factory.create(modelClass, extras).apply { addCloseable(AutoCloseable { aliveViewModels -= modelClass }) }
+            }
+        }
 
     fun givenLoggedInUser(id: Long = 3) {
         runBlocking { userDao.insert(UserEntity(id, "anna", "Anna", "Puig", "anna@example.com", null)) }

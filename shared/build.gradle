@@ -1,7 +1,6 @@
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'dev.zacsweers.metro'
-apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 apply plugin: 'org.jetbrains.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
@@ -42,8 +41,6 @@ kotlin {
             implementation libs.compose.multiplatform.material3
             implementation libs.jetbrains.lifecycle.runtime.compose
             implementation libs.jetbrains.lifecycle.viewmodel.compose
-            implementation libs.jetbrains.navigation.compose
-            implementation libs.kotlinx.serialization.json
         }
         androidMain.dependencies {
             // Android keeps the androidx versions of the BOM, like the other modules.
