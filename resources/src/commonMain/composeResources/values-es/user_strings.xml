@@ -30,4 +30,6 @@
     <string name="notifications_explain">Viv usa las notificaciones para avisarte cuando alguien te llama. Sin ellas, pierdes la llamada.</string>
     <string name="notifications_allow">Permitir</string>
     <string name="notifications_not_now">Ahora no</string>
+    <string name="profile_notifications_off">Notificaciones desactivadas</string>
+    <string name="profile_notifications_off_hint">Actívalas para recibir llamadas</string>
 </resources>

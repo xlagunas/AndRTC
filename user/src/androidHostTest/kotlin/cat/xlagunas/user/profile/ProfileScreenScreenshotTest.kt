@@ -22,8 +22,16 @@ class ProfileScreenScreenshotTest {
         darkTheme: Boolean,
         userState: ProfileUserState = ProfileUserState.Loaded(User(3, "anna", "Anna", "Puig", "anna@example.com", "", null)),
         logoutState: LogoutState = LogoutState.Idle,
+        notificationsOff: Boolean = false,
     ) = composeRule.captureVivScreenshot(name = name, darkTheme = darkTheme) {
-        ProfileScreen(userState = userState, logoutState = logoutState, onBack = {}, onLogout = {})
+        ProfileScreen(
+            userState = userState,
+            logoutState = logoutState,
+            notificationsOff = notificationsOff,
+            onBack = {},
+            onLogout = {},
+            onOpenNotificationSettings = {},
+        )
     }
 
     @Test
@@ -31,6 +39,14 @@ class ProfileScreenScreenshotTest {
 
     @Test
     fun givenDarkTheme_whenProfileLoaded_thenMatchesBaseline() = capture("profile_loaded", darkTheme = true)
+
+    @Test
+    fun givenLightTheme_whenNotificationsOff_thenMatchesBaseline() =
+        capture("profile_notifications_off", darkTheme = false, notificationsOff = true)
+
+    @Test
+    fun givenDarkTheme_whenNotificationsOff_thenMatchesBaseline() =
+        capture("profile_notifications_off", darkTheme = true, notificationsOff = true)
 
     @Test
     fun givenLightTheme_whenLoggingOut_thenMatchesBaseline() =

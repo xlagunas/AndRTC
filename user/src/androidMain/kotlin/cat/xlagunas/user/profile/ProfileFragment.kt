@@ -1,6 +1,10 @@
 package cat.xlagunas.user.profile
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -30,6 +34,12 @@ class ProfileFragment : Fragment() {
         profileViewModel = viewModel(ProfileViewModel::class.java)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Also runs when the person comes back from the system settings.
+        profileViewModel.refreshNotifications()
+    }
+
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         viewLifecycleOwner.lifecycleScope.launch {
@@ -50,15 +60,29 @@ class ProfileFragment : Fragment() {
                 VivTheme {
                     val userState by profileViewModel.user.collectAsState()
                     val logoutState by profileViewModel.logoutState.collectAsState()
+                    val notificationsOff by profileViewModel.notificationsOff.collectAsState()
                     ProfileScreen(
                         userState = userState,
                         logoutState = logoutState,
+                        notificationsOff = notificationsOff,
                         onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                         onLogout = { profileViewModel.logout() },
+                        onOpenNotificationSettings = ::openNotificationSettings,
                     )
                 }
             }
         }
+
+    private fun openNotificationSettings() {
+        val packageName = requireContext().packageName
+        val intent =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            }
+        startActivity(intent)
+    }
 
     private suspend fun onLogoutState(state: LogoutState) {
         if (state != LogoutState.Error) return

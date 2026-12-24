@@ -100,7 +100,7 @@ class UserCoreHarness(
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
-    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator) }
+    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator, notificationAccess) }
 
     /**
      * Returns once the backend has no request in flight and the client work each response

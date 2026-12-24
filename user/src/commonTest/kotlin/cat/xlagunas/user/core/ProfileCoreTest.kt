@@ -57,6 +57,31 @@ class ProfileCoreTest {
         }
 
     @Test
+    fun givenNotificationsOff_whenProfileOpened_thenNotificationsOff() =
+        coreTest {
+            harness.notificationAccess.enabled = false
+
+            assertThat(harness.profileViewModel().notificationsOff.value).isTrue()
+        }
+
+    @Test
+    fun givenNotificationsTurnedOn_whenRefreshed_thenNoLongerOff() =
+        coreTest {
+            harness.notificationAccess.enabled = false
+            runTest {
+                val viewModel = harness.profileViewModel()
+                viewModel.notificationsOff.test {
+                    assertThat(awaitItem()).isTrue()
+
+                    harness.notificationAccess.enabled = true
+                    viewModel.refreshNotifications()
+
+                    assertThat(awaitItem()).isFalse()
+                }
+            }
+        }
+
+    @Test
     fun givenUserFlowFails_whenObserving_thenStateStaysLoading() =
         coreTest {
             runTest {
