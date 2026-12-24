@@ -8,12 +8,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.test.utils.RecordingPictureLoader
 import cat.xlagunas.user.User
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 
@@ -71,6 +74,16 @@ class ProfileScreenTest {
         composeRule.onNodeWithTag("profile_first_name").assertTextContains("Anna", substring = true)
         composeRule.onNodeWithTag("profile_last_name").assertTextContains("Puig", substring = true)
         composeRule.onNodeWithTag("profile_email").assertTextContains("anna@example.com", substring = true)
+    }
+
+    @Test
+    fun givenUserWithPicture_whenShown_thenAsksForIt() {
+        RecordingPictureLoader(RuntimeEnvironment.getApplication()).use { pictures ->
+            show(userState = ProfileUserState.Loaded(anna.copy(imageUrl = "https://example.com/anna.png")))
+            composeRule.waitForIdle()
+
+            assertThat(pictures.requested).containsExactly("https://example.com/anna.png")
+        }
     }
 
     @Test

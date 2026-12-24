@@ -5,6 +5,7 @@ interface Navigator {
         contactId: Long,
         contactName: String,
         contactUsername: String,
+        contactImageUrl: String?,
     )
 
     fun navigateToContacts()

@@ -10,9 +10,7 @@ class UserConverter {
             firstName = userEntity.firstName,
             lastName = userEntity.lastName,
             email = userEntity.email,
-            imageUrl =
-                userEntity.imageUrl
-                    ?: "STRING_REFERENCE_FOR_DEFAULT_IMAGE_IN_USER_CONVERTER",
+            imageUrl = userEntity.imageUrl.orEmpty(),
             password = null,
         )
 

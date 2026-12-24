@@ -10,11 +10,11 @@ class RecordingNavigatorTest {
         val navigator = RecordingNavigator()
 
         navigator.navigateToProfile()
-        navigator.startCall(5L, "Anna", "anna")
+        navigator.startCall(5L, "Anna", "anna", "https://example.com/anna.png")
 
         assertThat(navigator.calls.values).containsExactly(
             NavigationCall.ToProfile,
-            NavigationCall.StartCall(5L, "Anna", "anna"),
+            NavigationCall.StartCall(5L, "Anna", "anna", "https://example.com/anna.png"),
         )
     }
 }

@@ -32,7 +32,7 @@ class ContactCallCoreTest {
         coreTest {
             harness.contactViewModel().createCall(listOf(jordi, marta))
 
-            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.StartCall(10, "Jordi", "jordi"))
+            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.StartCall(10, "Jordi", "jordi", jordi.image))
             assertThat(backend.requests).isEmpty()
         }
 
@@ -41,8 +41,17 @@ class ContactCallCoreTest {
         coreTest {
             harness.contactViewModel().createCall(listOf(marta))
 
-            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.StartCall(11, "Marta", "marta"))
+            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.StartCall(11, "Marta", "marta", ""))
             assertThat(backend.requests).isEmpty()
+        }
+
+    @Test
+    fun givenFriendWithPicture_whenCallClicked_thenStartCallCarriesIt() =
+        coreTest {
+            harness.contactViewModel().createCall(listOf(jordi))
+
+            assertThat(harness.navigator.calls.values)
+                .containsExactly(NavigationCall.StartCall(10, "Jordi", "jordi", "https://example.com/jordi.png"))
         }
 
     @Test

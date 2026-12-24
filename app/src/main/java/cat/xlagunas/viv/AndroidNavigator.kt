@@ -24,6 +24,7 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
         contactId: Long,
         contactName: String,
         contactUsername: String,
+        contactImageUrl: String?,
     ) {
         val activity =
             activityProvider.topActivity ?: run {
@@ -38,6 +39,7 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
                 .putExtra(ConferenceEntry.EXTRA_CONTACT_ID, contactId)
                 .putExtra(ConferenceEntry.EXTRA_CONTACT_NAME, contactName)
                 .putExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME, contactUsername)
+                .putExtra(ConferenceEntry.EXTRA_CONTACT_IMAGE, contactImageUrl)
         activity.startActivity(intent)
     }
 

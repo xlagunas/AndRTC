@@ -175,6 +175,7 @@ class ConferenceActivity : AppCompatActivity() {
                 contactId = intent.getLongExtra(ConferenceEntry.EXTRA_CONTACT_ID, -1).takeIf { it >= 0 },
                 contactName = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_NAME),
                 contactUsername = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME),
+                contactImageUrl = intent.getStringExtra(ConferenceEntry.EXTRA_CONTACT_IMAGE),
             )
         if (decision == null) {
             log.w("Nothing to open for this $kind intent, closing activity")

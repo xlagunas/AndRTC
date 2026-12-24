@@ -23,6 +23,7 @@ fun VivHomeTopBar(
     avatarContentDescription: String,
     modifier: Modifier = Modifier,
     avatarButtonModifier: Modifier = Modifier,
+    userImageUrl: String? = null,
 ) {
     VivTopBar(
         title = title,
@@ -33,7 +34,7 @@ fun VivHomeTopBar(
                 onClick = onAvatarClick,
                 modifier = avatarButtonModifier.semantics { contentDescription = avatarContentDescription },
             ) {
-                VivAvatar(userName, userKey, size = 28.dp)
+                VivAvatar(userName, userKey, size = 28.dp, imageUrl = userImageUrl)
             }
         },
     )

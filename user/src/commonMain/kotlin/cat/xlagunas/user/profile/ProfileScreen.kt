@@ -104,7 +104,7 @@ private fun UserDetails(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        VivAvatar(name = fullName, key = user.username, size = 96.dp)
+        VivAvatar(name = fullName, key = user.username, size = 96.dp, imageUrl = user.imageUrl)
         Spacer(Modifier.height(8.dp))
         Text(
             text = fullName.ifEmpty { user.username },

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import cat.xlagunas.contact.core.jordi
@@ -28,9 +29,11 @@ import cat.xlagunas.contact.ui.ActionState
 import cat.xlagunas.contact.ui.ContactListState
 import cat.xlagunas.core.message.AppMessage
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.test.utils.RecordingPictureLoader
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 
@@ -54,13 +57,14 @@ class ContactsScreenTest {
         query: String = "",
         actionState: ActionState<ContactAction> = ActionState.Idle,
         message: AppMessage? = null,
+        currentUser: CurrentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
     ) {
         composeRule.setContent {
             VivTheme {
                 ContactsScreen(
                     listState = listState,
                     query = query,
-                    currentUser = CurrentUser(displayName = "Anna Puig", username = "anna"),
+                    currentUser = currentUser,
                     actionState = actionState,
                     onQueryChange = { queries += it },
                     onAccept = { accepted += it },
@@ -73,6 +77,30 @@ class ContactsScreenTest {
                     onMessageShown = { messagesShown += it },
                 )
             }
+        }
+    }
+
+    @Test
+    fun givenPictures_whenShown_thenAskedForTheTopBarTheRequestAndTheContact() {
+        val pictures = RecordingPictureLoader(RuntimeEnvironment.getApplication())
+        pictures.use {
+            show(
+                listState =
+                    ContactListState.Loaded(
+                        listOf(
+                            jordi.copy(image = "https://example.com/jordi.png"),
+                            jordina.copy(image = "https://example.com/jordina.png"),
+                        ),
+                    ),
+                currentUser = CurrentUser("Anna Puig", "anna", "https://example.com/anna.png"),
+            )
+            composeRule.waitForIdle()
+
+            assertThat(pictures.requested).containsExactlyInAnyOrder(
+                "https://example.com/anna.png",
+                "https://example.com/jordi.png",
+                "https://example.com/jordina.png",
+            )
         }
     }
 

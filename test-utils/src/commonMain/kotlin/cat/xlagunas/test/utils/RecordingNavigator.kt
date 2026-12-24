@@ -3,7 +3,12 @@ package cat.xlagunas.test.utils
 import cat.xlagunas.core.navigation.Navigator
 
 sealed interface NavigationCall {
-    data class StartCall(val contactId: Long, val contactName: String, val contactUsername: String) : NavigationCall
+    data class StartCall(
+        val contactId: Long,
+        val contactName: String,
+        val contactUsername: String,
+        val contactImageUrl: String?,
+    ) : NavigationCall
 
     data object ToContacts : NavigationCall
 
@@ -26,7 +31,8 @@ class RecordingNavigator : Navigator {
         contactId: Long,
         contactName: String,
         contactUsername: String,
-    ) = calls.record(NavigationCall.StartCall(contactId, contactName, contactUsername))
+        contactImageUrl: String?,
+    ) = calls.record(NavigationCall.StartCall(contactId, contactName, contactUsername, contactImageUrl))
 
     override fun navigateToContacts() = calls.record(NavigationCall.ToContacts)
 

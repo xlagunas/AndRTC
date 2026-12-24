@@ -32,6 +32,22 @@ class ConferenceEntryDecisionTest {
     }
 
     @Test
+    fun givenInAppEntryWithImage_whenParsed_thenContactHasIt() {
+        val picture = "https://example.com/jordi.png"
+
+        assertThat(conferenceEntryDecision(ConferenceEntryKind.InApp, null, 10, "Jordi", "jordi", picture))
+            .isEqualTo(
+                ConferenceEntryDecision.Start(CallTarget.Outgoing(CallContact(10, "Jordi", "jordi", picture))),
+            )
+    }
+
+    @Test
+    fun givenInAppEntryWithoutImage_whenParsed_thenStillAnOutgoingCall() {
+        assertThat(conferenceEntryDecision(ConferenceEntryKind.InApp, null, 10, "Jordi", "jordi", null))
+            .isEqualTo(ConferenceEntryDecision.Start(CallTarget.Outgoing(CallContact(10, "Jordi", "jordi"))))
+    }
+
+    @Test
     fun givenInAppRoom_whenDeciding_thenJoinsWithoutConfirmation() {
         // The notification Answer action: the tap on Answer is the user's consent.
         assertThat(conferenceEntryDecision(ConferenceEntryKind.InApp, "room-9", null, null, null))

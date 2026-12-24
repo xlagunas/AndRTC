@@ -34,6 +34,7 @@ fun VivRequestCard(
     modifier: Modifier = Modifier,
     acceptButtonModifier: Modifier = Modifier,
     rejectButtonModifier: Modifier = Modifier,
+    imageUrl: String? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -50,7 +51,7 @@ fun VivRequestCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                VivAvatar(name, username)
+                VivAvatar(name, username, imageUrl = imageUrl)
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = name,
