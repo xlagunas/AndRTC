@@ -32,6 +32,7 @@ import io.ktor.client.HttpClient
     AppScope::class,
     bindingContainers = [
         ApplicationModule::class,
+        CommonModule::class,
         NetworkModule::class,
         DatabaseModule::class,
         ViewModelModule::class,

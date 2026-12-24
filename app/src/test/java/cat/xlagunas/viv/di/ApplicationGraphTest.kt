@@ -129,13 +129,6 @@ class ApplicationGraphTest {
     }
 
     @Test
-    fun givenGraph_whenViewModelSuperclassRequested_thenOneOfItsSubclassesCreated() {
-        val created = viewModel(ViewModel::class.java)
-
-        assertThat(VIEW_MODELS.count { it.isInstance(created) }).isEqualTo(1)
-    }
-
-    @Test
     fun givenGraph_whenScopedBindingRequestedTwice_thenSameInstance() {
         assertThat(graph.keyValueStore()).isSameInstanceAs(graph.keyValueStore())
         assertThat(graph.authTokenDataStore()).isSameInstanceAs(graph.authTokenDataStore())

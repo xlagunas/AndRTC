@@ -146,6 +146,7 @@ dependencies {
     implementation project(':user')
     implementation project(':core')
     implementation project(':resources')
+    implementation project(':shared')
 
     debugImplementation libs.leakcanary
 
