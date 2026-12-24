@@ -13,6 +13,7 @@ import cat.xlagunas.contact.data.SystemTimeProvider
 import cat.xlagunas.contact.domain.TimeProvider
 import cat.xlagunas.core.di.ApplicationScope
 import cat.xlagunas.core.navigation.Navigator
+import cat.xlagunas.core.notification.NotificationAccess
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.SharedPreferencesKeyValueStore
@@ -23,6 +24,7 @@ import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.R
 import cat.xlagunas.viv.TopActivityProvider
+import cat.xlagunas.viv.notification.AndroidNotificationAccess
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
@@ -86,6 +88,13 @@ class ApplicationModule {
     fun provideNavigator(topActivityProvider: TopActivityProvider): Navigator {
         return AndroidNavigator(topActivityProvider)
     }
+
+    @Provides
+    fun provideNotificationAccess(
+        context: Context,
+        notificationManager: NotificationManagerCompat,
+        @ChannelId channelId: String,
+    ): NotificationAccess = AndroidNotificationAccess(context, notificationManager, channelId)
 
     @TargetApi(26)
     private fun createNotificationChannel(

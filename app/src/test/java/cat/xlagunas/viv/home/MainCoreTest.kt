@@ -66,6 +66,18 @@ class MainCoreTest {
     }
 
     @Test
+    fun givenLoggedInUserAndPermissionNeeded_whenResolveStartDestination_thenNavigatesToNotifications() {
+        harness.givenLoggedInUser()
+        harness.notificationAccess.permissionNeeded = true
+        val viewModel = harness.mainViewModel()
+
+        viewModel.resolveStartDestination()
+
+        assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToNotifications)
+        assertThat(viewModel.startResolved.value).isEqualTo(true)
+    }
+
+    @Test
     fun givenLoginStatusChanges_whenObservingSession_thenEachStatusEmitted() =
         runTest {
             val viewModel = harness.mainViewModel()
