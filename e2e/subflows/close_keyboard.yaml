@@ -1,0 +1,14 @@
+appId: dev.xlagunas.viv.e2e.dev
+---
+# hideKeyboard does not work with Compose fields on iOS. There, the return key closes the keyboard, or
+# moves to the next field in the forms that have one.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter

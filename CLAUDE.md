@@ -52,7 +52,8 @@ python3 -m unittest discover -s .github/scripts -p 'test_*.py'  # tests of the C
 ./gradlew :app:assembleE2eDebug                  # build the E2E APK
 ./gradlew :e2e-backend:run                       # start the fake backend (127.0.0.1:8484)
 xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration E2E -sdk iphonesimulator -derivedDataPath iosApp/build build  # build the iOS app for the simulator (needs Xcode)
-maestro test e2e/                                # run the Maestro flows (emulator + backend up)
+maestro test --exclude-tags ios-only e2e/        # run the Maestro flows (emulator + backend up)
+maestro --device <simulator UDID> test --include-tags ios e2e/  # the flows that also run on iOS
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
 ./gradlew :designsystem:recordRoborazziAndroidHostTest  # re-record the designsystem screenshot baselines (plain tests verify them)
 ./gradlew :user:recordRoborazziAndroidHostTest  # re-record the user screen (Login, Register, You, notifications) screenshot baselines (plain tests verify them)

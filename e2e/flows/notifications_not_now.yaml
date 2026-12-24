@@ -1,4 +1,6 @@
 appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.
@@ -23,11 +25,11 @@ appId: dev.xlagunas.viv.e2e.dev
 - tapOn:
     id: login_username
 - inputText: anna
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - tapOn:
     id: login_password
 - inputText: secret
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - tapOn:
     id: login_button
 - extendedWaitUntil:

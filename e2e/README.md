@@ -1,6 +1,7 @@
 # E2E tests (Maestro)
 
-Black-box flows that run the `e2e` flavor of the app against `e2e-backend`, a JVM fake backend.
+Black-box flows that run the `e2e` flavor of the Android app, or the `E2E` configuration of the iOS app,
+against `e2e-backend`, a JVM fake backend.
 App id: `dev.xlagunas.viv.e2e.dev`.
 
 ## Prerequisites
@@ -20,8 +21,21 @@ App id: `dev.xlagunas.viv.e2e.dev`.
 adb install -r app/build/outputs/apk/e2e/debug/app-e2e-debug.apk
 
 # 3. Run the flows
-maestro test e2e/
+maestro test --exclude-tags ios-only e2e/
 ```
+
+On an iOS simulator (needs a Mac with Xcode), with the same backend running:
+
+```bash
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration E2E -sdk iphonesimulator -derivedDataPath iosApp/build build
+xcrun simctl install booted iosApp/build/Build/Products/E2E-iphonesimulator/Viv.app
+maestro --device <simulator UDID> test --include-tags ios e2e/
+```
+
+Flows tagged `ios` run on both platforms; the ones also tagged `ios-only`, only on iOS. Flows without
+tags need something iOS does not have yet (calls, pushes, Google). CI runs only Android.
+Differences between platforms go in a sub-flow or under `when: platform`: `close_keyboard.yaml` instead of
+`hideKeyboard`, and `enter_home.yaml` after a login, because a clean iOS install always asks for notifications.
 
 Each flow selects its own scenario (`scripts/select_scenario.js`) and runs `clearState`.
 Template for new flows, in this order: `clearState` (kills the previous app process), then the

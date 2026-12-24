@@ -1,4 +1,6 @@
 appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.
@@ -13,18 +15,15 @@ appId: dev.xlagunas.viv.e2e.dev
     id: login_username
 - inputText: anna
 # The keyboard can cover the password field on tall screens: close it before moving on.
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - tapOn:
     id: login_password
 - inputText: secret
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - tapOn:
     id: login_button
 # A successful login lands on the contacts screen.
-- extendedWaitUntil:
-    visible:
-      id: search
-    timeout: 10000
+- runFlow: ../subflows/enter_home.yaml
 - extendedWaitUntil:
     visible: Jordi
     timeout: 10000

@@ -1,0 +1,58 @@
+appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
+  - ios-only
+---
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: logged_in_contacts
+# clearState reinstalls the app on iOS, so the notification permission was never asked. Maestro answers
+# the system dialogs by itself unless the permission is "unset". Retried like in launch_app.yaml.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          permissions:
+            notifications: unset
+      - extendedWaitUntil:
+          visible:
+            id: login_username
+          timeout: 20000
+- tapOn:
+    id: login_username
+- inputText: anna
+- runFlow: ../subflows/close_keyboard.yaml
+- tapOn:
+    id: login_password
+- inputText: secret
+- runFlow: ../subflows/close_keyboard.yaml
+- tapOn:
+    id: login_button
+- extendedWaitUntil:
+    visible:
+      id: notifications_screen
+    timeout: 10000
+- tapOn:
+    id: notifications_allow_button
+# The system dialog. Its button is also called Allow, like the one of the page below it.
+- extendedWaitUntil:
+    visible: .*Would Like to Send You Notifications.*
+    timeout: 10000
+- tapOn: Allow
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+- assertNotVisible:
+    id: profile_notifications_off
