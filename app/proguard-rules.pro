@@ -72,3 +72,10 @@
 
 # AGP 9 removed proguard-android.txt; keep previous behaviour (no R8 optimization) until verified.
 -dontoptimize
+
+# WebRTC native code looks up these classes and members by name through JNI, and the
+# io.github.webrtc-sdk AAR ships no consumer rules.
+-keep class org.webrtc.** { *; }
+-keep class org.jni_zero.** { *; }
+# Left out of the AAR; only referenced by JniZero.setJniClassLoader, which WebRTC never calls.
+-dontwarn org.jni_zero.JniZeroJni
