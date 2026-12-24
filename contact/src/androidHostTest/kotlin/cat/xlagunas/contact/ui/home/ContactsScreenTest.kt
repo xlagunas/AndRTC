@@ -325,6 +325,13 @@ class ContactsScreenTest {
     }
 
     @Test
+    fun givenCallsUnavailableMessage_whenShown_thenSnackbarSaysIt() {
+        show(message = AppMessage.CallsUnavailable)
+
+        composeRule.onNodeWithText("Calls are not available on iPhone yet").assertIsDisplayed()
+    }
+
+    @Test
     fun givenWelcomeBackShowing_whenScreenLeavesComposition_thenMessageShown() {
         composeRule.mainClock.autoAdvance = false
         var visible by mutableStateOf(true)

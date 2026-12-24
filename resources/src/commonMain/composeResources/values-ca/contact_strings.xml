@@ -27,4 +27,5 @@
     <string name="add_contact_no_results">No s'ha trobat ningú</string>
     <string name="add_contact_error_search">Ara mateix no es pot cercar</string>
     <string name="add_contact_error_add">No s'ha pogut enviar la sol·licitud</string>
+    <string name="contacts_calls_unavailable">Les trucades encara no estan disponibles a l'iPhone</string>
 </resources>
