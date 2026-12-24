@@ -48,4 +48,7 @@
     <string name="notifications_not_now">Ara no</string>
     <string name="profile_notifications_off">Notificacions desactivades</string>
     <string name="profile_notifications_off_hint">Activa-les per rebre trucades</string>
+    <string name="social_link_google">Enllaça el compte de Google</string>
+    <string name="social_already_linked">El teu compte ja té un altre compte de Google</string>
+    <string name="social_identity_in_use">Aquest compte de Google és d’un altre usuari de Viv</string>
 </resources>

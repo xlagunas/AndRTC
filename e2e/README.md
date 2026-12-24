@@ -44,6 +44,7 @@ Scenarios: `logged_in_contacts` (auth, contact list, search, accept/reject/reque
 `contacts_empty` (logged in, no contacts), `register` (`PUT /user/` succeeds), `login_rejected`
 (`POST /auth` returns 401), `google_known_user` (Google login of an existing account),
 `google_new_user` (Google login asks to register, then `POST /auth/social/register` succeeds),
+`google_link` (password login, then `POST /user/identities` links Google),
 `empty` (no routes). The `e2e` flavor signs in with a fake Google (`login_google`), so no
 Google account is needed.
 
@@ -71,7 +72,7 @@ scenario, select it with `curl -X POST localhost:8484/__scenario/<name>` or run 
 
 Compose screens (Log in, Register, You) expose their `testTag`s as view ids (`login_username`,
 `login_password`, `login_button`, `login_create_account`, `register_*`, `profile_back`,
-`logout_button`), so flows select them by id. A logged-out launch lands on Log in; a successful
+`logout_button`, `profile_link_google`), so flows select them by id. A logged-out launch lands on Log in; a successful
 login lands on the contacts home (`search`). Its top bar avatar (`action_profile`) opens You, and
 `add_contact_button` opens the Add contact sheet (`add_contact_sheet`, search field
 `add_contact_search`, `add_friend_button`, `request_sent_label`). The list is `contacts_list`, with

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cat.xlagunas.designsystem.components.VivAvatar
+import cat.xlagunas.designsystem.components.VivGoogleButton
 import cat.xlagunas.designsystem.icons.VivIcons
 import cat.xlagunas.designsystem.platform.VivListRow
 import cat.xlagunas.designsystem.platform.VivListSection
@@ -40,6 +41,7 @@ import cat.xlagunas.resources.profile_notifications_off
 import cat.xlagunas.resources.profile_notifications_off_hint
 import cat.xlagunas.resources.profile_title
 import cat.xlagunas.resources.profile_username
+import cat.xlagunas.resources.social_link_google
 import cat.xlagunas.user.User
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,7 +50,8 @@ import org.jetbrains.compose.resources.stringResource
  * "Log out" at the bottom. Nothing is editable. While [userState] is [ProfileUserState.Loading]
  * only the top bar and "Log out" are shown. "Log out" is disabled while [logoutState] is
  * [LogoutState.InProgress] so only one logout runs at a time. While [notificationsOff], a row above
- * the details opens the system settings.
+ * the details opens the system settings. "Link Google account", below the details, is disabled
+ * while [linkState] is in progress.
  */
 @Composable
 fun ProfileScreen(
@@ -59,6 +62,8 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    linkState: LinkState = LinkState.Idle,
+    onLinkGoogle: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize().exposeTestTags(),
@@ -77,6 +82,13 @@ fun ProfileScreen(
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 if (userState is ProfileUserState.Loaded) {
                     UserDetails(userState.user, notificationsOff, onOpenNotificationSettings)
+                    // Always there: the backend does not say whether an account is linked already.
+                    VivGoogleButton(
+                        text = stringResource(Res.string.social_link_google),
+                        onClick = onLinkGoogle,
+                        enabled = linkState.isReady() && logoutState != LogoutState.InProgress,
+                        modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("profile_link_google"),
+                    )
                 }
             }
             // Pinned below the scrolling details so it is always reachable.

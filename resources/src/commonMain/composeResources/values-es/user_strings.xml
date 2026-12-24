@@ -48,4 +48,7 @@
     <string name="notifications_not_now">Ahora no</string>
     <string name="profile_notifications_off">Notificaciones desactivadas</string>
     <string name="profile_notifications_off_hint">Actívalas para recibir llamadas</string>
+    <string name="social_link_google">Vincular cuenta de Google</string>
+    <string name="social_already_linked">Tu cuenta ya tiene otra cuenta de Google</string>
+    <string name="social_identity_in_use">Esa cuenta de Google es de otro usuario de Viv</string>
 </resources>

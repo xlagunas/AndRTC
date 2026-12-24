@@ -22,6 +22,10 @@ import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.logout_error
 import cat.xlagunas.resources.retry
+import cat.xlagunas.resources.social_linked
+import cat.xlagunas.user.social.SocialSignInEffect
+import cat.xlagunas.user.social.message
+import cat.xlagunas.user.social.socialSignIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
@@ -44,6 +48,7 @@ class ProfileFragment : Fragment() {
         super.onActivityCreated(savedInstanceState)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { profileViewModel.linkState.collect(::onLinkState) }
                 profileViewModel.logoutState.collect(::onLogoutState)
             }
         }
@@ -53,14 +58,22 @@ class ProfileFragment : Fragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View =
-        ComposeView(requireContext()).apply {
+    ): View {
+        val signIn = socialSignIn()
+        return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 VivTheme {
                     val userState by profileViewModel.user.collectAsState()
                     val logoutState by profileViewModel.logoutState.collectAsState()
                     val notificationsOff by profileViewModel.notificationsOff.collectAsState()
+                    val linkState by profileViewModel.linkState.collectAsState()
+                    SocialSignInEffect(
+                        nonce = (linkState as? LinkState.RequestingCredential)?.nonce,
+                        signIn = signIn,
+                        onCredential = profileViewModel::onCredential,
+                        onFailure = profileViewModel::onSignInFailure,
+                    )
                     ProfileScreen(
                         userState = userState,
                         logoutState = logoutState,
@@ -68,10 +81,13 @@ class ProfileFragment : Fragment() {
                         onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                         onLogout = { profileViewModel.logout() },
                         onOpenNotificationSettings = ::openNotificationSettings,
+                        linkState = linkState,
+                        onLinkGoogle = profileViewModel::linkGoogle,
                     )
                 }
             }
         }
+    }
 
     private fun openNotificationSettings() {
         val packageName = requireContext().packageName
@@ -82,6 +98,17 @@ class ProfileFragment : Fragment() {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
             }
         startActivity(intent)
+    }
+
+    private suspend fun onLinkState(state: LinkState) {
+        val message =
+            when (state) {
+                LinkState.Linked -> Res.string.social_linked
+                is LinkState.Failed -> state.reason.message()
+                else -> return
+            }
+        displayMessage(getString(message))
+        profileViewModel.onLinkResultShown()
     }
 
     private suspend fun onLogoutState(state: LogoutState) {

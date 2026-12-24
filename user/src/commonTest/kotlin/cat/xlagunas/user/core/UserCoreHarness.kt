@@ -41,6 +41,7 @@ import cat.xlagunas.user.social.SocialLoginViewModel
 import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.user.social.SocialRepository
 import cat.xlagunas.user.social.SocialRepositoryImpl
+import cat.xlagunas.user.social.SocialSignOut
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
 import kotlin.time.Duration
@@ -68,6 +69,8 @@ class UserCoreHarness(
     val appMessages = AppMessages()
     val pendingSocialLogin = PendingSocialLogin()
     val notificationAccess = FakeNotificationAccess()
+    val socialSignOut = FakeSocialSignOut()
+    private val applicationScope = rule.testScope
 
     val settings: KeyValueStore = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
@@ -117,7 +120,18 @@ class UserCoreHarness(
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
-    fun profileViewModel() = viewModel { ProfileViewModel(authenticationRepository, pushTokenRepository, navigator, notificationAccess) }
+    fun profileViewModel() =
+        viewModel {
+            ProfileViewModel(
+                authenticationRepository,
+                pushTokenRepository,
+                navigator,
+                notificationAccess,
+                socialRepository(),
+                socialSignOut,
+                applicationScope,
+            )
+        }
 
     fun socialRegisterViewModel() =
         viewModel { SocialRegisterViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
@@ -154,5 +168,16 @@ class UserCoreHarness(
     private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {
         val factory = viewModelFactory { initializer { create() } }
         return ViewModelProvider.create(viewModelStore, factory)["viewModel-${viewModelCount++}", T::class]
+    }
+}
+
+/** Counts the Google sign-outs; [onSignOut] can fail or suspend. */
+class FakeSocialSignOut : SocialSignOut {
+    var calls = 0
+    var onSignOut: suspend () -> Unit = {}
+
+    override suspend fun signOut() {
+        calls++
+        onSignOut()
     }
 }
