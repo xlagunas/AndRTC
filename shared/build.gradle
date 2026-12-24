@@ -20,6 +20,11 @@ kotlin {
     // The SQLDelight plugin links SQLite only in :core; the tests here use the database too.
     [iosArm64(), iosSimulatorArm64()].each { target ->
         target.binaries.all { linkerOpts '-lsqlite3' }
+        // What the Xcode project in iosApp/ links.
+        target.binaries.framework {
+            baseName = 'Shared'
+            isStatic = true
+        }
     }
 
     sourceSets {
@@ -43,6 +48,9 @@ kotlin {
         androidMain.dependencies {
             // Android keeps the androidx versions of the BOM, like the other modules.
             implementation project.dependencies.platform(libs.compose.bom)
+        }
+        iosMain.dependencies {
+            implementation libs.ktor.client.darwin
         }
         commonTest.dependencies {
             implementation project(':test-utils')
