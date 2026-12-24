@@ -303,7 +303,7 @@ private fun RingingOverlay(
         ) {
             val contact = state.contact
             if (contact != null) {
-                VivAvatar(name = contact.name, key = contact.username, size = 96.dp)
+                VivAvatar(name = contact.name, key = contact.username, size = 96.dp, imageUrl = contact.imageUrl)
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = contact.name,

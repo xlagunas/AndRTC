@@ -28,7 +28,7 @@ class AndroidNavigatorStartCallTest {
 
     @Test
     fun givenAContact_whenStartCall_thenOpensTheInAppEntryOnceWithTheContact() {
-        navigator.startCall(10, "Jordi", "jordi")
+        navigator.startCall(10, "Jordi", "jordi", "https://example.com/jordi.png")
 
         val started = shadowOf(activity).nextStartedActivity
         assertThat(started.component?.className).isEqualTo(ConferenceEntry.IN_APP_ENTRY_CLASS)
@@ -36,6 +36,8 @@ class AndroidNavigatorStartCallTest {
         assertThat(started.getLongExtra(ConferenceEntry.EXTRA_CONTACT_ID, -1)).isEqualTo(10L)
         assertThat(started.getStringExtra(ConferenceEntry.EXTRA_CONTACT_NAME)).isEqualTo("Jordi")
         assertThat(started.getStringExtra(ConferenceEntry.EXTRA_CONTACT_USERNAME)).isEqualTo("jordi")
+        assertThat(started.getStringExtra(ConferenceEntry.EXTRA_CONTACT_IMAGE))
+            .isEqualTo("https://example.com/jordi.png")
     }
 
     @Test

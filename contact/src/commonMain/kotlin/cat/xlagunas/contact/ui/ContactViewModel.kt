@@ -87,6 +87,7 @@ class ContactViewModel(
                     CurrentUser(
                         displayName = "${it.firstName} ${it.lastName}".trim().ifBlank { it.username },
                         username = it.username,
+                        imageUrl = it.imageUrl,
                     )
                 }
             }
@@ -122,7 +123,7 @@ class ContactViewModel(
                 log.w("Ignoring createCall without contacts")
                 return
             }
-        navigator.startCall(friend.friendId, friend.name, friend.username)
+        navigator.startCall(friend.friendId, friend.name, friend.username, friend.image)
     }
 
     fun openProfile() {

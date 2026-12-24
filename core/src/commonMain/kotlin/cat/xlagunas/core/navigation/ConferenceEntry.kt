@@ -11,4 +11,5 @@ object ConferenceEntry {
     const val EXTRA_CONTACT_ID = "contact_id"
     const val EXTRA_CONTACT_NAME = "contact_name"
     const val EXTRA_CONTACT_USERNAME = "contact_username"
+    const val EXTRA_CONTACT_IMAGE = "contact_image"
 }

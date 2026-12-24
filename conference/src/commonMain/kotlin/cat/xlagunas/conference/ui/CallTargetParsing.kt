@@ -6,18 +6,20 @@ import cat.xlagunas.core.navigation.ConferenceEntry
 
 /**
  * What the screen was opened for: a [roomId] (the incoming deep link) wins; otherwise an outgoing
- * call needs every contact value. Null when neither is complete.
+ * call needs the contact's id, name and username ([contactImageUrl] is optional). Null when neither is
+ * complete.
  */
 internal fun callTargetFrom(
     roomId: String?,
     contactId: Long?,
     contactName: String?,
     contactUsername: String?,
+    contactImageUrl: String? = null,
 ): CallTarget? =
     when {
         roomId != null -> CallTarget.Incoming(roomId)
         contactId != null && contactName != null && contactUsername != null ->
-            CallTarget.Outgoing(CallContact(contactId, contactName, contactUsername))
+            CallTarget.Outgoing(CallContact(contactId, contactName, contactUsername, contactImageUrl))
         else -> null
     }
 
@@ -66,10 +68,11 @@ internal fun conferenceEntryDecision(
     contactId: Long?,
     contactName: String?,
     contactUsername: String?,
+    contactImageUrl: String? = null,
 ): ConferenceEntryDecision? =
     when (kind) {
         ConferenceEntryKind.InApp ->
-            callTargetFrom(roomId, contactId, contactName, contactUsername)?.let(ConferenceEntryDecision::Start)
+            callTargetFrom(roomId, contactId, contactName, contactUsername, contactImageUrl)?.let(ConferenceEntryDecision::Start)
         ConferenceEntryKind.External ->
             roomId?.let { ConferenceEntryDecision.ConfirmJoin(CallTarget.Incoming(it)) }
     }

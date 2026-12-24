@@ -121,7 +121,7 @@ private fun ResultRow(
     VivListRow(
         headline = friend.name,
         supporting = "@${friend.username}",
-        leading = { VivAvatar(friend.name, friend.username) },
+        leading = { VivAvatar(friend.name, friend.username, imageUrl = friend.image) },
         modifier = Modifier.testTag("add_result_${friend.username}"),
         trailing = {
             when (result.status) {

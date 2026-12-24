@@ -27,6 +27,9 @@ kotlin {
         androidMain.dependencies {
             implementation libs.kotlin.test.junit
             api libs.sqldelight.sqlite.driver
+            // RecordingPictureLoader
+            implementation libs.coil.compose
+            implementation libs.coil.test
         }
     }
 }

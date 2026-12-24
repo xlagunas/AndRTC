@@ -95,6 +95,19 @@ class ContactHomeCoreTest {
         }
 
     @Test
+    fun givenUserWithPicture_whenObservingCurrentUser_thenItsUrl() =
+        coreTest {
+            runTest {
+                val picture = "https://example.com/anna.png"
+                harness.userDao.insert(UserEntity(3, "anna", "Anna", "Puig", "anna@example.com", picture))
+
+                harness.contactViewModel().currentUser.test {
+                    assertThat(expectMostRecentItem()).isEqualTo(CurrentUser("Anna Puig", "anna", picture))
+                }
+            }
+        }
+
+    @Test
     fun givenUserRowRemoved_whenObservingCurrentUser_thenNull() =
         coreTest {
             runTest {

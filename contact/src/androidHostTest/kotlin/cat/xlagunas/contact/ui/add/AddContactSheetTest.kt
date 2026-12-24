@@ -21,9 +21,11 @@ import assertk.assertions.isEqualTo
 import cat.xlagunas.contact.domain.Friend
 import cat.xlagunas.contact.ui.ActionState
 import cat.xlagunas.designsystem.theme.VivTheme
+import cat.xlagunas.test.utils.RecordingPictureLoader
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 
@@ -55,6 +57,18 @@ class AddContactSheetTest {
                     onDismiss = {},
                 )
             }
+        }
+    }
+
+    @Test
+    fun givenResultWithPicture_whenShown_thenAsksForIt() {
+        RecordingPictureLoader(RuntimeEnvironment.getApplication()).use { pictures ->
+            val withPicture = ana.copy(image = "https://example.com/ana.png")
+
+            show(searchState = AddContactSearchState.Results(listOf(SearchResult(withPicture, SearchResultStatus.Add))))
+            composeRule.waitForIdle()
+
+            assertThat(pictures.requested).containsExactly("https://example.com/ana.png")
         }
     }
 

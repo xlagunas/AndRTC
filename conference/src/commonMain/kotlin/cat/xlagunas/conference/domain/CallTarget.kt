@@ -1,10 +1,11 @@
 package cat.xlagunas.conference.domain
 
-/** The person called in an outgoing call: [name] is shown, [username] keys the avatar. */
+/** The person called in an outgoing call: [name] is shown, [username] keys the avatar and [imageUrl] is its picture. */
 data class CallContact(
     val id: Long,
     val name: String,
     val username: String,
+    val imageUrl: String? = null,
 )
 
 /** What the conference screen opens for. */

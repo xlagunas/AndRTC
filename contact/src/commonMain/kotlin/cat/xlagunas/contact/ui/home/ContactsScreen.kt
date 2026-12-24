@@ -114,6 +114,7 @@ fun ContactsScreen(
                 title = stringResource(Res.string.app_name),
                 userName = currentUser?.displayName ?: "",
                 userKey = currentUser?.username ?: "",
+                userImageUrl = currentUser?.imageUrl,
                 onAvatarClick = onOpenProfile,
                 avatarContentDescription = stringResource(Res.string.contacts_open_profile),
                 avatarButtonModifier = Modifier.testTag("action_profile"),
@@ -220,6 +221,7 @@ private fun ContactList(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     acceptButtonModifier = Modifier.testTag("accept_friendship_button"),
                     rejectButtonModifier = Modifier.testTag("reject_friendship_button"),
+                    imageUrl = friend.image,
                 )
             }
         }
@@ -233,6 +235,7 @@ private fun ContactList(
                 pending = item.waitingForReply,
                 pendingText = stringResource(Res.string.contacts_waiting_for_reply),
                 callButtonModifier = Modifier.testTag("call_friend_button"),
+                imageUrl = item.friend.image,
             )
         }
         // The search filters only the contacts, so the requests stay above this text.

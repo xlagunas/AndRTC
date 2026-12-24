@@ -7,13 +7,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import cat.xlagunas.conference.domain.CallContact
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.EndReason
+import cat.xlagunas.test.utils.RecordingPictureLoader
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -71,6 +74,18 @@ class CallScreenTest {
         composeRule.onNodeWithTag("call_video").performClick()
 
         assertThat(toggleControlsCalls).isEqualTo(1)
+    }
+
+    @Test
+    fun givenContactWithPicture_whenRinging_thenAsksForIt() {
+        RecordingPictureLoader(RuntimeEnvironment.getApplication()).use { pictures ->
+            val contact = JORDI.copy(imageUrl = "https://example.com/jordi.png")
+
+            setContent(CallUiState(phase = CallPhase.Ringing, contact = contact))
+            composeRule.waitForIdle()
+
+            assertThat(pictures.requested).containsExactly("https://example.com/jordi.png")
+        }
     }
 
     @Test
