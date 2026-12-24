@@ -2,6 +2,7 @@ package cat.xlagunas.viv
 
 import androidx.compose.ui.window.ComposeUIViewController
 import cat.xlagunas.core.persistence.db.iosSqlDriver
+import cat.xlagunas.designsystem.platform.useScreenPositionsForDragVelocity
 import cat.xlagunas.viv.call.CallLauncher
 import cat.xlagunas.viv.call.CallsUnavailable
 import cat.xlagunas.viv.di.IosAppGraph
@@ -32,6 +33,7 @@ class VivIosApp(
 
     init {
         configureLogging(debug)
+        useScreenPositionsForDragVelocity()
     }
 
     fun viewController(): UIViewController =
