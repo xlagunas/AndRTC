@@ -139,6 +139,8 @@ class ApplicationGraphTest {
         assertThat(graph.vivDatabase()).isSameInstanceAs(graph.vivDatabase())
         assertThat(graph.okHttpClient()).isSameInstanceAs(graph.okHttpClient())
         assertThat(graph.httpClient()).isSameInstanceAs(graph.httpClient())
+        // Its lock only covers callers that share it.
+        assertThat(graph.authenticationRepository()).isSameInstanceAs(graph.authenticationRepository())
     }
 
     @Test

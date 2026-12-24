@@ -85,7 +85,7 @@ class UserCoreHarness(
     private val viewModelStore = ViewModelStore()
     private var viewModelCount = 0
 
-    private val authenticationRepository =
+    val authenticationRepository =
         AuthenticationRepositoryImpl(
             AuthenticationApi(ktorClient),
             userDao,
