@@ -27,4 +27,7 @@
     <string name="profile_username">@%1$s</string>
     <string name="profile_details">Details</string>
     <string name="profile_logout">Log out</string>
+    <string name="social_no_account">Add a Google account to this phone and try again</string>
+    <string name="social_unavailable">Google sign-in is not available right now. You can use your password.</string>
+    <string name="social_email_not_verified">Verify your email with Google first</string>
 </resources>

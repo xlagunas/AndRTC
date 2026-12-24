@@ -17,6 +17,8 @@ sealed interface NavigationCall {
     data object ToLogin : NavigationCall
 
     data object ToRegistration : NavigationCall
+
+    data object ToSocialRegistration : NavigationCall
 }
 
 /**
@@ -39,4 +41,6 @@ class RecordingNavigator : Navigator {
     override fun navigateToLogin() = calls.record(NavigationCall.ToLogin)
 
     override fun navigateToRegistration() = calls.record(NavigationCall.ToRegistration)
+
+    override fun navigateToSocialRegistration() = calls.record(NavigationCall.ToSocialRegistration)
 }

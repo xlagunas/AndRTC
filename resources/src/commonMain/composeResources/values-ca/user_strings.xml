@@ -26,4 +26,7 @@
     <string name="profile_back">Enrere</string>
     <string name="profile_details">Dades</string>
     <string name="profile_logout">Tanca la sessió</string>
+    <string name="social_no_account">Afegeix un compte de Google a aquest telèfon i torna-ho a provar</string>
+    <string name="social_unavailable">Ara mateix no es pot iniciar la sessió amb Google. Pots fer servir la contrasenya.</string>
+    <string name="social_email_not_verified">Primer verifica el teu correu amb Google</string>
 </resources>

@@ -28,10 +28,13 @@ import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
+import cat.xlagunas.user.login.LoginCompletion
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
+import cat.xlagunas.user.social.PendingSocialLogin
 import cat.xlagunas.user.social.SocialApi
+import cat.xlagunas.user.social.SocialLoginViewModel
 import cat.xlagunas.user.social.SocialRepository
 import cat.xlagunas.user.social.SocialRepositoryImpl
 import io.ktor.client.HttpClient
@@ -59,6 +62,7 @@ class UserCoreHarness(
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
     val appMessages = AppMessages()
+    val pendingSocialLogin = PendingSocialLogin()
 
     val settings: KeyValueStore = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
@@ -95,7 +99,11 @@ class UserCoreHarness(
 
     fun socialRepository(): SocialRepository = SocialRepositoryImpl(SocialApi(ktorClient), authenticationRepository)
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, appMessages) }
+    private val loginCompletion = LoginCompletion(authenticationRepository, pushTokenRepository, navigator, appMessages)
+
+    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, loginCompletion, navigator) }
+
+    fun socialLoginViewModel() = viewModel { SocialLoginViewModel(socialRepository(), pendingSocialLogin, loginCompletion, navigator) }
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 

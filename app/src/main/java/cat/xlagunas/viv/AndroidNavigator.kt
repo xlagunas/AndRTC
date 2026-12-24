@@ -58,6 +58,10 @@ class AndroidNavigator(private val activityProvider: TopActivityProvider) : Navi
         navigateToFragment(RegisterFragment::class, true)
     }
 
+    override fun navigateToSocialRegistration() {
+        log.w("The Google registration screen is not available yet")
+    }
+
     private fun navigateToFragment(
         fragmentClass: KClass<out Fragment>,
         addToBackStack: Boolean = false,

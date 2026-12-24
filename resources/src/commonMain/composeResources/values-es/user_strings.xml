@@ -26,4 +26,7 @@
     <string name="profile_back">Atrás</string>
     <string name="profile_details">Datos</string>
     <string name="profile_logout">Cerrar sesión</string>
+    <string name="social_no_account">Añade una cuenta de Google a este teléfono y vuelve a intentarlo</string>
+    <string name="social_unavailable">Ahora mismo no se puede iniciar sesión con Google. Puedes usar tu contraseña.</string>
+    <string name="social_email_not_verified">Primero verifica tu correo con Google</string>
 </resources>
