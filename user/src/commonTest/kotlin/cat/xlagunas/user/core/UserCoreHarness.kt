@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.message.AppMessages
+import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.core.network.HttpClientFactory
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.KeyValueStore
@@ -18,6 +19,7 @@ import cat.xlagunas.push.PushTokenApi
 import cat.xlagunas.push.PushTokenRepositoryImpl
 import cat.xlagunas.test.db.inMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
+import cat.xlagunas.test.utils.FakeNotificationAccess
 import cat.xlagunas.test.utils.FakePushTokenProvider
 import cat.xlagunas.test.utils.InMemoryKeyValueStore
 import cat.xlagunas.test.utils.RecordingNavigator
@@ -29,6 +31,7 @@ import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.user.auth.AuthenticationApi
 import cat.xlagunas.user.auth.AuthenticationRepositoryImpl
 import cat.xlagunas.user.login.LoginViewModel
+import cat.xlagunas.user.notifications.NotificationsViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import io.ktor.client.HttpClient
@@ -56,6 +59,7 @@ class UserCoreHarness(
     val navigator = RecordingNavigator()
     val pushTokenProvider = FakePushTokenProvider()
     val appMessages = AppMessages()
+    val notificationAccess = FakeNotificationAccess()
 
     val settings: KeyValueStore = InMemoryKeyValueStore()
     val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
@@ -90,7 +94,9 @@ class UserCoreHarness(
             dispatchers,
         )
 
-    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, appMessages) }
+    fun loginViewModel() = viewModel { LoginViewModel(authenticationRepository, pushTokenRepository, navigator, appMessages, homeEntry()) }
+
+    fun notificationsViewModel() = viewModel { NotificationsViewModel(homeEntry()) }
 
     fun registerViewModel() = viewModel { RegisterViewModel(authenticationRepository, navigator) }
 
@@ -119,6 +125,8 @@ class UserCoreHarness(
             driver.close()
         }
     }
+
+    private fun homeEntry() = HomeEntry(navigator, notificationAccess, settings)
 
     private inline fun <reified T : ViewModel> viewModel(crossinline create: () -> T): T {
         val factory = viewModelFactory { initializer { create() } }

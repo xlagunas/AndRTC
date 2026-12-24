@@ -95,6 +95,38 @@ class LoginCoreTest {
         }
 
     @Test
+    fun givenPermissionNeeded_whenLoginSucceeds_thenNotificationsPage() =
+        coreTest {
+            givenBackendAcceptsLogin()
+            harness.notificationAccess.permissionNeeded = true
+
+            runLogin {
+                assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+                assertThat(awaitItem()).isEqualTo(SuccessLoginState)
+                assertThat(harness.navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToNotifications)
+                // Contacts shows it once the page is answered.
+                assertThat(harness.appMessages.pending.value).isEqualTo(AppMessage.WelcomeBack("anna"))
+            }
+        }
+
+    @Test
+    fun givenPageAnsweredAndLoggedOut_whenLoginSucceeds_thenNotificationsPageAgain() =
+        coreTest {
+            givenBackendAcceptsLogin()
+            harness.notificationAccess.permissionNeeded = true
+            harness.givenLoggedInUser()
+            harness.notificationsViewModel().onAnswered()
+            harness.profileViewModel().logout()
+            assertThat(harness.navigator.calls.awaitCount(2)).containsExactly(NavigationCall.ToContacts, NavigationCall.ToLogin)
+
+            runLogin {
+                assertThat(awaitItem()).isEqualTo(LoginState.Loading)
+                assertThat(awaitItem()).isEqualTo(SuccessLoginState)
+                assertThat(harness.navigator.calls.awaitCount(3).last()).isEqualTo(NavigationCall.ToNotifications)
+            }
+        }
+
+    @Test
     fun givenUnauthorized_whenLogin_thenNoMessagePosted() =
         coreTest {
             backend.respondTo("POST", "/auth", httpError(401))

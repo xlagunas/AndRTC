@@ -27,4 +27,8 @@
     <string name="profile_username">@%1$s</string>
     <string name="profile_details">Details</string>
     <string name="profile_logout">Log out</string>
+    <string name="notifications_title">So people can call you</string>
+    <string name="notifications_explain">Viv uses notifications to tell you when someone calls. Without them, you miss the call.</string>
+    <string name="notifications_allow">Allow</string>
+    <string name="notifications_not_now">Not now</string>
 </resources>

@@ -26,4 +26,8 @@
     <string name="profile_back">Atrás</string>
     <string name="profile_details">Datos</string>
     <string name="profile_logout">Cerrar sesión</string>
+    <string name="notifications_title">Para que puedan llamarte</string>
+    <string name="notifications_explain">Viv usa las notificaciones para avisarte cuando alguien te llama. Sin ellas, pierdes la llamada.</string>
+    <string name="notifications_allow">Permitir</string>
+    <string name="notifications_not_now">Ahora no</string>
 </resources>
