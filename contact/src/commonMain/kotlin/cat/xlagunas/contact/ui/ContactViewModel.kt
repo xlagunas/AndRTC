@@ -77,7 +77,7 @@ class ContactViewModel(
                 log.e("Error observing contacts", it)
                 emit(ContactListState.Error(it))
             }
-            .onStart { emit(ContactListState.Loading) }
+            // Loading only comes first: when another screen covered this one for a while, the contacts stay while they refresh.
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactListState.Loading)
 
     val currentUser: StateFlow<CurrentUser?> =

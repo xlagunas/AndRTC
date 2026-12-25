@@ -25,9 +25,12 @@ import cat.xlagunas.test.utils.http.heldBy
 import cat.xlagunas.test.utils.http.httpError
 import cat.xlagunas.test.utils.http.malformedJson
 import cat.xlagunas.test.utils.http.ok
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ContactListCoreTest {
     private val rule = CoreTestRule()
 
@@ -435,6 +438,36 @@ class ContactListCoreTest {
                 harness.awaitCallsFinished()
                 assertThat(viewModel.actionState.value).isEqualTo(ActionState.Idle)
                 assertThat(backend.requests.map { it.path }).containsExactly("/contact/list")
+            }
+        }
+
+    /** You covers the contacts for a while. By then the cache has expired too, and the server is slow. */
+    @Test
+    fun givenContactsShown_whenShownAgainLater_thenTheyStayWhileRefreshing() =
+        coreTest {
+            runTest {
+                harness.givenLoggedInUser()
+                harness.givenExpiredCache()
+                backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json").heldBy(refreshAnswer))
+                val viewModel = harness.contactViewModel()
+                viewModel.contactList.test {
+                    awaitLoadingThenAnswer()
+                    assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi, marta)))
+                }
+                backend.awaitRequest()
+                harness.awaitCallsFinished()
+                rule.testDispatcher.scheduler.advanceTimeBy(6.seconds)
+                harness.time.now += MAX_VALID_CACHE_MILLIS + 1
+                val answer = ResponseGate()
+                backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json").heldBy(answer))
+
+                viewModel.contactList.test {
+                    assertThat(awaitItem()).isEqualTo(ContactListState.Loaded(listOf(jordi, marta)))
+                    backend.awaitRequest()
+                    expectNoEvents()
+                    answer.release()
+                }
+                harness.awaitCallsFinished(count = 2)
             }
         }
 
