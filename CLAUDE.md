@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Viv is an Android WebRTC video-calling app: users register, manage a contact list and
+Viv is a WebRTC video-calling app for Android, with an iOS app in progress (`iosApp/`: no calls, pushes or Google sign-in yet): users register, manage a contact list and
 call each other. It is a multi-module Kotlin project using Metro, coroutines and Flow, SQLDelight,
 Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, Performance).
 
@@ -16,6 +16,8 @@ Ktor client (kotlinx.serialization) and Firebase (Cloud Messaging, Crashlytics, 
 | `conference` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with the WebRTC conference screen. The domain, `ConferenceViewModel`, the screens and the negotiation with each peer (`ConferenceRepositoryImp`: order of offers and answers, queued ICE candidates) are common; it drives WebRTC through the `PeerEngine` interface (`WebRtcPeerEngine` on Android, `FakePeerEngine` in tests). WebRTC, Socket.IO, the graph and `ConferenceActivity` (entry and permissions) are in `androidMain`, and iOS has no implementation of them yet. No automatic test covers a connected call: try a real one when changing `PeerEngine` or the negotiation. The screens draw each video through the `CallVideo` interface (`WebRtcCallVideo` on Android). It declares what it needs from the app in `ConferenceDependencies`, which `ApplicationComponent` implements and its own `ConferenceComponent` graph includes; the signaling URL comes in `ConferenceSettings`. The call screen (`CallScreen`) is Compose on `designsystem`, always dark, hosted by `ConferenceActivity`; its Roborazzi baselines (`conference/src/androidHostTest/screenshots/`) cover ringing, in call, no answer, controls hidden, mic+camera off, failed and three-party. Its permissions screen (`PermissionsScreen`) is Compose on `designsystem`, also hosted by `ConferenceActivity`; only its permission logic and that screen's baselines are tested. In-app entries (contact call button, notification Answer) go through the non-exported `InAppConferenceEntry` activity-alias (`ConferenceEntry` in `core`), the only entry whose contact extras are honoured; the exported room link first asks "Join call?" (`JoinCallScreen`, dark baseline), and nothing starts until Join. The activity is `singleTop`, so a second call intent while one is on screen is dropped. |
 | `designsystem` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`; all code in `commonMain`). Viv design system in Compose Multiplatform (`cat.xlagunas.designsystem`): theme, brand and platform pieces, which use Material 3 on both platforms for now. `Modifier.exposeTestTags()` makes the test tags of a screen visible to Maestro. Android keeps the androidx Compose versions of the BOM. Its Roborazzi baselines and Compose UI tests are in `designsystem/src/androidHostTest` (`screenshots/`). |
 | `resources` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with the user-facing strings as Compose Multiplatform resources (`cat.xlagunas.resources.Res`): one `<feature>_strings.xml` per feature in `src/commonMain/composeResources/values`, `values-ca` and `values-es`. Also the Google logo of `VivGoogleButton` (`drawable/google_g.png`), taken from Google's official sign-in button images: do not redraw it. |
+| `shared` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with what both apps need to start: `MainViewModel` (start destination), `configureLogging`, `ViewModelModule` and `CommonModule` (the providers both graphs share; each graph adds its own `SqlDriver`, `KeyValueStore`, `CoroutineDispatchers`, `HttpClient`, `Navigator` and `NotificationAccess`). Also what only iOS uses: the Compose root (`VivApp`, with `ComposeNavigator`) and, in `iosMain`, its graph (`IosAppGraph`) and the entry point `VivIosApp`; it is linked as the framework `Shared`. Its packages are `cat.xlagunas.viv.*`, like in `app`. |
+| `iosApp` | The Xcode project of the iOS app (not a Gradle module): a SwiftUI shell that shows `VivIosApp` from `shared`, with the configurations Debug, E2E and Release. See `iosApp/README.md`. |
 | `push` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`). Push token registration and routing of incoming push payloads (a `Map`, no Firebase types) to `MessageProcessor`s. Firebase is only in `androidMain` (`FirebasePushTokenSource`), behind the `PushTokenSource` interface. The token is sent on login and through `PushTokenPresenter.onNewToken`: on rotation on Android, on every launch on iOS (Apple's guidance; the iOS app must call it). |
 | `signaling` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`; all code in `commonMain`, tests in `commonTest`). Signaling protocol used by the conference (`Signaling`, implemented by `RoomSignaling`: rooms, offers, answers, ICE candidates). It has no Android or Socket.IO dependency: it talks to the server through the `SignalingConnection` interface, whose Android implementation (`SocketIOConnection`, Java Socket.IO client) lives in `conference`. The connection lives as long as the call (`ConferenceViewModel`), not the screen. |
 | `test-utils` | **Kotlin Multiplatform** module (Android, `iosArm64`, `iosSimulatorArm64`) with shared test code (no instrumentation tests remain): `CoreTestRule`, `recordStates`, `RecordingNavigator`, `FakeBackend`, `InMemoryKeyValueStore` (and `KeyValueStoreContract`, which every `KeyValueStore` implementation must pass), JSON fixtures and `jdbcInMemoryDriver()` (SQLDelight JDBC in-memory driver, foreign keys on; Android only: common tests use `inMemoryDriver()`). `CoreTestRule` and `LogRecorder` are JUnit rules on the JVM and offer `wrap { }` in `commonTest`. Re-exports `test-utils-jvm`. |
@@ -49,14 +51,16 @@ The `e2e` flavor is debug-only, lives in `app/src/e2e/` and never ships. A per-f
 python3 -m unittest discover -s .github/scripts -p 'test_*.py'  # tests of the CI coverage summary script
 ./gradlew :app:assembleE2eDebug                  # build the E2E APK
 ./gradlew :e2e-backend:run                       # start the fake backend (127.0.0.1:8484)
-maestro test e2e/                                # run the Maestro flows (emulator + backend up)
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration E2E -sdk iphonesimulator -derivedDataPath iosApp/build build  # build the iOS app for the simulator (needs Xcode)
+maestro test --exclude-tags ios-only e2e/        # run the Maestro flows (emulator + backend up)
+maestro --device <simulator UDID> test --include-tags ios e2e/  # the flows that also run on iOS
 ./gradlew :app:checkE2eIsolation :app:testE2eDebugUnitTest  # E2E code stays out of shipping variants
 ./gradlew :designsystem:recordRoborazziAndroidHostTest  # re-record the designsystem screenshot baselines (plain tests verify them)
 ./gradlew :user:recordRoborazziAndroidHostTest  # re-record the user screen (Login, Register, You, notifications) screenshot baselines (plain tests verify them)
 ./gradlew :contact:recordRoborazziAndroidHostTest  # re-record the contact screen (home, Add contact sheet) screenshot baselines (plain tests verify them)
 ./gradlew :conference:recordRoborazziAndroidHostTest  # re-record the call and permissions screen screenshot baselines (plain tests verify them)
-./gradlew checkDomainPurity                      # domain packages import no platform types
-./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test :test-utils-jvm:iosSimulatorArm64Test :test-utils:iosSimulatorArm64Test :core:iosSimulatorArm64Test :push:iosSimulatorArm64Test :call:iosSimulatorArm64Test :designsystem:iosSimulatorArm64Test :user:iosSimulatorArm64Test :contact:iosSimulatorArm64Test :conference:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
+./gradlew checkDomainPurity                      # domain packages import no platform types; ViewModels and states no Compose
+./gradlew :signaling:iosSimulatorArm64Test :resources:iosSimulatorArm64Test :test-utils-jvm:iosSimulatorArm64Test :test-utils:iosSimulatorArm64Test :core:iosSimulatorArm64Test :push:iosSimulatorArm64Test :call:iosSimulatorArm64Test :designsystem:iosSimulatorArm64Test :user:iosSimulatorArm64Test :contact:iosSimulatorArm64Test :conference:iosSimulatorArm64Test :shared:iosSimulatorArm64Test  # shared modules on an iOS simulator (needs Xcode and an iOS runtime)
 ```
 
 Before declaring work done, run `spotlessApply`, then `assembleDevelopmentDebug`,
@@ -114,7 +118,7 @@ so a Kotlin upgrade needs a Metro release compatible with it.
 
 **ViewModels.** ViewModels extend `ViewModel` and launch work in
 `viewModelScope` (e.g. `ContactViewModel`, `LoginViewModel`). ViewModels get constructor-injected with `@Inject` (on the class), and are
-bound in `app/.../di/ViewModelModule.kt` with `@Binds @IntoMap @ViewModelKey(...)`.
+bound in `ViewModelModule` (in `shared`) with `@Binds @IntoMap @ViewModelKey(...)`.
 Fragments obtain them with the `Fragment.viewModel(Foo::class.java)` extension from
 `core/common`. A new ViewModel is not usable until it is bound in `ViewModelModule`.
 
@@ -138,7 +142,7 @@ implements it. Feature modules never reference each other's screens directly.
 
 **Strings.** User-facing text goes in `resources`, in English, Catalan and Spanish; read it with `stringResource(Res.string.…)` in Compose or the suspending `getString(Res.string.…)` elsewhere (`org.jetbrains.compose.resources`). Use positional arguments (`%1$s`; `%s` is not replaced) and do not escape quotes. ViewModels and states expose typed values, never text or resources. Only text the Android system reads stays in `res/values*`: the app names and `title_conference` (manifests, in `core`) and the notification channel name (in `app`).
 
-**Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` or Metro imports); map platform types in `data`. Enforced by `checkDomainPurity`. Common code that needs a lock uses `kotlinx.atomicfu.locks` (`@Synchronized` does not exist on iOS).
+**Domain purity.** `domain` packages are platform-free (no `org.webrtc`, `android*`, `java*`/`javax*` or Metro imports); map platform types in `data`. ViewModels and states (`*ViewModel.kt`, `*State.kt`) import neither Compose nor resources, so a platform's UI can be replaced. Both are enforced by `checkDomainPurity`. Common code that needs a lock uses `kotlinx.atomicfu.locks` (`@Synchronized` does not exist on iOS).
 
 **Persistence.** SQLDelight lives in `core`: tables and queries are in `core/src/commonMain/sqldelight/cat/xlagunas/core/persistence/sql/*.sq` and generate `VivDatabase` in `cat.xlagunas.core.persistence.sql`. Callers use the hand-written `UserDao` / `FriendDao` (`cat.xlagunas.core.persistence.db`); every DAO function is `suspend` or returns `Flow`, on the injected `CoroutineDispatchers`. `createVivDatabase(driver)` is common; `androidSqlDriver(context, name)` (`androidMain`) and `iosSqlDriver(name)` (`iosMain`) turn foreign keys on (`name = null` gives an in-memory database). The schema of every version is exported to `core/src/commonMain/sqldelight/databases/<version>.db` (`./gradlew :core:generateCommonMainVivDatabaseSchema`) and must be committed; `verifyMigrations` checks it (`./gradlew :core:verifySqlDelightMigration`; run the two tasks as separate invocations, one combined invocation fails). Changing the schema needs a migration file `core/src/commonMain/sqldelight/migrations/<from-version>.sqm` plus the newly exported `.db`; do not use destructive migrations (never drop and recreate tables to lose data).
 
@@ -229,10 +233,12 @@ Every PR that adds or changes behaviour follows these rules:
 - CI (`.github/workflows/android.yml`) runs `spotlessCheck`, `assembleDevelopmentDebug` and
   `testDevelopmentDebugUnitTest` on every PR, whatever its base branch; the `unit-tests` job also runs
   `:app:checkE2eIsolation` and `:app:testE2eDebugUnitTest`. GitHub Actions is the only CI.
-- iOS is optional for now: `.github/workflows/ios.yml` (macOS runner) compiles the KMP modules for iOS and
-  runs their `commonTest` suites on a simulator after a merge to `main` or `kmp-migration`, or by hand, never on PRs. Run the
-  `iosSimulatorArm64Test` tasks on a Mac before opening a PR that touches a KMP module, and add every newly
-  converted module to that workflow's Gradle command.
+- iOS CI (`.github/workflows/ios.yml`, macOS runner) compiles the KMP modules for iOS, runs their `commonTest`
+  and `iosTest` suites on a simulator and builds the Xcode project. It runs on PRs that can affect iOS (its `paths` list),
+  after a merge to `main` or `kmp-migration`, or by hand. It is not a required check: when GitHub has no free macOS runner the job is
+  cancelled after 15 minutes. It does not run the Maestro flows on iOS: run them, and the `iosSimulatorArm64Test` tasks,
+  on a Mac before opening a PR that touches a KMP module or `iosApp`. Add every newly converted module to that
+  workflow's Gradle command and `paths` list.
 - The `e2e` job (`E2E (Maestro)`) builds the e2e APK and `e2e-backend`, boots an emulator and
   runs the Maestro flows in `e2e/`; it uploads the `maestro-report` artifact. It is not a
   required check.

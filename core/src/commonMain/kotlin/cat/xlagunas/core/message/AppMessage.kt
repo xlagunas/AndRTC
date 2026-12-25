@@ -11,4 +11,7 @@ sealed interface AppMessage {
     data object GoogleLinked : AppMessage
 
     data object GoogleNotLinked : AppMessage
+
+    /** Answers a tap on Call where the app cannot call yet. */
+    data object CallsUnavailable : AppMessage
 }

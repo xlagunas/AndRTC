@@ -55,7 +55,12 @@ fun VivSearchField(
             } else {
                 null
             },
-        keyboardOptions = KeyboardOptions(imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Done),
+        // People search for names and usernames, which the keyboard must not change.
+        keyboardOptions =
+            KeyboardOptions(
+                autoCorrectEnabled = false,
+                imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Done,
+            ),
         keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
         shape = RoundedCornerShape(percent = 50),
         colors =

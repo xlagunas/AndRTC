@@ -1,8 +1,9 @@
 package cat.xlagunas.viv.home
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cash.sqldelight.db.SqlDriver
 import cat.xlagunas.core.navigation.HomeEntry
 import cat.xlagunas.core.network.HttpClientFactory
@@ -12,7 +13,7 @@ import cat.xlagunas.core.persistence.db.FriendDao
 import cat.xlagunas.core.persistence.db.UserDao
 import cat.xlagunas.core.persistence.db.UserEntity
 import cat.xlagunas.core.persistence.db.createVivDatabase
-import cat.xlagunas.test.db.jdbcInMemoryDriver
+import cat.xlagunas.test.db.inMemoryDriver
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.FakeNotificationAccess
 import cat.xlagunas.test.utils.InMemoryKeyValueStore
@@ -44,8 +45,8 @@ class MainCoreHarness(
     private val settings: KeyValueStore = InMemoryKeyValueStore()
     private val dataStore: AuthDataStore = AuthPreferenceDataStore(settings)
 
-    // In-memory database on the JDBC driver (foreign keys on), shared by both DAOs.
-    val driver: SqlDriver = jdbcInMemoryDriver()
+    // In-memory database (foreign keys on), shared by both DAOs.
+    val driver: SqlDriver = inMemoryDriver()
     private val database = createVivDatabase(driver)
 
     val userDao: UserDao = UserDao(database, rule.dispatchers)
@@ -69,12 +70,8 @@ class MainCoreHarness(
     private val homeEntry = HomeEntry(navigator, notificationAccess, settings)
 
     fun mainViewModel(): MainViewModel {
-        val factory =
-            object : ViewModelProvider.Factory {
-                override fun <V : ViewModel> create(modelClass: Class<V>): V =
-                    modelClass.cast(MainViewModel(authenticationRepository, navigator, homeEntry))!!
-            }
-        return ViewModelProvider(viewModelStore, factory)[MainViewModel::class.java]
+        val factory = viewModelFactory { initializer { MainViewModel(authenticationRepository, navigator, homeEntry) } }
+        return ViewModelProvider.create(viewModelStore, factory)[MainViewModel::class]
     }
 
     fun givenLoggedInUser(id: Long = 3) {

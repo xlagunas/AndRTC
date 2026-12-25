@@ -1,0 +1,20 @@
+appId: dev.xlagunas.viv.e2e.dev
+---
+# Waits for the contacts screen after a login. Maestro cannot grant the notification permission on iOS, so
+# there the page that asks for it comes first; on Android launchApp grants it and contacts opens directly.
+- extendedWaitUntil:
+    visible:
+      id: search|notifications_screen
+    timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        id: notifications_screen
+    commands:
+      - tapOn:
+          id: notifications_not_now_button
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000

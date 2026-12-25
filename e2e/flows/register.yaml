@@ -1,4 +1,6 @@
 appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.
@@ -23,11 +25,16 @@ appId: dev.xlagunas.viv.e2e.dev
           centerElement: true
       - tapOn:
           id: register_username
-      - assertVisible:
-          id: register_username
-          focused: true
+      # iOS does not say which field has focus.
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - assertVisible:
+                id: register_username
+                focused: true
 - inputText: acme
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - waitForAnimationToEnd
 - retry:
     maxRetries: 3
@@ -38,11 +45,16 @@ appId: dev.xlagunas.viv.e2e.dev
           centerElement: true
       - tapOn:
           id: register_first_name
-      - assertVisible:
-          id: register_first_name
-          focused: true
+      # iOS does not say which field has focus.
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - assertVisible:
+                id: register_first_name
+                focused: true
 - inputText: Acme
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - waitForAnimationToEnd
 - retry:
     maxRetries: 3
@@ -53,11 +65,16 @@ appId: dev.xlagunas.viv.e2e.dev
           centerElement: true
       - tapOn:
           id: register_last_name
-      - assertVisible:
-          id: register_last_name
-          focused: true
+      # iOS does not say which field has focus.
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - assertVisible:
+                id: register_last_name
+                focused: true
 - inputText: Tester
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - waitForAnimationToEnd
 - retry:
     maxRetries: 3
@@ -68,11 +85,16 @@ appId: dev.xlagunas.viv.e2e.dev
           centerElement: true
       - tapOn:
           id: register_email
-      - assertVisible:
-          id: register_email
-          focused: true
+      # iOS does not say which field has focus.
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - assertVisible:
+                id: register_email
+                focused: true
 - inputText: acme@example.com
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - waitForAnimationToEnd
 - retry:
     maxRetries: 3
@@ -83,11 +105,16 @@ appId: dev.xlagunas.viv.e2e.dev
           centerElement: true
       - tapOn:
           id: register_password
-      - assertVisible:
-          id: register_password
-          focused: true
+      # iOS does not say which field has focus.
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - assertVisible:
+                id: register_password
+                focused: true
 - inputText: secret
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - waitForAnimationToEnd
 - scrollUntilVisible:
     element:

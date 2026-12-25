@@ -8,7 +8,9 @@ private const val DEFAULT_PORT = 8484
 
 fun main() {
     val port = System.getenv("E2E_BACKEND_PORT")?.toIntOrNull() ?: DEFAULT_PORT
-    val backend = E2eBackend()
+    // Only to measure the app on a real phone, on a network you trust: the address of this computer.
+    val host = System.getenv("E2E_BACKEND_HOST") ?: "127.0.0.1"
+    val backend = E2eBackend(host)
     try {
         backend.start(port)
     } catch (e: Throwable) {

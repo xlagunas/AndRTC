@@ -27,4 +27,5 @@
     <string name="add_contact_no_results">No se ha encontrado a nadie</string>
     <string name="add_contact_error_search">Ahora mismo no se puede buscar</string>
     <string name="add_contact_error_add">No se ha podido enviar la solicitud</string>
+    <string name="contacts_calls_unavailable">Las llamadas aún no están disponibles en iPhone</string>
 </resources>

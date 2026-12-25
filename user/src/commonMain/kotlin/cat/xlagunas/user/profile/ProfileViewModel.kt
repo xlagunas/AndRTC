@@ -67,6 +67,9 @@ class ProfileViewModel(
         _notificationsOff.value = !notificationAccess.areEnabled()
     }
 
+    /** Whether the system can still ask. If not, only its settings can turn notifications on. */
+    fun canAskForNotifications(): Boolean = notificationAccess.needsPermission()
+
     fun linkGoogle() {
         if (!_linkState.value.isReady() || _logoutState.value == LogoutState.InProgress) return
         askedAgain = false

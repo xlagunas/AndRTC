@@ -1,4 +1,6 @@
 appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.
@@ -14,18 +16,15 @@ appId: dev.xlagunas.viv.e2e.dev
     id: login_username
 - inputText: anna
 # The keyboard can cover the password field on tall screens: close it before moving on.
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - tapOn:
     id: login_password
 - inputText: secret
-- hideKeyboard
+- runFlow: ../subflows/close_keyboard.yaml
 - tapOn:
     id: login_button
 # A successful login lands on the contacts screen.
-- extendedWaitUntil:
-    visible:
-      id: search
-    timeout: 10000
+- runFlow: ../subflows/enter_home.yaml
 - extendedWaitUntil:
     visible: Jordi
     timeout: 10000
@@ -58,12 +57,27 @@ appId: dev.xlagunas.viv.e2e.dev
       PATH: /contact/12
 # Close the sheet: a Back press first dismisses the keyboard when it is open, so Back is repeated while
 # the sheet is shown. It is never pressed once the sheet is gone, because Back on the contacts home leaves the app.
-- repeat:
-    while:
-      visible:
-        id: add_contact_sheet
+- runFlow:
+    when:
+      platform: Android
     commands:
-      - pressKey: back
+      - repeat:
+          while:
+            visible:
+              id: add_contact_sheet
+          commands:
+            - pressKey: back
+# There is no Back on iOS: the sheet closes by dragging it down, once. It must not spring back.
+# The keyboard may still be coming up and moving the handle.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - waitForAnimationToEnd
+      - swipe:
+          from:
+            text: Drag handle
+          direction: DOWN
 - extendedWaitUntil:
     notVisible:
       id: add_contact_sheet

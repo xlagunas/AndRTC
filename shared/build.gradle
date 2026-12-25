@@ -1,0 +1,73 @@
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'com.android.kotlin.multiplatform.library'
+apply plugin: 'dev.zacsweers.metro'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
+apply plugin: 'org.jetbrains.compose'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+    androidLibrary {
+        namespace = 'cat.xlagunas.shared'
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
+        minSdk = 24
+        withHostTest {
+            includeAndroidResources = true
+        }
+        compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+    // The SQLDelight plugin links SQLite only in :core; the tests here use the database too.
+    [iosArm64(), iosSimulatorArm64()].each { target ->
+        target.binaries.all { linkerOpts '-lsqlite3' }
+        // What the Xcode project in iosApp/ links.
+        target.binaries.framework {
+            baseName = 'Shared'
+            isStatic = true
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            api project(':core')
+            api project(':user')
+            api project(':contact')
+            api project(':push')
+            api project(':designsystem')
+            api project(':resources')
+            implementation libs.kermit
+            implementation libs.compose.multiplatform.runtime
+            implementation libs.compose.multiplatform.foundation
+            implementation libs.compose.multiplatform.ui
+            implementation libs.compose.multiplatform.material3
+            implementation libs.jetbrains.lifecycle.runtime.compose
+            implementation libs.jetbrains.lifecycle.viewmodel.compose
+            implementation libs.jetbrains.navigation.compose
+            implementation libs.kotlinx.serialization.json
+        }
+        androidMain.dependencies {
+            // Android keeps the androidx versions of the BOM, like the other modules.
+            implementation project.dependencies.platform(libs.compose.bom)
+        }
+        iosMain.dependencies {
+            implementation libs.ktor.client.darwin
+        }
+        commonTest.dependencies {
+            implementation project(':test-utils')
+            implementation libs.kotlin.test
+            implementation libs.turbine
+            implementation libs.assertk
+        }
+        androidHostTest.dependencies {
+            implementation libs.junit
+        }
+        iosTest.dependencies {
+            implementation libs.compose.multiplatform.ui.test
+        }
+    }
+}
+
+// CI runs testDevelopmentDebugUnitTest; this module has no flavors, so alias it.
+tasks.register('testDevelopmentDebugUnitTest') {
+    dependsOn 'testAndroidHostTest'
+}

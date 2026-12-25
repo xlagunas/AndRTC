@@ -1,10 +1,34 @@
 name: iOS
 
-# Optional until there is an iOS app: it does not run on PRs, because GitHub often has no free macOS
-# runner and cancels the job after 15 minutes. Run the same Gradle command on a Mac before opening a PR.
+# Not a required check: GitHub often has few free macOS runners, and cancels a job that gets none in
+# about 15 minutes. If that happens, run it again, or run the same commands on a Mac.
 on:
   push:
     branches: [ main, kmp-migration ]
+  pull_request: # every base branch, but only when the change can affect iOS
+    paths:
+      - 'signaling/**'
+      - 'resources/**'
+      - 'test-utils-jvm/**'
+      - 'test-utils/**'
+      - 'core/**'
+      - 'push/**'
+      - 'call/**'
+      - 'designsystem/**'
+      - 'user/**'
+      - 'contact/**'
+      - 'conference/**'
+      - 'shared/**'
+      - '!**/src/androidMain/**'
+      - '!**/src/androidHostTest/**'
+      - 'iosApp/**'
+      - '!**/*.md'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - '.github/workflows/ios.yml'
   workflow_dispatch:
 
 concurrency:
@@ -16,9 +40,9 @@ permissions:
 
 jobs:
   ios-tests:
-    name: iOS build and tests (shared modules)
+    name: iOS build and tests
     runs-on: macos-latest # Kotlin/Native needs Xcode to link and run the iOS tests
-    timeout-minutes: 30
+    timeout-minutes: 60 # about 20 for the tests without caches, plus the app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +75,14 @@ jobs:
           :user:compileKotlinIosArm64 :user:iosSimulatorArm64Test
           :contact:compileKotlinIosArm64 :contact:iosSimulatorArm64Test
           :conference:compileKotlinIosArm64 :conference:iosSimulatorArm64Test
+          :shared:compileKotlinIosArm64 :shared:iosSimulatorArm64Test
+
+      # The tests do not link the Shared framework or compile the Swift code.
+      - name: Build the app for the simulator
+        if: ${{ !cancelled() }} # also when a test fails, to report both
+        run: >-
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration E2E
+          -sdk iphonesimulator -derivedDataPath iosApp/build build
 
       - name: Upload test reports
         if: failure()

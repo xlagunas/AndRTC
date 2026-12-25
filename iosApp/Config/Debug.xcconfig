@@ -1,0 +1,7 @@
+// Points to the backend of the local network, like the development flavor on Android.
+PRODUCT_BUNDLE_IDENTIFIER = dev.xlagunas.viv.dev
+// xcconfig reads // as a comment, so the slashes are split.
+VIV_BASE_URL = http:/$()/192.168.0.159:8080
+VIV_DISPLAY_NAME = Viv Dev
+KOTLIN_FRAMEWORK_BUILD_TYPE = debug
+INFOPLIST_FILE = Config/Info-local.plist

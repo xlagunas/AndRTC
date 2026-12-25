@@ -8,19 +8,12 @@ import android.app.Service
 import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
-import cat.xlagunas.contact.data.FriendConverter
-import cat.xlagunas.contact.data.SystemTimeProvider
-import cat.xlagunas.contact.domain.TimeProvider
-import cat.xlagunas.core.di.ApplicationScope
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.core.notification.NotificationAccess
-import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.SharedPreferencesKeyValueStore
 import cat.xlagunas.core.push.ChannelId
 import cat.xlagunas.core.scheduler.CoroutineDispatchers
-import cat.xlagunas.user.UserConverter
-import cat.xlagunas.user.auth.AuthPreferenceDataStore
 import cat.xlagunas.viv.AndroidNavigator
 import cat.xlagunas.viv.R
 import cat.xlagunas.viv.TopActivityProvider
@@ -29,9 +22,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 
 @BindingContainer
 class ApplicationModule {
@@ -45,24 +36,6 @@ class ApplicationModule {
 
     @Provides
     fun provideCoroutineDispatchers(): CoroutineDispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)
-
-    @Provides
-    @SingleIn(AppScope::class)
-    @ApplicationScope
-    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    @Provides
-    fun provideUserMapping(): UserConverter = UserConverter()
-
-    @Provides
-    fun provideFriendMapping(): FriendConverter = FriendConverter()
-
-    @Provides
-    @SingleIn(AppScope::class)
-    fun provideAuthDataStore(settings: KeyValueStore): AuthDataStore = AuthPreferenceDataStore(settings)
-
-    @Provides
-    fun provideTimeProvider(): TimeProvider = SystemTimeProvider()
 
     @Provides
     fun provideNotificationManager(

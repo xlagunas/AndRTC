@@ -70,10 +70,10 @@ def coverageExcludes = {
 }
 
 // New modules that should be covered must be added to this list.
-def coverageModules = [':app', ':core', ':user', ':contact', ':call', ':conference', ':push', ':signaling', ':designsystem']
+def coverageModules = [':app', ':core', ':user', ':contact', ':call', ':conference', ':push', ':signaling', ':designsystem', ':shared']
 
 // Kotlin Multiplatform modules have no flavors: Kover names their only Android variant 'android'.
-def multiplatformModules = [':signaling', ':core', ':push', ':call', ':designsystem', ':user', ':contact', ':conference']
+def multiplatformModules = [':signaling', ':core', ':push', ':call', ':designsystem', ':user', ':contact', ':conference', ':shared']
 
 subprojects {
     if (coverageModules.contains(path)) {
@@ -109,30 +109,47 @@ kover {
     }
 }
 
-// Domain packages stay platform-free so they can move to common code.
+// Domain packages stay platform-free so they can move to common code. ViewModels and their states know
+// nothing about the UI toolkit, so the UI of a platform can be replaced.
 tasks.register('checkDomainPurity') {
     group = 'verification'
-    description = 'Fails if a domain package imports org.webrtc, android*, java*, javax* or Metro types.'
+    description = 'Fails if a domain package imports platform or Metro types, or a ViewModel or state imports Compose or resources.'
     def domainSources = fileTree(rootDir) {
         include '*/src/*/java/**/domain/**/*.kt'
         include '*/src/*/kotlin/**/domain/**/*.kt'
         exclude '**/build/**'
         exclude '.claude/**'
     }
+    def stateSources = fileTree(rootDir) {
+        ['ViewModel', 'State'].each {
+            include "*/src/*Main/kotlin/**/*${it}.kt"
+            include "*/src/main/java/**/*${it}.kt"
+        }
+        // Its components are Compose, such as VivEmptyState.
+        exclude 'designsystem/**'
+        exclude '**/build/**'
+        exclude '.claude/**'
+    }
     inputs.files(domainSources).withPropertyName('domainSources')
+    inputs.files(stateSources).withPropertyName('stateSources')
     def rootPath = rootDir.toPath()
     doLast {
-        def forbidden = ~/^import\s+(org\.webrtc|android|androidx|java|javax|dev\.zacsweers\.metro)\..*/
-        def violations = []
-        domainSources.files.sort().each { file ->
-            file.readLines().eachWithIndex { line, index ->
-                if (line.trim() ==~ forbidden) {
-                    violations << "${rootPath.relativize(file.toPath())}:${index + 1}: ${line.trim()}"
+        def find = { files, forbidden ->
+            files.sort().collectMany { file ->
+                def found = []
+                file.readLines().eachWithIndex { line, index ->
+                    if (line.trim() ==~ forbidden) {
+                        found << "${rootPath.relativize(file.toPath())}:${index + 1}: ${line.trim()}"
+                    }
                 }
+                found
             }
         }
-        if (!violations.isEmpty()) {
-            throw new GradleException("Platform imports found in domain packages:\n" + violations.join('\n'))
-        }
+        def platform = find(domainSources.files, ~/^import\s+(org\.webrtc|android|androidx|java|javax|dev\.zacsweers\.metro)\..*/)
+        def ui = find(stateSources.files, ~/^import\s+(androidx\.compose|org\.jetbrains\.compose|cat\.xlagunas\.resources)\..*/)
+        def errors = []
+        if (platform) errors << "Platform imports found in domain packages:\n" + platform.join('\n')
+        if (ui) errors << "Compose or resource imports found in ViewModels or states:\n" + ui.join('\n')
+        if (errors) throw new GradleException(errors.join('\n'))
     }
 }
