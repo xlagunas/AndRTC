@@ -138,13 +138,13 @@ Each phase is one or more PRs against `main`, following the testing strategy.
 connected four calls, two in each direction, with video on both sides. Not covered: different networks and TURN
 (part of phase 2).
 
-### 1. App without calls (done, except the fluidity check)
+### 1. App without calls (done; the cold launch is over the fluidity limits)
 Xcode project, `shared`, graph, Ktor Darwin engine, navigation, log in with password, register, contacts, profile,
 the notifications page. The Google button is hidden, and calling a contact shows that calls are not available yet **(call)**.
 
 *Done when* the equivalent Maestro flows pass on the simulator against `e2e-backend`, and the first
-fluidity check passes. The iOS flows (13 with the back swipe) and the 16 Android ones pass. The fluidity check
-needs the owner's iPhone: see `docs/ios-fluidity.md`.
+fluidity check passes. The iOS flows (13 with the back swipe) and the 16 Android ones pass. On the
+owner's iPhone everything is fluid except the cold launch, which is slightly over the limits: see `docs/ios-fluidity.md`.
 
 ### 2. Calling
 Starts with a throwaway test of WebRTC video under Compose controls on a real iPhone, because this is the
@@ -193,7 +193,7 @@ Measured in **release builds on a physical iPhone** with Instruments; debug buil
 
 | When | What | If it fails |
 |---|---|---|
-| End of phase 1 | Forward and back between screens, slow and fast back swipes, contact list scroll while data and pictures load | Failed on 2026-12-25: `UINavigationController` behind `Navigator` |
+| End of phase 1 | Forward and back between screens, slow and fast back swipes, contact list scroll while data and pictures load | The Compose navigation failed on 2026-12-25, so `UINavigationController` is now behind `Navigator`. With it, all of this passes; only the cold launch is over the limits (`docs/ios-fluidity.md`) |
 | Start of phase 2 | Real video with controls appearing and disappearing | Optimise, then the call screen in SwiftUI |
 
 - Target: no visible hitches at 60 Hz, and 120 Hz on Pro iPhones (needs an `Info.plist` key).

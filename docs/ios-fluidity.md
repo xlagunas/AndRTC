@@ -3,8 +3,9 @@
 The iOS app draws its screens with Compose. This page records whether they feel as smooth as native ones,
 measured on a real iPhone with a Release build. The simulator and Debug builds do not count.
 
-**Status: the Compose navigation failed and UIKit replaced it** (`docs/superpowers/plans/2026-12-25-ios-native-navigation.md`).
-The final version is not measured yet: the table below is for it. See "First measurements" for what led to the change.
+**Status: measured on 2026-12-25. Everything the user does passes; opening the app does not meet the limits** (one
+late frame in each launch and a stop of up to 267 ms, see "Results"). The Compose navigation had failed before, and UIKit replaced
+it (`docs/superpowers/plans/2026-12-25-ios-native-navigation.md`); "First measurements" has the numbers that led to it.
 
 ## Pass
 
@@ -44,15 +45,27 @@ The final version is not measured yet: the table below is for it. See "First mea
 
 ## Results
 
-Phone, iOS version, commit and date: pending. Three recordings of each; the worst one counts.
+iPhone 15 Pro Max, iOS 27.2.1, commit 545a4883, 2026-12-25. Three valid recordings of each; the worst one counts. The
+launch is the first 3 s and is left out of the other rows.
 
-| Scenario | Hitch ratio (ms/s) | Longest hang (ms) | Visible stutter |
+| Scenario | Hitch ratio (ms/s) | Longest hang (ms) | Result |
 |---|---|---|---|
-| Contacts → You → back with the button | | | |
-| Back with the swipe, slow and fast | | | |
-| First scroll of 200 contacts while pictures load | | | |
-| Add contact sheet with the keyboard | | | |
-| Cold launch | | | |
+| Contacts → You → back with the button (1) | 1.4 / 1.0 / 0.0 | 47 / 46 / 191 | Pass |
+| Back with the swipe, slow and fast (1) | same recordings | same recordings | Pass |
+| Scroll of 200 contacts while pictures load (2) | 0.6 / 0.0 / 1.9 | 168 / 146 / 0 | Pass |
+| Scroll of 200 contacts with initials | 3.7 / 1.5 / 0.8 | 0 / 0 / 0 | Pass |
+| Add contact sheet with the keyboard (3) | 0.0 / 0.6 / 0.0 | 191 / 168 / 146 | Pass |
+| Cold launch, six launches (4) | 9.3 / 3.2 / 11.2 / 17.7 / 12.0 / 6.8 | 113 / 267 / 40 / 178 / 84 / 231 | **Fail** |
+
+1. One tour: twice with the button, a slow swipe, a fast one, then the sheet. The numbers are of the whole tour, so they
+   are not split by gesture. The owner confirmed that the screen follows the speed of the finger.
+2. With a test build, because Viv only loads `https` pictures: in `pictureUrl` (`VivAvatar.kt`) it accepted `http`, and
+   it added the launch time to each address so that nothing was cached. Never commit that. The first two recordings end
+   with the sheet, where their longest hang is. A fourth recording was discarded: its list was not scrolled.
+3. The sheet in the third tour and in the first two recordings with pictures; the numbers are of each whole recording.
+   The first tour did not reach the sheet, and the second one not the keyboard.
+4. Each launch has one hitch, of 8 to 33 ms, in 0.5 to 3 s of activity, so a single late frame is enough to fail. The
+   267 ms stop is before the first screen appears. Part of it (about 30 ms) is loading fonts.
 
 ## First measurements
 

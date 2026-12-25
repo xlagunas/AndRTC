@@ -55,7 +55,7 @@ curl localhost:8484/__health
 ```
 
 Scenarios: `logged_in_contacts` (auth, contact list, search, accept/reject/request, call creation),
-`contacts_empty` (logged in, no contacts), `contacts_many` (200 contacts with pictures, to measure scrolling), `register` (`PUT /user/` succeeds), `login_rejected`
+`contacts_empty` (logged in, no contacts), `contacts_many` (200 contacts, to measure scrolling; Viv shows their initials, because it only loads `https` pictures), `register` (`PUT /user/` succeeds), `login_rejected`
 (`POST /auth` returns 401), `google_known_user` (Google login of an existing account),
 `google_new_user` (Google login asks to register, then `POST /auth/social/register` succeeds),
 `google_link` (password login, then `POST /user/identities` links Google),
