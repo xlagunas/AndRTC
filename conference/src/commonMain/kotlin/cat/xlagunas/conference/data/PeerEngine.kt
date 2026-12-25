@@ -2,7 +2,6 @@ package cat.xlagunas.conference.data
 
 import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.domain.LocalAudio
-import cat.xlagunas.conference.domain.LocalMedia
 import cat.xlagunas.conference.domain.LocalVideo
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
@@ -42,8 +41,11 @@ interface RemoteVideo : CallVideo, RemoteVideoSink
 
 /** The connection to one remote peer. The media and videos it gets come from the same [PeerEngine]. */
 interface Peer {
-    /** Sends [media] to the peer. */
-    fun send(media: LocalMedia<LocalVideo, LocalAudio>)
+    /** Sends the local media to the peer; null for the kinds that are not sent. */
+    fun send(
+        video: LocalVideo?,
+        audio: LocalAudio?,
+    )
 
     /** Shows the peer's video on [video]; call it after [send]. */
     fun showVideoOn(video: RemoteVideo)
