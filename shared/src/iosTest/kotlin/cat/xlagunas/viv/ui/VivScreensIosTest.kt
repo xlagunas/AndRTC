@@ -35,7 +35,6 @@ import cat.xlagunas.contact.ui.ContactViewModel
 import cat.xlagunas.contact.ui.add.AddContactViewModel
 import cat.xlagunas.designsystem.components.VivMessages
 import cat.xlagunas.resources.Res
-import cat.xlagunas.resources.contacts_calls_unavailable
 import cat.xlagunas.resources.registration_successful
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.http.FakeBackend
@@ -350,7 +349,7 @@ class VivScreensIosTest {
         }
 
     @Test
-    fun givenContact_whenCalled_thenSaysThatCallsAreUnavailable() =
+    fun givenContact_whenCalled_thenACallToThemStarts() =
         appTest {
             harness.givenLoggedInUser()
             open()
@@ -358,8 +357,7 @@ class VivScreensIosTest {
 
             onNodeWithTag("call_friend_button").performClick()
 
-            val text = getString(Res.string.contacts_calls_unavailable)
             waitForIdle()
-            onNodeWithText(text).assertIsDisplayed()
+            assertThat(harness.calledNames).containsExactly("Jordi")
         }
 }

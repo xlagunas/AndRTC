@@ -1,7 +1,5 @@
 package cat.xlagunas.conference.ui
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.data.Peer
 import cat.xlagunas.conference.data.PeerEngine
@@ -94,9 +92,12 @@ class FakePeer(
         checkNotNull(pendingRemoteDescription).invoke()
     }
 
-    override fun send(media: LocalMedia<LocalVideo, LocalAudio>) {
+    override fun send(
+        video: LocalVideo?,
+        audio: LocalAudio?,
+    ) {
         record("send")
-        sentMedia = media
+        sentMedia = LocalMedia(video, audio)
     }
 
     override fun showVideoOn(video: RemoteVideo) {
@@ -181,12 +182,6 @@ class FakeMicrophone : LocalAudio {
 class FakeRemoteVideo : RemoteVideo {
     var detached = false
         private set
-
-    @Composable
-    override fun Render(
-        mediaOverlay: Boolean,
-        modifier: Modifier,
-    ) = Unit
 
     override fun detach() {
         detached = true

@@ -28,6 +28,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Viv uses the camera so the people you call can see you.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Viv uses your local network to connect calls with people on the same Wi-Fi.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Viv uses the microphone so the people you call can hear you.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchScreen</key>
@@ -41,7 +47,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>VivBaseUrl</key>
 	<string>$(VIV_BASE_URL)</string>
+	<key>VivWebsocketUrl</key>
+	<string>$(VIV_WEBSOCKET_URL)</string>
 </dict>
 </plist>

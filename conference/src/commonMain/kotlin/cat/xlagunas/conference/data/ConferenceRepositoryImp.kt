@@ -134,7 +134,8 @@ class ConferenceRepositoryImp(
             return false
         }
         synchronized(peersLock) { peers[peerId] = peer }
-        peer.send(media.localMedia(mediaRequest))
+        val local = media.localMedia(mediaRequest)
+        peer.send(local.video, local.audio)
         peer.showVideoOn(media.remoteSink(peerId))
         return true
     }

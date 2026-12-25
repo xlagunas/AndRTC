@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cat.xlagunas.conference.domain.CallPhase
 import cat.xlagunas.conference.domain.EndReason
+import cat.xlagunas.conference.video.CallVideoView
 import cat.xlagunas.designsystem.components.VivAvatar
 import cat.xlagunas.designsystem.components.VivCallControlBar
 import cat.xlagunas.designsystem.components.VivCallControlLabels
@@ -93,14 +94,14 @@ internal fun CallScreen(
             // the camera-off cover. Keyed on the overlap, which a SurfaceView only reads when attached.
             if (video is LocalVideoState.Ready && state.cameraOn) {
                 key(localOverlaps) {
-                    video.video.Render(mediaOverlay = localOverlaps, modifier)
+                    CallVideoView(video.video, mediaOverlay = localOverlaps, modifier)
                 }
             }
         },
         remoteVideo = { index, modifier ->
             participants.getOrNull(index)?.let { participant ->
                 key(participant.sessionId) {
-                    participant.video.Render(mediaOverlay = false, modifier)
+                    CallVideoView(participant.video, mediaOverlay = false, modifier)
                 }
             }
         },

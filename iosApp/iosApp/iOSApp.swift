@@ -6,22 +6,45 @@ struct iOSApp: App {
     private let viv: VivIosApp
 
     init() {
-        guard let baseUrl = Bundle.main.object(forInfoDictionaryKey: "VivBaseUrl") as? String else {
-            fatalError("VivBaseUrl is missing in Info.plist")
-        }
         #if DEBUG
-            viv = VivIosApp(baseUrl: baseUrl, debug: true)
+            let debug = true
         #else
-            viv = VivIosApp(baseUrl: baseUrl, debug: false)
+            let debug = false
         #endif
+        viv = VivIosApp(
+            baseUrl: Self.setting("VivBaseUrl"),
+            websocketUrl: Self.setting("VivWebsocketUrl"),
+            debug: debug,
+            nativeCalls: IosNativeCalls()
+        )
+    }
+
+    private static func setting(_ key: String) -> String {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty else {
+            fatalError("\(key) is missing in Info.plist")
+        }
+        return value
     }
 
     var body: some Scene {
         WindowGroup {
             // Compose handles the safe areas and the keyboard.
             ComposeRoot(viv: viv).ignoresSafeArea()
+            #if DEBUG
+                .onOpenURL(perform: join)
+            #endif
         }
     }
+
+    #if DEBUG
+        /// `viv-debug://join?room=ID`, to answer a call while there are no pushes. Not in the App Store build.
+        private func join(_ url: URL) {
+            guard url.scheme == "viv-debug", url.host == "join",
+                  let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+                  let room = items.first(where: { $0.name == "room" })?.value, !room.isEmpty else { return }
+            viv.joinRoom(roomId: room)
+        }
+    #endif
 }
 
 private struct ComposeRoot: UIViewControllerRepresentable {

@@ -27,5 +27,4 @@
     <string name="add_contact_no_results">No people found</string>
     <string name="add_contact_error_search">Couldn't search right now</string>
     <string name="add_contact_error_add">Couldn't send the request</string>
-    <string name="contacts_calls_unavailable">Calls are not available on iPhone yet</string>
 </resources>

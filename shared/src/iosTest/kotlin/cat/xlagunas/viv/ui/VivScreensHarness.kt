@@ -43,7 +43,6 @@ import cat.xlagunas.user.social.PendingSocialLogin
 import cat.xlagunas.user.social.SocialApi
 import cat.xlagunas.user.social.SocialRepositoryImpl
 import cat.xlagunas.user.social.SocialSignOut
-import cat.xlagunas.viv.call.CallsUnavailable
 import cat.xlagunas.viv.home.MainViewModel
 import cat.xlagunas.viv.navigation.CommandNavigator
 import kotlinx.coroutines.runBlocking
@@ -57,6 +56,9 @@ class VivScreensHarness(
     val notificationAccess = FakeNotificationAccess()
     val permission = FakeNotificationPermission()
 
+    /** Who was called, in order. */
+    val calledNames = mutableListOf<String>()
+
     private val settings = InMemoryKeyValueStore()
     private val dataStore = AuthPreferenceDataStore(settings)
     private val driver = inMemoryDriver()
@@ -65,7 +67,7 @@ class VivScreensHarness(
     private val client = HttpClientFactory.ktorClient(backend.engine, backend.url) { install(AuthHeaderPlugin(dataStore)) }
 
     private val appMessages = AppMessages()
-    val navigator = CommandNavigator(CallsUnavailable(appMessages))
+    val navigator = CommandNavigator { _, name, _, _ -> calledNames += name }
     private val homeEntry = HomeEntry(navigator, notificationAccess, settings)
     private val authentication =
         AuthenticationRepositoryImpl(AuthenticationApi(client), userDao, UserConverter(), rule.dispatchers, dataStore, settings)
