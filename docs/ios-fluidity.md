@@ -67,6 +67,21 @@ launch is the first 3 s and is left out of the other rows.
 4. Each launch has one hitch, of 8 to 33 ms, in 0.5 to 3 s of activity, so a single late frame is enough to fail. The
    267 ms stop is before the first screen appears. Part of it (about 30 ms) is loading fonts.
 
+## Call screen prototype
+
+The shared call screen over WebRTC video: the camera sent and received inside the same iPhone, 1280×720 at 30 fps,
+with the controls appearing and disappearing every 1.5 s. iPhone 15 Pro Max, 2026-12-25, local branch
+`spike/ios-call-video`. The first 3 s are left out.
+
+| Controls | Hitch ratio (ms/s) | Longest hang (ms) | Result |
+|---|---|---|---|
+| Compose, three recordings | 1.3 / 0.6 / 0.0 | 0 / 0 / 0 | Pass |
+| SwiftUI, one recording, to compare | 0.0 | 0 | Pass |
+
+- The only late frame, in two of the three, is the change from ringing to in call (8 and 25 ms). The controls caused none.
+- Another recording was discarded because the iPhone locked itself in the middle.
+- It is not a real call: no network, no sound, and at most 22 s.
+
 ## First measurements
 
 iPhone 15 Pro Max, iOS 27.2.1, 2026-12-24 and 25. Hitch ratio in ms/s of each recording.
