@@ -6,7 +6,24 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		564900000000000000000020 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 564900000000000000000030 /* WebRTC */; };
+		564900000000000000000021 /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = 564900000000000000000031 /* SocketIO */; };
+		564900000000000000000022 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 564900000000000000000032 /* WebRTC */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		564900000000000000000023 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 564900000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 564900000000000000000007;
+			remoteInfo = iosApp;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		564900000000000000000024 /* iosAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		564900000000000000000004 /* Viv.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Viv.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		564900000000000000000015 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		564900000000000000000017 /* E2E.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = E2E.xcconfig; sourceTree = "<group>"; };
@@ -15,6 +32,7 @@
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		564900000000000000000005 /* iosApp */ = {isa = PBXFileSystemSynchronizedRootGroup; path = iosApp; sourceTree = "<group>"; };
+		564900000000000000000025 /* iosAppTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = iosAppTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -22,6 +40,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				564900000000000000000020 /* WebRTC in Frameworks */,
+				564900000000000000000021 /* SocketIO in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		564900000000000000000026 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				564900000000000000000022 /* WebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -32,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				564900000000000000000005 /* iosApp */,
+				564900000000000000000025 /* iosAppTests */,
 				564900000000000000000006 /* Config */,
 				564900000000000000000003 /* Products */,
 			);
@@ -41,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				564900000000000000000004 /* Viv.app */,
+				564900000000000000000024 /* iosAppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -75,9 +105,36 @@
 				564900000000000000000005 /* iosApp */,
 			);
 			name = iosApp;
+			packageProductDependencies = (
+				564900000000000000000030 /* WebRTC */,
+				564900000000000000000031 /* SocketIO */,
+			);
 			productName = iosApp;
 			productReference = 564900000000000000000004 /* Viv.app */;
 			productType = "com.apple.product-type.application";
+		};
+		564900000000000000000027 /* iosAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 564900000000000000000028;
+			buildPhases = (
+				564900000000000000000029 /* Sources */,
+				564900000000000000000026 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				56490000000000000000002A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				564900000000000000000025 /* iosAppTests */,
+			);
+			name = iosAppTests;
+			packageProductDependencies = (
+				564900000000000000000032 /* WebRTC */,
+			);
+			productName = iosAppTests;
+			productReference = 564900000000000000000024 /* iosAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -98,12 +155,17 @@
 				es,
 			);
 			mainGroup = 564900000000000000000002;
+			packageReferences = (
+				564900000000000000000033 /* XCLocalSwiftPackageReference "Packages/WebRTC" */,
+				564900000000000000000034 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 564900000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				564900000000000000000007 /* iosApp */,
+				564900000000000000000027 /* iosAppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -144,7 +206,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		564900000000000000000029 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		56490000000000000000002A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 564900000000000000000007 /* iosApp */;
+			targetProxy = 564900000000000000000023 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		56490000000000000000000F /* Debug */ = {
@@ -262,6 +339,51 @@
 			};
 			name = Release;
 		};
+		56490000000000000000002B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				EXCLUDED_ARCHS = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-autolink-framework -Xfrontend Shared";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xlagunas.viv.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Viv.app/Viv";
+			};
+			name = Debug;
+		};
+		56490000000000000000002C /* E2E */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				EXCLUDED_ARCHS = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-autolink-framework -Xfrontend Shared";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xlagunas.viv.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Viv.app/Viv";
+			};
+			name = E2E;
+		};
+		56490000000000000000002D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				EXCLUDED_ARCHS = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-autolink-framework -Xfrontend Shared";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xlagunas.viv.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Viv.app/Viv";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -285,7 +407,51 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		564900000000000000000028 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				56490000000000000000002B /* Debug */,
+				56490000000000000000002C /* E2E */,
+				56490000000000000000002D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		564900000000000000000033 /* XCLocalSwiftPackageReference "Packages/WebRTC" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/WebRTC;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		564900000000000000000034 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/socketio/socket.io-client-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 16.1.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		564900000000000000000030 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WebRTC;
+		};
+		564900000000000000000031 /* SocketIO */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 564900000000000000000034 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */;
+			productName = SocketIO;
+		};
+		564900000000000000000032 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WebRTC;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 564900000000000000000001 /* Project object */;
 }
