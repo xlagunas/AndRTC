@@ -33,7 +33,7 @@ maestro --device <simulator UDID> test --include-tags ios e2e/
 ```
 
 Flows tagged `ios` run on both platforms; the ones also tagged `ios-only`, only on iOS. Flows without
-tags need something iOS does not have yet (calls, pushes, Google). CI runs only Android.
+tags need something iOS does not have yet (pushes, Google). CI runs only Android.
 Differences between platforms go in a sub-flow or under `when: platform`: `close_keyboard.yaml` instead of
 `hideKeyboard`, and `enter_home.yaml` after a login, because a clean iOS install always asks for notifications.
 

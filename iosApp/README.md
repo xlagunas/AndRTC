@@ -1,10 +1,10 @@
 # Viv for iOS
 
 A thin SwiftUI app that shows the shared Compose screens. All the logic, the screens and the dependency
-graph are in Kotlin (`shared`, `VivIosApp`); this folder only has the Xcode project, its settings and
-`iOSApp.swift`.
+graph are in Kotlin (`shared`, `VivIosApp`); this folder has the Xcode project, its settings,
+`iOSApp.swift` and, in `iosApp/Calls`, what a call needs from Swift libraries.
 
-Not there yet: calls (the button says so), pushes and Google sign-in.
+Not there yet: pushes, so the iPhone does not ring when somebody calls, and Google sign-in.
 
 ## Requirements
 
@@ -25,9 +25,50 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration E2E -s
 
 On an iPhone, turn on Developer Mode and choose your team in Signing & Capabilities. Do not commit the team.
 
+## Calls
+
+The call itself (screen, negotiation, protocol) is Kotlin, in `conference` and `signaling`. Swift implements two of
+its interfaces, because their libraries are Swift packages:
+
+- `SignalingConnection`: `SocketIOConnection`, over `socket.io-client-swift`. It reconnects by itself: the library
+  starts again on a timer even while an attempt is still running.
+- `PeerEngine`: `WebRtcPeerEngine`, over WebRTC. Keep its configuration equal to the Android one.
+
+WebRTC comes from `Packages/WebRTC`, a package with only the address and the checksum of the binary of
+[webrtc-sdk](https://github.com/webrtc-sdk/Specs). It is the same WebRTC as on Android (150.7871) but not the same
+build: 150.7871.01 is 65 MB, and the 150.7871.10 of Android is 655 MB for iOS. The package of webrtc-sdk itself does
+not resolve in this version. To update it, change the address and the checksum of the release.
+
+The simulator has no camera: calls work, without the own video.
+
+While there are no pushes, Debug and E2E join a call from its room id:
+
+```bash
+xcrun simctl openurl booted 'viv-debug://join?room=ROOM'
+```
+
+On an iPhone:
+
+```bash
+xcrun devicectl device process launch --device <device> --payload-url 'viv-debug://join?room=ROOM' dev.xlagunas.viv.dev
+```
+
+## Tests
+
+`iosAppTests` runs inside the app: the Swift classes, calls between two WebRTC engines, and the call screen with its
+native videos.
+
+```bash
+xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'id=<simulator UDID>' -derivedDataPath iosApp/build
+```
+
+`SocketIOConnectionTests` needs a real signaling server (viv-node) and is skipped without one, also in CI. With one on
+port 3000, put `TEST_RUNNER_VIV_SIGNALING_URL=http://localhost:3000` before the command. Run it when you change
+`SocketIOConnection`.
+
 ## Configurations
 
-Each one has its `.xcconfig` in `Config/`.
+Each one has its `.xcconfig` in `Config/`, with the addresses of the backend and of the signaling server.
 
 | Configuration | Bundle id | Server |
 |---|---|---|
@@ -36,6 +77,6 @@ Each one has its `.xcconfig` in `Config/`.
 | Release | `dev.xlagunas.viv` | production |
 
 Debug and E2E use `Config/Info-local.plist`, which allows plain HTTP. Release uses `Config/Info.plist`,
-which does not. Keep the two equal otherwise.
+which does not and has no `viv-debug` links. Keep the two equal otherwise.
 
 New files in `iosApp/iosApp/` join the app on their own (synchronized folder): do not add them to the project.
