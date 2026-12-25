@@ -4,15 +4,9 @@ import android.app.Application
 import cat.xlagunas.conference.ConferenceSettings
 import cat.xlagunas.conference.data.SocketIOConnection
 import cat.xlagunas.core.di.Feature
-import cat.xlagunas.core.network.HttpClientFactory
-import cat.xlagunas.signaling.RoomSignaling
-import cat.xlagunas.signaling.Signaling
 import cat.xlagunas.signaling.SignalingConnection
-import cat.xlagunas.signaling.data.mapper.MessageMapper
-import cat.xlagunas.signaling.data.mapper.SessionMapper
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
-import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import org.webrtc.DefaultVideoDecoderFactory
 import org.webrtc.DefaultVideoEncoderFactory
@@ -21,32 +15,15 @@ import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
-import kotlin.time.Clock
 
 @BindingContainer
 class ConferenceModule {
-    @Provides
-    @Feature
-    fun provideSignaling(signaling: RoomSignaling): Signaling = signaling
-
     @Provides
     @Feature
     fun provideSignalingConnection(
         settings: ConferenceSettings,
         okHttpClient: OkHttpClient,
     ): SignalingConnection = SocketIOConnection(settings.websocketUrl, okHttpClient)
-
-    @Provides
-    @Feature
-    fun provideMessageMapper(json: Json): MessageMapper {
-        return MessageMapper(json)
-    }
-
-    @Provides
-    @Feature
-    fun provideSessionMapper(json: Json): SessionMapper {
-        return SessionMapper(json)
-    }
 
     @Provides
     @Feature
@@ -104,13 +81,4 @@ class ConferenceModule {
                 it.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             }
     }
-
-    /** The wall clock the call screen measures the call time with. */
-    @Provides
-    fun provideClock(): Clock = Clock.System
-
-    // TODO PROBABLY THIS NEEDS TO GO UP IN THE APP GRAPH
-    @Provides
-    @Feature
-    fun provideJson(): Json = HttpClientFactory.json
 }

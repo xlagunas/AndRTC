@@ -23,6 +23,10 @@ kotlin {
         target.binaries.framework {
             baseName = 'Shared'
             isStatic = true
+            // Swift implements interfaces of these modules: exported, their types have no prefix there.
+            export project(':call')
+            export project(':conference')
+            export project(':signaling')
         }
     }
 
@@ -47,6 +51,9 @@ kotlin {
             implementation project.dependencies.platform(libs.compose.bom)
         }
         iosMain.dependencies {
+            api project(':call')
+            api project(':conference')
+            api project(':signaling')
             implementation libs.jetbrains.navigationevent.compose
             implementation libs.ktor.client.darwin
         }
