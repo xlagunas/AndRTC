@@ -143,7 +143,7 @@ Xcode project, `shared`, graph, Ktor Darwin engine, navigation, log in with pass
 the notifications page. The Google button is hidden, and calling a contact shows that calls are not available yet **(call)**.
 
 *Done when* the equivalent Maestro flows pass on the simulator against `e2e-backend`, and the first
-fluidity check passes. The 12 iOS flows and the 16 Android ones pass since 2026-12-24. The fluidity check
+fluidity check passes. The iOS flows (13 with the back swipe) and the 16 Android ones pass. The fluidity check
 needs the owner's iPhone: see `docs/ios-fluidity.md`.
 
 ### 2. Calling
@@ -205,7 +205,8 @@ Measured in **release builds on a physical iPhone** with Instruments; debug buil
 ## Testing
 
 - Shared behaviour: layer 1 tests in `commonTest`, also run on the iOS simulator.
-- The Compose root and `Navigator`: shared tests for start destination, fresh stacks and going back.
+- The screens and `Navigator`: tests in `iosTest` on the real UIKit stack, for the start destination, fresh stacks,
+  going back, and which ViewModels are alive.
 - Swift implementations: kept thin. What can be tested without a device gets XCTest; the rest is in a manual
   call checklist per phase (both directions, Wi-Fi, mobile data, lost connection, mute, camera, hang up).
 - Maestro flows: the same files for both platforms, with the app id as a parameter.

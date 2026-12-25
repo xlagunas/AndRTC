@@ -3,8 +3,8 @@
 The iOS app draws its screens with Compose. This page records whether they feel as smooth as native ones,
 measured on a real iPhone with a Release build. The simulator and Debug builds do not count.
 
-**Status: the Compose navigation failed; UIKit navigation is planned** (`docs/superpowers/plans/2026-12-25-ios-native-navigation.md`).
-The table below is for the final version. See "First measurements" for what led to the change.
+**Status: the Compose navigation failed and UIKit replaced it** (`docs/superpowers/plans/2026-12-25-ios-native-navigation.md`).
+The final version is not measured yet: the table below is for it. See "First measurements" for what led to the change.
 
 ## Pass
 
@@ -76,4 +76,4 @@ Measure again after each step, in this order:
 
 1. `parallelRendering = false`, if the trace shows the main thread waiting for the renderer.
 2. Optimise what the trace names.
-3. `UINavigationController` behind `Navigator`. This needs its own plan.
+3. A native screen in SwiftUI for the one that fails. The spec has the criteria. This needs its own plan.
