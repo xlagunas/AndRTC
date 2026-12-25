@@ -47,7 +47,7 @@ final class IosCallTests: XCTestCase {
             self.ownVideo.shown.first.map { $0.window != nil && $0.bounds.width > 300 } == true
         }
         XCTAssertEqual(native.engine.cameraOpenings, 1)
-        XCTAssertEqual(ownVideo.made.count, 1)
+        XCTAssertEqual(ownVideo.makeCount, 1)
         XCTAssertEqual(ownVideo.shown[0].layer.cornerRadius, 0)
     }
 

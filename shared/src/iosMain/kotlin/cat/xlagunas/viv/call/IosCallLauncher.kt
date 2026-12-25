@@ -36,15 +36,16 @@ class IosCallLauncher(
             log.w("Ignoring a call: there is one on screen")
             return
         }
-        var closed = false
-        lateinit var call: OpenCall
-        call =
+        // Forgotten once closed: the call holds this lambda, through its screen, and Kotlin cannot free that cycle.
+        var open: OpenCall? = null
+        val call =
             createCall(target) {
-                if (!closed) {
-                    closed = true
-                    close(call)
+                open?.let {
+                    open = null
+                    close(it)
                 }
             }
+        open = call
         current = call
         keepAwake(true)
         presenter().presentViewController(call.controller, animated, null)

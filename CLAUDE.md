@@ -258,6 +258,9 @@ Every PR that adds or changes behaviour follows these rules:
 
 - OkHttp is a direct dependency only of `app` (Ktor engine, logging, Chucker) and the `androidMain` of `conference`
   (Socket.IO `IO.Options`); common code must not use it.
+- iOS: Kotlin cannot free a cycle that goes through Swift or UIKit. A lambda given to a Compose controller or to a Swift
+  object must not capture who holds that controller or object (`IosCall`, `IosCallLauncher`), and nothing may use
+  `Dispatchers.IO`, whose idle threads keep what they last ran (inject `CoroutineDispatchers`). `CallMemoryTests` (`iosAppTests`) checks that a finished call is freed.
 - `android.nonTransitiveRClass=false`: modules rely on transitive `R` classes. Do not
   flip it without refactoring the `R` imports.
 - `app/build.gradle` excludes `com.google.protobuf:protobuf-lite` everywhere to avoid a

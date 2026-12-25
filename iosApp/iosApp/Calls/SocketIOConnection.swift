@@ -51,7 +51,12 @@ final class SocketIOConnection: SignalingConnection {
     }
 
     func disconnect() {
-        lock.withLock { currentId = nil }
+        lock.withLock {
+            currentId = nil
+            // It is for good. The listeners are Kotlin and hold their owner, which holds this: neither would be freed.
+            listeners.removeAll()
+            connectionListeners.removeAll()
+        }
         onQueue { [self] in
             isWanted = false
             failedAttempts = 0

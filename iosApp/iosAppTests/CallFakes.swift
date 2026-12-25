@@ -6,19 +6,18 @@ import XCTest
 
 /// Counts its views.
 final class FakeVideo: RemoteVideo, IosCallVideo {
-    private(set) var made: [UIView] = []
-    private(set) var released: [UIView] = []
-
-    /// The views on screen now.
-    var shown: [UIView] { made.filter { view in !released.contains { $0 === view } } }
+    private(set) var makeCount = 0
+    /// The views on screen now. Like the real one, it does not keep the others.
+    private(set) var shown: [UIView] = []
 
     func makeView() -> UIView {
         let view = UIView()
-        made.append(view)
+        makeCount += 1
+        shown.append(view)
         return view
     }
 
-    func releaseView(view: UIView) { released.append(view) }
+    func releaseView(view: UIView) { shown.removeAll { $0 === view } }
     func detach() {}
 }
 

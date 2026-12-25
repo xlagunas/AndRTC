@@ -61,10 +61,10 @@ class IosCall(
                 }
             },
         )[ConferenceViewModel::class]
-    private val gate = CallPermissionGate(permissions) { viewModel.onStart(CALL_MEDIA) }
+    private val gate = permissionGate(permissions, viewModel)
 
     override val controller: UIViewController =
-        ComposeUIViewController { IosCallContent(viewModel, gate, onClosed) }.apply {
+        callController(viewModel, gate, onClosed).apply {
             modalPresentationStyle = UIModalPresentationFullScreen
             // The call is always dark; this also makes the status bar light.
             overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
@@ -86,6 +86,20 @@ class IosCall(
         store.clear()
     }
 }
+
+// Outside IosCall, so that the lambdas do not hold it: it holds the screen, which holds them, and Kotlin cannot free a
+// cycle that goes through UIKit.
+
+private fun permissionGate(
+    permissions: CallPermissions,
+    viewModel: ConferenceViewModel,
+) = CallPermissionGate(permissions) { viewModel.onStart(CALL_MEDIA) }
+
+private fun callController(
+    viewModel: ConferenceViewModel,
+    gate: CallPermissionGate,
+    onClosed: () -> Unit,
+): UIViewController = ComposeUIViewController { IosCallContent(viewModel, gate, onClosed) }
 
 /** The call and, while they are missing, the page that asks for the permissions on top of it. */
 @Composable

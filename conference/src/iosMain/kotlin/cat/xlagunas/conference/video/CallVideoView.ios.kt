@@ -6,6 +6,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import platform.UIKit.UIView
+import platform.objc.objc_removeAssociatedObjects
 
 private const val PICTURE_IN_PICTURE_RADIUS = 16.0
 
@@ -32,8 +34,20 @@ internal actual fun CallVideoView(
                 }
             },
             modifier = modifier,
-            onRelease = iosVideo::releaseView,
+            onRelease = {
+                iosVideo.releaseView(it)
+                forgetComposition(it)
+            },
             properties = UIKitInteropProperties(interactionMode = null),
         )
     }
+}
+
+/**
+ * Compose 1.13 wraps [view] in two others, and the outer one holds the whole composition as an associated object, and the
+ * composition holds the wrapper: without this no call screen, nor anything that it uses, is ever freed. The wrapper
+ * is not used again. `CallMemoryTests` tells whether a newer Compose still needs it.
+ */
+private fun forgetComposition(view: UIView) {
+    view.superview?.superview?.let(::objc_removeAssociatedObjects)
 }
