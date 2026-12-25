@@ -1,0 +1,84 @@
+appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
+  - ios-only
+---
+# Going back with the finger. Android has its own system gesture, which its flows do not cover.
+# Order matters: clearState kills the previous app process, then the scenario is selected,
+# then the app launches against a freshly selected backend state.
+- clearState
+- runScript:
+    file: ../scripts/select_scenario.js
+    env:
+      BACKEND_URL: ${BACKEND_URL || 'http://localhost:8484'}
+      SCENARIO: logged_in_contacts
+- runFlow: ../subflows/launch_app.yaml
+- tapOn:
+    id: login_username
+- inputText: anna
+- runFlow: ../subflows/close_keyboard.yaml
+- tapOn:
+    id: login_password
+- inputText: secret
+- runFlow: ../subflows/close_keyboard.yaml
+- tapOn:
+    id: login_button
+- runFlow: ../subflows/enter_home.yaml
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+# Given up halfway: slow and short, so You stays.
+- swipe:
+    start: 1%,50%
+    end: 20%,50%
+    duration: 1500
+- waitForAnimationToEnd
+- assertVisible:
+    id: logout_button
+- assertNotVisible:
+    id: search
+# All the way: back to contacts.
+- swipe:
+    start: 1%,50%
+    end: 85%,50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- assertNotVisible:
+    id: logout_button
+# Maestro taps where accessibility says the picture is, as VoiceOver does. UIKit moved the screen without
+# telling Compose, which would still place everything where it was during the transition.
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+- tapOn:
+    id: profile_back
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+# Since iOS 26 the swipe can also start in the middle of the screen.
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+- swipe:
+    start: 40%,50%
+    end: 95%,50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- assertNotVisible:
+    id: logout_button
