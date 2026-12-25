@@ -11,12 +11,12 @@ Android app, because the server's `assetlinks.json` still names its old applicat
 | Check | iPhone → Android | Android → iPhone |
 |---|---|---|
 | Same Wi-Fi: both see and hear each other | OK (2026-12-25) | |
-| One phone on mobile data (TURN) | | |
-| Mute, camera off, flip camera | Mute and camera off: OK. Flip: it crashed; fixed, to try again | |
-| Each side hangs up | iPhone hangs up: OK. Android hangs up: | |
+| One phone on mobile data (TURN) | OK (iPhone on mobile data) | |
+| Mute, camera off, flip camera | OK (flipping crashed at first; fixed) | |
+| Each side hangs up | OK | |
 | Nobody answers: it closes after 45 s | | n/a |
 | Wi-Fi lost for 10 s and back | | |
-| iPhone in the background for 20 s: the sound goes on, the camera comes back | | |
+| iPhone in the background for 20 s: the sound goes on, the camera comes back | OK | |
 | A normal phone call comes in on the iPhone, and ends | | |
 | Bluetooth headphones connected in the middle | | |
 | Second call right after the first | | |
