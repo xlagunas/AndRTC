@@ -30,6 +30,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Viv uses the camera so the people you call can see you.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Viv uses your local network to connect calls with people on the same Wi-Fi.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Viv uses the microphone so the people you call can hear you.</string>
 	<key>LSRequiresIPhoneOS</key>

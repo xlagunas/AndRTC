@@ -262,13 +262,13 @@ final class WebRtcPeerEngineTests: XCTestCase {
 
         wait(for: [created], timeout: 5)
         XCTAssertTrue(offer?.description_.contains("a=msid:VIV_STREAM") == true)
+        awaitUntil("the session is active") { RTCAudioSession.sharedInstance().isActive }
         XCTAssertEqual(AVAudioSession.sharedInstance().category, .playAndRecord)
         XCTAssertEqual(AVAudioSession.sharedInstance().mode, .videoChat)
-        XCTAssertTrue(RTCAudioSession.sharedInstance().isActive)
 
         peer?.close()
         microphone?.dispose()
 
-        XCTAssertFalse(RTCAudioSession.sharedInstance().isActive)
+        awaitUntil("the session is closed") { !RTCAudioSession.sharedInstance().isActive }
     }
 }
