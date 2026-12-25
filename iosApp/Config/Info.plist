@@ -45,7 +45,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>VivBaseUrl</key>
 	<string>$(VIV_BASE_URL)</string>
+	<key>VivWebsocketUrl</key>
+	<string>$(VIV_WEBSOCKET_URL)</string>
 </dict>
 </plist>

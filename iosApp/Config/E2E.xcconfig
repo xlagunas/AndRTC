@@ -2,6 +2,7 @@
 PRODUCT_BUNDLE_IDENTIFIER = dev.xlagunas.viv.e2e.dev
 // xcconfig reads // as a comment, so the slashes are split.
 VIV_BASE_URL = http:/$()/localhost:8484
+VIV_WEBSOCKET_URL = http:/$()/localhost:8484
 VIV_DISPLAY_NAME = Viv E2E
 KOTLIN_FRAMEWORK_BUILD_TYPE = debug
 INFOPLIST_FILE = Config/Info-local.plist

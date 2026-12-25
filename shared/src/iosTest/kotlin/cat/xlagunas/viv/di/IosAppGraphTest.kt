@@ -77,10 +77,10 @@ class IosAppGraphTest {
     fun givenMessagePosted_whenContactsReadsIt_thenItIsTheSame() =
         graphTest {
             runTest {
-                graph.appMessages.post(AppMessage.CallsUnavailable)
+                graph.appMessages.post(AppMessage.GoogleLinked)
 
                 viewModel(ContactViewModel::class).message.test {
-                    assertThat(awaitItem()).isEqualTo(AppMessage.CallsUnavailable)
+                    assertThat(awaitItem()).isEqualTo(AppMessage.GoogleLinked)
                 }
             }
             assertThat(graph.appMessages).isSameInstanceAs(graph.appMessages)
