@@ -35,6 +35,10 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>This test build talks to a server on your network.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Viv uses the camera so the people you call can see you.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Viv uses the microphone so the people you call can hear you.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchScreen</key>

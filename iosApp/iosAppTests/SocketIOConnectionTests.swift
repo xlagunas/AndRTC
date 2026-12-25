@@ -197,12 +197,3 @@ final class SocketIOConnectionTests: XCTestCase {
         wait(for: [reconnected], timeout: 4)
     }
 }
-
-extension XCTestCase {
-    /// Waits, at most 10 s, without blocking the main thread.
-    func awaitUntil(_ what: String, timeout: TimeInterval = 10, _ condition: @escaping () -> Bool) {
-        let met = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-        met.expectationDescription = what
-        wait(for: [met], timeout: timeout)
-    }
-}
