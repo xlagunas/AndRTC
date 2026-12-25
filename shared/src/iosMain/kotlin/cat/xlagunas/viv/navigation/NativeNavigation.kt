@@ -27,13 +27,14 @@ class NativeScreen(
  * It knows nothing about what the screens draw. Call it from the main thread.
  *
  * [onSettled] runs whenever UIKit has finished moving screens, also when the person gives up a back swipe. It can
- * run more than once for the same movement.
+ * run more than once for the same movement. [hasContentSwipe] is false before iOS 26.
  */
 class NativeNavigation(
     private val createScreen: (Route) -> NativeScreen,
     private val onSettled: () -> Unit = {},
     background: UIColor = UIColor.systemBackgroundColor,
     private val animated: Boolean = true,
+    hasContentSwipe: Boolean = contentSwipeExists(),
 ) {
     val controller = UINavigationController()
 
@@ -50,12 +51,14 @@ class NativeNavigation(
         controller.setViewControllers(listOf(open(Route.Start)), animated = false)
         // Reading the view loads it: before, there are no recognisers.
         controller.view.backgroundColor = background
-        val contentSwipe = controller.contentSwipeOrNull()
-        backSwipe = BackSwipe(catchesMovingScreens = contentSwipe != null)
-        listOfNotNull(controller.interactivePopGestureRecognizer, contentSwipe).forEach { it.delegate = backSwipe }
+        backSwipe = BackSwipe(catchesMovingScreens = hasContentSwipe)
+        controller.interactivePopGestureRecognizer?.delegate = backSwipe
+        if (hasContentSwipe) controller.interactiveContentPopGestureRecognizer?.delegate = backSwipe
     }
 
     suspend fun execute(command: NavCommand) {
+        // A second tap while the screen opens. After the wait it could already be closed, and would open again.
+        if (command is NavCommand.Push && topRoute() == command.route) return
         awaitTransition()
         when (command) {
             is NavCommand.Root -> {
@@ -100,7 +103,7 @@ class NativeNavigation(
             willShowViewController: UIViewController,
             animated: Boolean,
         ) {
-            // When a back swipe is given up, iOS 27 calls didShowViewController but older versions do not.
+            // UIKit does not always call didShowViewController when a back swipe is given up.
             navigationController.transitionCoordinator?.animateAlongsideTransition(null) { context ->
                 if (context?.isCancelled() == true) onSettled()
             }
@@ -130,11 +133,7 @@ class NativeNavigation(
     }
 }
 
-/** The back swipe from anywhere on the screen, and not only from the edge. iOS 26 added it. */
+/** iOS 26 added a back swipe that starts anywhere on the screen, and not only at the edge. */
 @OptIn(ExperimentalForeignApi::class)
-private fun UINavigationController.contentSwipeOrNull(): UIGestureRecognizer? =
-    if (respondsToSelector(NSSelectorFromString("interactiveContentPopGestureRecognizer"))) {
-        interactiveContentPopGestureRecognizer
-    } else {
-        null
-    }
+private fun contentSwipeExists(): Boolean =
+    UINavigationController.instancesRespondToSelector(NSSelectorFromString("interactiveContentPopGestureRecognizer"))

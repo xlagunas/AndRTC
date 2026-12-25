@@ -4,9 +4,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
-import assertk.assertions.isFalse
 import assertk.assertions.isGreaterThan
-import assertk.assertions.isTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.runBlocking
 import platform.CoreGraphics.CGRectMake
@@ -24,7 +22,7 @@ import kotlin.time.TimeSource
 
 /**
  * The real UIKit stack, with empty screens. It needs a window, or UIKit never says that a screen is shown,
- * and no animations, which kill the test process.
+ * and no animations: the ones of UIKit kill the test process. See [NativeNavigationTransitionTest] for them.
  */
 @OptIn(ExperimentalForeignApi::class)
 class NativeNavigationTest {
@@ -76,10 +74,12 @@ class NativeNavigationTest {
         settle { execute(NavCommand.Push(Route.Profile)) }
     }
 
-    private fun backSwipeBegins(): Boolean {
-        val recognizer = checkNotNull(navigation.controller.interactivePopGestureRecognizer)
-        return checkNotNull(recognizer.delegate).gestureRecognizerShouldBegin(recognizer)
-    }
+    /** From the edge, and from anywhere since iOS 26. */
+    private fun backSwipesBegin(): List<Boolean> =
+        with(navigation.controller) { listOf(interactivePopGestureRecognizer, interactiveContentPopGestureRecognizer) }.map {
+            val recognizer = checkNotNull(it)
+            checkNotNull(recognizer.delegate).gestureRecognizerShouldBegin(recognizer)
+        }
 
     @Test
     fun givenNew_whenShown_thenStart() {
@@ -172,13 +172,13 @@ class NativeNavigationTest {
     fun givenOneScreen_whenBackSwipe_thenItDoesNotBegin() {
         settle { execute(NavCommand.Root(Route.Contacts)) }
 
-        assertThat(backSwipeBegins()).isFalse()
+        assertThat(backSwipesBegin()).containsExactly(false, false)
     }
 
     @Test
     fun givenProfileOpen_whenBackSwipe_thenItBegins() {
         givenProfileOverContacts()
 
-        assertThat(backSwipeBegins()).isTrue()
+        assertThat(backSwipesBegin()).containsExactly(true, true)
     }
 }

@@ -65,3 +65,20 @@ tags:
     visible:
       id: search
     timeout: 10000
+# Since iOS 26 the swipe can also start in the middle of the screen.
+- tapOn:
+    id: action_profile
+- extendedWaitUntil:
+    visible:
+      id: logout_button
+    timeout: 10000
+- swipe:
+    start: 40%,50%
+    end: 95%,50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: search
+    timeout: 10000
+- assertNotVisible:
+    id: logout_button
