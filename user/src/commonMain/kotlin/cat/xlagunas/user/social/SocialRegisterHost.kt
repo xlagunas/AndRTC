@@ -38,9 +38,9 @@ fun SocialRegisterHost(
                 messages.show { getString(step.reason.message()) }
                 viewModel.onFailureShown()
             }
-            // The last error says nothing about this attempt.
-            is SocialLoginState.Working -> messages.dismiss()
-            is SocialLoginState.Idle, is SocialLoginState.RequestingCredential -> Unit
+            // The last error says nothing about this attempt. Both: a fast answer skips the first.
+            is SocialLoginState.Working, is SocialLoginState.RequestingCredential -> messages.dismiss()
+            is SocialLoginState.Idle -> Unit
         }
     }
     SocialRegisterScreen(

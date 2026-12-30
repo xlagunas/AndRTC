@@ -43,6 +43,8 @@ fun ProfileHost(
         }
     }
     LaunchedEffect(logoutState) {
+        // The last error says nothing about this attempt, and must not follow the person to Log in.
+        if (logoutState == LogoutState.InProgress) messages.dismiss()
         if (logoutState != LogoutState.Error) return@LaunchedEffect
         messages.show(
             actionLabel = { getString(Res.string.retry) },
@@ -63,7 +65,12 @@ fun ProfileHost(
             when (val current = linkState) {
                 LinkState.Linked -> Res.string.social_linked
                 is LinkState.Failed -> current.reason.linkMessage()
-                else -> return@LaunchedEffect
+                // Both: a fast answer skips the first.
+                LinkState.Working, is LinkState.RequestingCredential -> {
+                    messages.dismiss()
+                    return@LaunchedEffect
+                }
+                LinkState.Idle -> return@LaunchedEffect
             }
         messages.show { getString(message) }
         viewModel.onLinkResultShown()

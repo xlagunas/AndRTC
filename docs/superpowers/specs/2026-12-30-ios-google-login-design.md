@@ -47,7 +47,8 @@ Someone who created their Viv account with Google has no password, so today they
 - `SocialSignIn` is null when there is no client ID, and null hides the buttons.
 - The token goes from Google to the server and is kept only in memory by our code. The library keeps its own session
   in the Keychain until log out. Neither the token nor the nonce is ever logged.
-- Only the user closing Google's page is a cancellation, and it shows nothing. Every other failure shows the existing
+- The user closing Google's page is a cancellation, and it shows nothing. The library also reports a page that could
+  not open as one. Every other failure shows the existing
   "Google sign-in is not available" message.
 
 **Client IDs.** One iOS client in the Google Cloud project of Android for each bundle id: `dev.xlagunas.viv.dev` and

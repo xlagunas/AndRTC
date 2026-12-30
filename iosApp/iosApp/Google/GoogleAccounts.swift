@@ -16,8 +16,14 @@ protocol GoogleSession {
 }
 
 /// Google sign-in for the shared code. It never logs a token, a nonce or a message of Google.
+///
+/// It asks the library for one thing at a time. Google's page closes before its answer arrives, so another screen can
+/// ask meanwhile, and the library would give it the answer of the first one. Use it from the main thread.
 final class GoogleAccounts: NativeGoogle {
     private let session: GoogleSession
+    private var isAsking = false
+    private var waiting: (start: () -> Void, cancel: () -> Void)?
+    private var signsOutAfterAnswer = false
 
     init(session: GoogleSession) {
         self.session = session
@@ -30,7 +36,26 @@ final class GoogleAccounts: NativeGoogle {
         onCancelled: @escaping () -> Void,
         onFailed: @escaping () -> Void
     ) {
-        session.signIn(presenting: presenter, nonce: nonce) { idToken, error in
+        if isAsking {
+            waiting?.cancel()
+            waiting = (
+                start: { [unowned self] in
+                    signIn(
+                        nonce: nonce,
+                        presenter: presenter,
+                        onToken: onToken,
+                        onCancelled: onCancelled,
+                        onFailed: onFailed
+                    )
+                },
+                cancel: onCancelled
+            )
+            return
+        }
+        isAsking = true
+        session.signIn(presenting: presenter, nonce: nonce) { [self] idToken, error in
+            finishAsking()
+            defer { startWaiting() }
             if let idToken {
                 onToken(idToken)
             } else if (error as? GIDSignInError)?.code == .canceled {
@@ -45,6 +70,20 @@ final class GoogleAccounts: NativeGoogle {
 
     func signOut() {
         session.signOut()
+        // The library keeps the account when it answers.
+        signsOutAfterAnswer = isAsking
+    }
+
+    private func finishAsking() {
+        isAsking = false
+        if signsOutAfterAnswer { session.signOut() }
+        signsOutAfterAnswer = false
+    }
+
+    private func startWaiting() {
+        let next = waiting
+        waiting = nil
+        next?.start()
     }
 }
 

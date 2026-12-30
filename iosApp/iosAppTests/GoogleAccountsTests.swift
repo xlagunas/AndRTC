@@ -45,6 +45,48 @@ final class GoogleAccountsTests: XCTestCase {
         XCTAssertEqual(session.signOuts, 1)
     }
 
+    /// Google's page closes before its answer arrives, so another screen can ask meanwhile.
+    func test_givenAnAnswerPending_whenAnotherSignsIn_thenEachGetsItsOwn() {
+        session.holds = true
+        var answers: [String] = []
+        signIn { answers.append("first \($0)") }
+        signIn { answers.append("second \($0)") }
+
+        session.finish("token-a", nil)
+        XCTAssertEqual(answers, ["first token token-a"])
+        session.finish("token-b", nil)
+
+        XCTAssertEqual(answers, ["first token token-a", "second token token-b"])
+    }
+
+    func test_givenOneWaiting_whenAThirdSignsIn_thenTheWaitingOneIsCancelled() {
+        session.holds = true
+        var answers: [String] = []
+        signIn { answers.append("first \($0)") }
+        signIn { answers.append("second \($0)") }
+        signIn { answers.append("third \($0)") }
+
+        session.finish(nil, NSError(domain: "com.google.GIDSignIn", code: -5))
+        session.finish("token-c", nil)
+
+        XCTAssertEqual(answers, ["second cancelled", "first cancelled", "third token token-c"])
+    }
+
+    /// The library keeps the account when it answers, also after a logout.
+    func test_givenAnAnswerPending_whenSignedOut_thenSignsOutAgainAfterIt() {
+        session.holds = true
+        signIn { _ in }
+        google.signOut()
+        XCTAssertEqual(session.signOuts, 1)
+
+        session.finish("token-a", nil)
+        XCTAssertEqual(session.signOuts, 2)
+
+        signIn { _ in }
+        session.finish("token-b", nil)
+        XCTAssertEqual(session.signOuts, 2)
+    }
+
     func test_givenNoClient_whenMade_thenNoGoogle() {
         for id in [nil, "", ".apps.googleusercontent.com", "none.apps.googleusercontent.com"] {
             XCTAssertNil(GoogleSettings(clientId: id).make(), id ?? "nil")
@@ -66,19 +108,27 @@ final class GoogleAccountsTests: XCTestCase {
 
     private func signIn() -> [String] {
         var answers: [String] = []
+        signIn { answers.append($0) }
+        return answers
+    }
+
+    private func signIn(onAnswer: @escaping (String) -> Void) {
         google.signIn(
             nonce: "nonce-1",
             presenter: screen,
-            onToken: { answers.append("token \($0)") },
-            onCancelled: { answers.append("cancelled") },
-            onFailed: { answers.append("failed") }
+            onToken: { onAnswer("token \($0)") },
+            onCancelled: { onAnswer("cancelled") },
+            onFailed: { onAnswer("failed") }
         )
-        return answers
     }
 }
 
+/// Like the library, it only remembers the last completion: a new request makes the one before go unanswered.
 private final class FakeGoogleSession: GoogleSession {
     var answer: (String?, Error?) = (nil, nil)
+    /// Whether answers wait for `finish`.
+    var holds = false
+    private var completion: ((String?, Error?) -> Void)?
     private(set) var nonces: [String] = []
     private(set) var presenter: UIViewController?
     private(set) var signOuts = 0
@@ -90,7 +140,14 @@ private final class FakeGoogleSession: GoogleSession {
     ) {
         nonces.append(nonce)
         presenter = presenting
-        completion(answer.0, answer.1)
+        self.completion = completion
+        if !holds { finish(answer.0, answer.1) }
+    }
+
+    func finish(_ idToken: String?, _ error: Error?) {
+        let completion = completion
+        self.completion = nil
+        completion?(idToken, error)
     }
 
     func signOut() { signOuts += 1 }

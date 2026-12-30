@@ -39,6 +39,7 @@ import cat.xlagunas.resources.logout_error
 import cat.xlagunas.resources.registration_successful
 import cat.xlagunas.resources.retry
 import cat.xlagunas.resources.social_identity_in_use
+import cat.xlagunas.resources.social_link_unavailable
 import cat.xlagunas.resources.social_linked
 import cat.xlagunas.resources.social_unavailable
 import cat.xlagunas.test.utils.CoreTestRule
@@ -296,6 +297,34 @@ class HostsIosTest {
             assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToContacts)
         }
 
+    // Google's page covers the app, which stops and starts its screen.
+    @Test
+    fun givenGooglePageOpen_whenTheAppStopsAndComesBack_thenAskedOnceAndLoggedIn() =
+        hostTest {
+            givenGoogleKnowsTheUser()
+            val page = CompletableDeferred<Unit>()
+            google.onAsked = { page.await() }
+            val owner = TestLifecycleOwner()
+            runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
+            val viewModel = harness.loginViewModel()
+            val social = harness.socialLoginViewModel()
+            show {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) { LoginHost(viewModel, social, it, google) }
+            }
+            onNodeWithTag("login_google").performScrollTo().performClick()
+            waitUntil { google.nonces.isNotEmpty() }
+
+            runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
+            waitForIdle()
+            runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
+            waitForIdle()
+            page.complete(Unit)
+
+            awaitNavigation()
+            assertThat(google.nonces).containsExactly("nonce-1")
+            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToContacts)
+        }
+
     @Test
     fun givenGoogleUnavailable_whenLoginTapped_thenMessageShownOnce() =
         hostTest {
@@ -432,6 +461,25 @@ class HostsIosTest {
         }
 
     @Test
+    fun givenLinkFailedBefore_whenTappedAgain_thenNoOldErrorIsLeft() =
+        hostTest {
+            givenNonce()
+            google.failure = SocialSignInFailure.Unavailable
+            val error = getString(Res.string.social_link_unavailable)
+            showProfile(google)
+            onNodeWithTag("profile_link_google").performScrollTo().performClick()
+            awaitText(error)
+
+            google.failure = SocialSignInFailure.Cancelled
+            onNodeWithTag("profile_link_google").performClick()
+            waitUntil { google.nonces.size == 2 }
+            mainClock.advanceTimeBy(SOON_MILLIS)
+            waitForIdle()
+
+            assertThat(count(error)).isEqualTo(0)
+        }
+
+    @Test
     fun givenIdentityInUse_whenLinkTapped_thenItsMessage() =
         hostTest {
             givenNonce()
@@ -541,7 +589,7 @@ class HostsIosTest {
     private class FakeGoogle : SocialSignIn {
         val nonces = mutableListOf<String>()
         var failure: SocialSignInFailure? = null
-        var onAsked: () -> Unit = {}
+        var onAsked: suspend () -> Unit = {}
 
         override suspend fun signIn(nonce: String): SocialCredential {
             nonces += nonce

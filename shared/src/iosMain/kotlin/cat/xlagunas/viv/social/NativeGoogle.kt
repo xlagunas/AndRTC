@@ -12,7 +12,7 @@ interface NativeGoogle {
         nonce: String,
         presenter: UIViewController,
         onToken: (String) -> Unit,
-        /** Only when the person closed the page. */
+        /** The person closed the page, or it could not open: the library does not tell them apart. */
         onCancelled: () -> Unit,
         onFailed: () -> Unit,
     )
