@@ -2,9 +2,9 @@
 
 A thin SwiftUI app that shows the shared Compose screens. All the logic, the screens and the dependency
 graph are in Kotlin (`shared`, `VivIosApp`); this folder has the Xcode project, its settings,
-`iOSApp.swift` and, in `iosApp/Calls`, what a call needs from Swift libraries.
+`iOSApp.swift` and what needs Swift libraries: calls (`iosApp/Calls`) and Google sign-in (`iosApp/Google`).
 
-Not there yet: pushes, so the iPhone does not ring when somebody calls, and Google sign-in.
+Not there yet: pushes, so the iPhone does not ring when somebody calls.
 
 ## Requirements
 
@@ -52,6 +52,22 @@ On an iPhone:
 ```bash
 xcrun devicectl device process launch --device <device> --payload-url 'viv-debug://join?room=ROOM' dev.xlagunas.viv.dev
 ```
+
+## Google sign-in
+
+The screens and the flow are shared with Android. Swift only opens Google's page and returns the token
+(`GoogleAccounts`, over [GoogleSignIn](https://github.com/google/GoogleSignIn-iOS)).
+
+Each bundle id has its own iOS client, in the Google Cloud project of the Android app. `VIV_GOOGLE_CLIENT` in the
+`.xcconfig` is its id without `.apps.googleusercontent.com`; it is not a secret. With `none` the app has no Google
+buttons. `GIDServerClientID` is the web client, the one the backend accepts: keep it equal to `GOOGLE_WEB_CLIENT_ID` in
+`app/build.gradle`.
+
+E2E signs in with a fake Google (`E2eGoogle`), which the other configurations do not compile.
+
+**Before the App Store:** guideline 4.8 asks an app with Google sign-in for another login that only collects the name and
+the email, lets people hide their email, and does not track them for advertising without consent, such as Sign in with
+Apple. Viv has none yet.
 
 ## Tests
 

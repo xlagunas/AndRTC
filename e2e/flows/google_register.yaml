@@ -1,4 +1,6 @@
 appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.
@@ -20,10 +22,7 @@ appId: dev.xlagunas.viv.e2e.dev
     text: anna
 - tapOn:
     id: social_create
-- extendedWaitUntil:
-    visible:
-      id: search
-    timeout: 10000
+- runFlow: ../subflows/enter_home.yaml
 - runScript:
     file: ../scripts/assert_request.js
     env:
