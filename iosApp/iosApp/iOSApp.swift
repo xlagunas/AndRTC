@@ -15,7 +15,8 @@ struct iOSApp: App {
             baseUrl: Self.setting("VivBaseUrl"),
             websocketUrl: Self.setting("VivWebsocketUrl"),
             debug: debug,
-            nativeCalls: IosNativeCalls()
+            nativeCalls: IosNativeCalls(),
+            nativeGoogle: nil
         )
     }
 

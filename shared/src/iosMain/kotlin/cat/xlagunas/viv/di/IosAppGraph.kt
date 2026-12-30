@@ -11,9 +11,11 @@ import cat.xlagunas.core.network.BaseUrl
 import cat.xlagunas.core.persistence.AuthDataStore
 import cat.xlagunas.core.persistence.KeyValueStore
 import cat.xlagunas.core.persistence.db.UserDao
+import cat.xlagunas.core.scheduler.CoroutineDispatchers
 import cat.xlagunas.push.PushModule
 import cat.xlagunas.user.UserModule
 import cat.xlagunas.viv.notification.IosNotificationAccess
+import cat.xlagunas.viv.social.NativeGoogle
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -37,6 +39,7 @@ interface IosAppGraph : IosConferenceDependencies {
     val authDataStore: AuthDataStore
     val keyValueStore: KeyValueStore
     val userDao: UserDao
+    val dispatchers: CoroutineDispatchers
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -45,6 +48,8 @@ interface IosAppGraph : IosConferenceDependencies {
             @Provides notificationAccess: IosNotificationAccess,
             @Provides driver: SqlDriver,
             @Provides @BaseUrl baseUrl: String,
+            /** Null in a build without a Google client. */
+            @Provides nativeGoogle: NativeGoogle?,
         ): IosAppGraph
     }
 }

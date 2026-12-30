@@ -14,6 +14,8 @@ import cat.xlagunas.user.auth.AuthHeaderPlugin
 import cat.xlagunas.user.social.SocialSignOut
 import cat.xlagunas.viv.notification.IosNotificationAccess
 import cat.xlagunas.viv.push.NoPushTokenSource
+import cat.xlagunas.viv.social.NativeGoogle
+import cat.xlagunas.viv.social.NativeSocialSignOut
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
@@ -56,9 +58,11 @@ class IosAppModule {
     @Provides
     fun providePushTokenSource(source: NoPushTokenSource): PushTokenSource = source
 
-    /** There is no Google sign-in yet, so no account to forget. */
     @Provides
-    fun provideSocialSignOut(): SocialSignOut = SocialSignOut { }
+    fun provideSocialSignOut(
+        google: NativeGoogle?,
+        dispatchers: CoroutineDispatchers,
+    ): SocialSignOut = NativeSocialSignOut(google, dispatchers)
 }
 
 /** Without a limit, iOS waits 60 s for a server that says nothing for [silence]. */
