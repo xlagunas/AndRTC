@@ -41,6 +41,7 @@ import cat.xlagunas.test.utils.http.FakeBackend
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
+import cat.xlagunas.user.social.SocialLoginViewModel
 import cat.xlagunas.viv.navigation.NativeNavigation
 import cat.xlagunas.viv.navigation.NativeScreen
 import cat.xlagunas.viv.navigation.Route
@@ -228,7 +229,7 @@ class VivScreensIosTest {
             val times = mutableStateOf(1)
             setContent { key(times.value) { content() } }
             awaitTag("login_username")
-            assertThat(harness.aliveViewModels).containsExactly(LoginViewModel::class)
+            assertThat(harness.aliveViewModels).containsExactlyInAnyOrder(LoginViewModel::class, SocialLoginViewModel::class)
 
             login.onClosed()
             times.value++
@@ -304,7 +305,7 @@ class VivScreensIosTest {
 
             awaitTag("login_username")
             await { !has("logout_button") && !has("search") }
-            assertThat(harness.aliveViewModels).containsExactlyInAnyOrder(LoginViewModel::class)
+            assertThat(harness.aliveViewModels).containsExactlyInAnyOrder(LoginViewModel::class, SocialLoginViewModel::class)
         }
 
     @Test

@@ -41,6 +41,7 @@ import cat.xlagunas.user.profile.ProfileViewModel
 import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.user.social.PendingSocialLogin
 import cat.xlagunas.user.social.SocialApi
+import cat.xlagunas.user.social.SocialLoginViewModel
 import cat.xlagunas.user.social.SocialRepositoryImpl
 import cat.xlagunas.user.social.SocialSignOut
 import cat.xlagunas.viv.home.MainViewModel
@@ -73,6 +74,7 @@ class VivScreensHarness(
         AuthenticationRepositoryImpl(AuthenticationApi(client), userDao, UserConverter(), rule.dispatchers, dataStore, settings)
     private val pushTokens = PushTokenRepositoryImpl(FakePushTokenProvider(), PushTokenApi(client), rule.dispatchers)
     private val social = SocialRepositoryImpl(SocialApi(client), authentication)
+    val pendingSocialLogin = PendingSocialLogin()
     private val loginCompletion = LoginCompletion(authentication, pushTokens, homeEntry, appMessages)
     private val contacts =
         FriendConverter().let { converter ->
@@ -91,7 +93,8 @@ class VivScreensHarness(
         ViewModelFactory(
             mapOf(
                 MainViewModel::class to { MainViewModel(authentication, navigator, homeEntry) },
-                LoginViewModel::class to { LoginViewModel(authentication, loginCompletion, navigator, social, PendingSocialLogin()) },
+                LoginViewModel::class to { LoginViewModel(authentication, loginCompletion, navigator, social, pendingSocialLogin) },
+                SocialLoginViewModel::class to { SocialLoginViewModel(social, pendingSocialLogin, loginCompletion, navigator) },
                 RegisterViewModel::class to { RegisterViewModel(authentication, navigator) },
                 NotificationsViewModel::class to { NotificationsViewModel(homeEntry) },
                 ContactViewModel::class to { ContactViewModel(contacts, dataStore, userDao, navigator, appMessages) },

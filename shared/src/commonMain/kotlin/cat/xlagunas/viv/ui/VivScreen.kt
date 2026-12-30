@@ -40,11 +40,24 @@ fun VivScreen(
             Box {
                 when (route) {
                     Route.Start -> StartHost(viewModel(factory = viewModelFactory), permission)
-                    Route.Login -> LoginHost(viewModel(factory = viewModelFactory), messages)
-                    Route.Registration -> RegisterHost(viewModel(factory = viewModelFactory), messages, onBack)
+                    Route.Login ->
+                        LoginHost(
+                            viewModel(factory = viewModelFactory),
+                            viewModel(factory = viewModelFactory),
+                            messages,
+                            signIn = null,
+                        )
+                    Route.Registration ->
+                        RegisterHost(
+                            viewModel(factory = viewModelFactory),
+                            viewModel(factory = viewModelFactory),
+                            messages,
+                            signIn = null,
+                            onBack,
+                        )
                     Route.Notifications -> NotificationsHost(viewModel(factory = viewModelFactory), permission)
                     Route.Contacts -> ContactsHost(viewModel(factory = viewModelFactory), viewModel(factory = viewModelFactory))
-                    Route.Profile -> ProfileHost(viewModel(factory = viewModelFactory), messages, permission, onBack)
+                    Route.Profile -> ProfileHost(viewModel(factory = viewModelFactory), messages, permission, signIn = null, onBack)
                 }
                 SnackbarHost(messages.hostState, modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
             }
