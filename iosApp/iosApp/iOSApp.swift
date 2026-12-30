@@ -1,3 +1,4 @@
+import GoogleSignIn
 import Shared
 import SwiftUI
 
@@ -16,8 +17,16 @@ struct iOSApp: App {
             websocketUrl: Self.setting("VivWebsocketUrl"),
             debug: debug,
             nativeCalls: IosNativeCalls(),
-            nativeGoogle: nil
+            nativeGoogle: Self.google()
         )
+    }
+
+    private static func google() -> NativeGoogle? {
+        #if E2E
+            E2eGoogle()
+        #else
+            GoogleSettings(clientId: Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String).make()
+        #endif
     }
 
     private static func setting(_ key: String) -> String {
@@ -31,9 +40,12 @@ struct iOSApp: App {
         WindowGroup {
             // Compose handles the safe areas and the keyboard.
             ComposeRoot(viv: viv).ignoresSafeArea()
-            #if DEBUG
-                .onOpenURL(perform: join)
-            #endif
+                .onOpenURL { url in
+                    if GIDSignIn.sharedInstance.handle(url) { return }
+                    #if DEBUG
+                        join(url)
+                    #endif
+                }
         }
     }
 
