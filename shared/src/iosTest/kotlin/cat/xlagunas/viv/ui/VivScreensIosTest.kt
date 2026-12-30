@@ -30,6 +30,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import cat.xlagunas.contact.ui.ContactViewModel
 import cat.xlagunas.contact.ui.add.AddContactViewModel
@@ -38,10 +39,13 @@ import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.registration_successful
 import cat.xlagunas.test.utils.CoreTestRule
 import cat.xlagunas.test.utils.http.FakeBackend
+import cat.xlagunas.test.utils.http.FakeResponse
 import cat.xlagunas.test.utils.http.ok
 import cat.xlagunas.user.login.LoginViewModel
 import cat.xlagunas.user.profile.ProfileViewModel
+import cat.xlagunas.user.social.SocialCredential
 import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialSignIn
 import cat.xlagunas.viv.navigation.NativeNavigation
 import cat.xlagunas.viv.navigation.NativeScreen
 import cat.xlagunas.viv.navigation.Route
@@ -88,33 +92,38 @@ class VivScreensIosTest {
     private val contents = mutableMapOf<UIViewController, @Composable () -> Unit>()
     private val open = mutableStateOf(emptyList<NativeScreen>())
 
-    private fun appTest(test: suspend ComposeUiTest.() -> Unit) =
-        rule.wrap {
-            backend.wrap {
-                harness = VivScreensHarness(backend, rule)
-                backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json"))
-                screens =
-                    ComposeScreens(
-                        viewModelFactory = harness.viewModelFactory,
-                        messages = VivMessages(SnackbarHostState(), rule.testScope),
-                        permission = harness.permission,
-                        voiceOver = voiceOver,
-                        onBack = { route -> rule.testScope.launch { navigation.goBack(from = route) } },
-                        host = { content -> UIViewController().also { contents[it] = content } },
-                    )
-                navigation = NativeNavigation(createScreen = { screens.create(it).tracked() }, screens::onSettled, animated = false)
-                val window = UIWindow(CGRectMake(0.0, 0.0, 390.0, 844.0))
-                window.rootViewController = navigation.controller
-                window.setHidden(false)
-                try {
-                    runComposeUiTest { test() }
-                } finally {
-                    window.setHidden(true)
-                    window.rootViewController = null
-                    harness.close()
-                }
+    private val google = SocialSignIn { SocialCredential("id-token") }
+
+    private fun appTest(
+        signIn: SocialSignIn? = null,
+        test: suspend ComposeUiTest.() -> Unit,
+    ) = rule.wrap {
+        backend.wrap {
+            harness = VivScreensHarness(backend, rule)
+            backend.respondTo("GET", "/contact/list", ok("contact/contact_list.json"))
+            screens =
+                ComposeScreens(
+                    viewModelFactory = harness.viewModelFactory,
+                    messages = VivMessages(SnackbarHostState(), rule.testScope),
+                    permission = harness.permission,
+                    signIn = signIn,
+                    voiceOver = voiceOver,
+                    onBack = { route -> rule.testScope.launch { navigation.goBack(from = route) } },
+                    host = { content -> UIViewController().also { contents[it] = content } },
+                )
+            navigation = NativeNavigation(createScreen = { screens.create(it).tracked() }, screens::onSettled, animated = false)
+            val window = UIWindow(CGRectMake(0.0, 0.0, 390.0, 844.0))
+            window.rootViewController = navigation.controller
+            window.setHidden(false)
+            try {
+                runComposeUiTest { test() }
+            } finally {
+                window.setHidden(true)
+                window.rootViewController = null
+                harness.close()
             }
         }
+    }
 
     /** The same screen, drawn by the test until it is closed. */
     private fun NativeScreen.tracked(): NativeScreen {
@@ -222,6 +231,7 @@ class VivScreensIosTest {
                     viewModelFactory = harness.viewModelFactory,
                     messages = VivMessages(SnackbarHostState(), rule.testScope),
                     permission = harness.permission,
+                    signIn = null,
                     voiceOver = voiceOver,
                     onBack = {},
                     host = { UIViewController().apply { content = it } },
@@ -361,4 +371,86 @@ class VivScreensIosTest {
             waitForIdle()
             assertThat(harness.calledNames).containsExactly("Jordi")
         }
+
+    @Test
+    fun givenNewGoogleUser_whenUsernameChosen_thenContactsWithNothingBehind() =
+        appTest(google) {
+            givenNewGoogleUser()
+            backend.respondTo("POST", "/auth/social/register", ok("user/social_authenticated.json"))
+            backend.respondTo("GET", "/user/", ok("user/user_anna.json"))
+            backend.respondTo("PUT", "/token/", ok())
+            open()
+            tap("login_google")
+            tap("social_create")
+
+            awaitRoutes(Route.Contacts)
+            assertThat(harness.pendingSocialLogin.value.value).isNull()
+        }
+
+    @Test
+    fun givenChooseUsername_whenGoesBack_thenLoginAndTokenForgotten() =
+        appTest(google) {
+            givenNewGoogleUser()
+            open()
+            tap("login_google")
+            tap("social_back")
+
+            awaitRoutes(Route.Login)
+            assertThat(harness.pendingSocialLogin.value.value).isNull()
+        }
+
+    @Test
+    fun givenEmailInUse_whenGoogleTappedOnLogin_thenLoginInLinkingMode() =
+        appTest(google) {
+            givenEmailInUse()
+            open()
+            tap("login_google")
+
+            awaitLinking()
+        }
+
+    @Test
+    fun givenEmailInUse_whenGoogleTappedOnRegister_thenLoginInLinkingMode() =
+        appTest(google) {
+            givenEmailInUse()
+            open()
+            tap("login_create_account")
+            tap("register_google")
+
+            awaitLinking()
+        }
+
+    @Test
+    fun givenChooseUsername_whenHaveAccount_thenLoginInLinkingMode() =
+        appTest(google) {
+            givenNewGoogleUser()
+            open()
+            tap("login_google")
+            tap("social_have_account")
+
+            awaitLinking()
+        }
+
+    private fun ComposeUiTest.tap(tag: String) {
+        awaitTag(tag)
+        onNodeWithTag(tag).performClick()
+    }
+
+    /** The token has to outlive the screen that got it. */
+    private fun ComposeUiTest.awaitLinking() {
+        await { open.value.map { it.route } == listOf(Route.Login) && has("login_cancel_linking") }
+        assertThat(has("login_google")).isFalse()
+        assertThat(harness.pendingSocialLogin.value.value!!.idToken).isEqualTo("id-token")
+    }
+
+    private fun givenNewGoogleUser() {
+        backend.respondTo("POST", "/auth/social/nonce", ok("user/social_nonce.json"))
+        backend.respondTo("POST", "/auth/social", ok("user/social_registration_required.json"))
+    }
+
+    private fun givenEmailInUse() {
+        backend.respondTo("POST", "/auth/social/nonce", ok("user/social_nonce.json"))
+        val body = """{"code":"EMAIL_IN_USE"}"""
+        backend.respondTo("POST", "/auth/social", FakeResponse(code = 409, body = body, json = true))
+    }
 }

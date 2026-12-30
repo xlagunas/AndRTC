@@ -42,6 +42,7 @@ import cat.xlagunas.user.register.RegisterViewModel
 import cat.xlagunas.user.social.PendingSocialLogin
 import cat.xlagunas.user.social.SocialApi
 import cat.xlagunas.user.social.SocialLoginViewModel
+import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.user.social.SocialRepositoryImpl
 import cat.xlagunas.user.social.SocialSignOut
 import cat.xlagunas.viv.home.MainViewModel
@@ -95,6 +96,7 @@ class VivScreensHarness(
                 MainViewModel::class to { MainViewModel(authentication, navigator, homeEntry) },
                 LoginViewModel::class to { LoginViewModel(authentication, loginCompletion, navigator, social, pendingSocialLogin) },
                 SocialLoginViewModel::class to { SocialLoginViewModel(social, pendingSocialLogin, loginCompletion, navigator) },
+                SocialRegisterViewModel::class to { SocialRegisterViewModel(social, pendingSocialLogin, loginCompletion, navigator) },
                 RegisterViewModel::class to { RegisterViewModel(authentication, navigator) },
                 NotificationsViewModel::class to { NotificationsViewModel(homeEntry) },
                 ContactViewModel::class to { ContactViewModel(contacts, dataStore, userDao, navigator, appMessages) },

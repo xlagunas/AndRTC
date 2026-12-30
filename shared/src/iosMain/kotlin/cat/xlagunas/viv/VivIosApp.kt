@@ -58,6 +58,7 @@ class VivIosApp(
                 viewModelFactory = graph.viewModelFactory,
                 messages = VivMessages(SnackbarHostState(), scope),
                 permission = notificationAccess,
+                signIn = null,
                 voiceOver = voiceOverState(),
                 onBack = { route -> scope.launch { navigation.goBack(from = route) } },
             )

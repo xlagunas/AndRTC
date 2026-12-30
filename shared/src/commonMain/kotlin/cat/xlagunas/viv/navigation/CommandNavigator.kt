@@ -2,12 +2,9 @@ package cat.xlagunas.viv.navigation
 
 import cat.xlagunas.core.navigation.Navigator
 import cat.xlagunas.viv.call.CallLauncher
-import co.touchlab.kermit.Logger
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
-
-private val log = Logger.withTag("CommandNavigator")
 
 sealed interface NavCommand {
     val route: Route
@@ -43,8 +40,7 @@ class CommandNavigator(private val callLauncher: CallLauncher) : Navigator {
 
     override fun navigateToRegistration() = send(NavCommand.Push(Route.Registration))
 
-    // The shared screens offer no Google sign-in yet, the only way to that screen.
-    override fun navigateToSocialRegistration() = log.w("Ignoring the social registration: there is no Google sign-in here")
+    override fun navigateToSocialRegistration() = send(NavCommand.Push(Route.SocialRegistration))
 
     private fun send(command: NavCommand) {
         channel.trySend(command)

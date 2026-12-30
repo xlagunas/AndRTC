@@ -34,6 +34,7 @@ import cat.xlagunas.designsystem.components.VivMessages
 import cat.xlagunas.designsystem.theme.VivTheme
 import cat.xlagunas.resources.Res
 import cat.xlagunas.resources.error_authentication
+import cat.xlagunas.resources.error_unknown
 import cat.xlagunas.resources.logout_error
 import cat.xlagunas.resources.registration_successful
 import cat.xlagunas.resources.retry
@@ -55,9 +56,11 @@ import cat.xlagunas.user.notifications.NotificationsHost
 import cat.xlagunas.user.profile.ProfileHost
 import cat.xlagunas.user.register.RegisterHost
 import cat.xlagunas.user.social.SocialCredential
+import cat.xlagunas.user.social.SocialRegisterHost
 import cat.xlagunas.user.social.SocialSignIn
 import cat.xlagunas.user.social.SocialSignInException
 import cat.xlagunas.user.social.SocialSignInFailure
+import cat.xlagunas.user.social.SocialSuggestion
 import kotlinx.coroutines.CompletableDeferred
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
@@ -439,6 +442,58 @@ class HostsIosTest {
 
             awaitText(getString(Res.string.social_identity_in_use))
         }
+
+    @Test
+    fun givenNothingPending_whenSocialRegisterShown_thenBackToLogin() =
+        hostTest {
+            showSocialRegister()
+
+            awaitNavigation()
+            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToLogin)
+        }
+
+    @Test
+    fun givenServerError_whenCreateTapped_thenMessageShownOnce() =
+        hostTest {
+            givenRegistrationPending()
+            backend.respondTo("POST", "/auth/social/register", httpError(500))
+            val error = getString(Res.string.error_unknown)
+            showSocialRegister()
+
+            onNodeWithTag("social_create").performScrollTo().performClick()
+
+            awaitText(error)
+            waitUntil(timeoutMillis = 20_000) { count(error) == 0 }
+            waitForIdle()
+            assertThat(count(error)).isEqualTo(0)
+            assertThat(harness.navigator.calls.values).isEqualTo(emptyList())
+        }
+
+    @Test
+    fun givenExpiredToken_whenCreateTapped_thenGoogleIsAskedAgainAndRegistered() =
+        hostTest {
+            givenGoogleKnowsTheUser()
+            givenRegistrationPending()
+            backend.respondTo("POST", "/auth/social/register", expiredToken())
+            showSocialRegister()
+
+            onNodeWithTag("social_create").performScrollTo().performClick()
+
+            awaitNavigation()
+            assertThat(google.nonces).containsExactly("nonce-1")
+            assertThat(harness.navigator.calls.values).containsExactly(NavigationCall.ToContacts)
+        }
+
+    private fun ComposeUiTest.showSocialRegister() {
+        val viewModel = harness.socialRegisterViewModel()
+        show { SocialRegisterHost(viewModel, it, google, onBack = {}) }
+    }
+
+    private fun givenRegistrationPending() =
+        harness.pendingSocialLogin.startRegistration(
+            "old-token",
+            SocialSuggestion("anna", "Anna", "Puig", "anna@example.com", null),
+        )
 
     private fun ComposeUiTest.showLogin(signIn: SocialSignIn?) {
         val viewModel = harness.loginViewModel()
