@@ -7,7 +7,7 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Includes
 import dev.zacsweers.metro.Provides
 
-@DependencyGraph(bindingContainers = [ConferenceModule::class, ConferenceBindingsModule::class])
+@DependencyGraph(bindingContainers = [ConferenceCommonModule::class, ConferenceModule::class, ConferenceBindingsModule::class])
 @Feature
 interface ConferenceComponent {
     fun inject(activity: ConferenceActivity)

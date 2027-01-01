@@ -75,8 +75,9 @@ so the design keeps the UI replaceable with as few changes as possible.
      ViewModels · states · Navigator · repositories · database (shared)
 ```
 
-- **`iosApp/`**: the Xcode project. Swift Package Manager brings WebRTC (webrtc-sdk, the same version as
-  `webrtc` in the version catalog) and the Socket.IO client.
+- **`iosApp/`**: the Xcode project. Swift Package Manager brings WebRTC (webrtc-sdk, the same WebRTC milestone as
+  `webrtc` in the version catalog, but 150.7871.01: the iOS build of the Android one is ten times bigger) and the
+  Socket.IO client.
 - **`shared`** (new KMP module) **(call)**: builds the single framework the app links. `commonMain` has the Compose
   root and the start logic now in `app`'s `MainViewModel`; `iosMain` has the iOS Metro graph. Gradle module
   `app` keeps the Android graph.
@@ -147,8 +148,9 @@ fluidity check passes. The iOS flows (13 with the back swipe) and the 16 Android
 owner's iPhone everything is fluid except the cold launch, which is slightly over the limits: see `docs/ios-fluidity.md`.
 
 ### 2. Calling
-Starts with a throwaway test of WebRTC video under Compose controls on a real iPhone, because this is the
-biggest risk and the simulator has no camera. Then: `CallVideo` without Compose, Socket.IO, `PeerEngine`, audio
+Started with a throwaway test of WebRTC video under Compose controls on a real iPhone, because this was the
+biggest risk. It passed on 2026-12-25 (`docs/ios-fluidity.md`), so the call screen is the shared Compose one. Then,
+with the plan `docs/superpowers/plans/2026-12-25-ios-calls.md`: `CallVideo` without Compose, Socket.IO, `PeerEngine`, audio
 session (speaker, interruptions, Bluetooth), camera and microphone permissions, the call screen.
 
 *Done when* iPhone and Android connect with both apps open, in both directions, on the same Wi-Fi and with
@@ -194,7 +196,7 @@ Measured in **release builds on a physical iPhone** with Instruments; debug buil
 | When | What | If it fails |
 |---|---|---|
 | End of phase 1 | Forward and back between screens, slow and fast back swipes, contact list scroll while data and pictures load | The Compose navigation failed on 2026-12-25, so `UINavigationController` is now behind `Navigator`. With it, all of this passes; only the cold launch is over the limits (`docs/ios-fluidity.md`) |
-| Start of phase 2 | Real video with controls appearing and disappearing | Optimise, then the call screen in SwiftUI |
+| Start of phase 2 | Real video with controls appearing and disappearing | Passed on 2026-12-25 with a prototype. A real call is measured at the end of phase 2; if it fails, optimise, then the call screen in SwiftUI |
 
 - Target: no visible hitches at 60 Hz, and 120 Hz on Pro iPhones (needs an `Info.plist` key).
 - Video frames never go through Kotlin: WebRTC's Metal view is embedded as a native view.

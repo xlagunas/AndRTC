@@ -3,7 +3,6 @@ package cat.xlagunas.conference.data
 import cat.xlagunas.call.IceServer
 import cat.xlagunas.conference.data.MediaDataSourceImp.Companion.STREAM_ID
 import cat.xlagunas.conference.domain.LocalAudio
-import cat.xlagunas.conference.domain.LocalMedia
 import cat.xlagunas.conference.domain.LocalVideo
 import cat.xlagunas.conference.domain.MediaRequest
 import cat.xlagunas.conference.domain.PeerStatus
@@ -56,9 +55,12 @@ private class WebRtcPeer(
     private val peerId: String,
     private val connection: PeerConnection,
 ) : Peer {
-    override fun send(media: LocalMedia<LocalVideo, LocalAudio>) {
-        media.video?.let { connection.addTrack((it as CameraVideo).track, listOf(STREAM_ID)) }
-        media.audio?.let { connection.addTrack((it as MicrophoneAudio).track, listOf(STREAM_ID)) }
+    override fun send(
+        video: LocalVideo?,
+        audio: LocalAudio?,
+    ) {
+        video?.let { connection.addTrack((it as CameraVideo).track, listOf(STREAM_ID)) }
+        audio?.let { connection.addTrack((it as MicrophoneAudio).track, listOf(STREAM_ID)) }
     }
 
     override fun showVideoOn(video: RemoteVideo) {

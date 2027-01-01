@@ -2,6 +2,8 @@ package cat.xlagunas.viv.di
 
 import androidx.lifecycle.ViewModelProvider
 import app.cash.sqldelight.db.SqlDriver
+import cat.xlagunas.call.CallDataModule
+import cat.xlagunas.conference.di.IosConferenceDependencies
 import cat.xlagunas.contact.di.ContactModule
 import cat.xlagunas.core.message.AppMessages
 import cat.xlagunas.core.navigation.Navigator
@@ -25,10 +27,11 @@ import dev.zacsweers.metro.Provides
         UserModule::class,
         ContactModule::class,
         PushModule::class,
+        CallDataModule::class,
         IosAppModule::class,
     ],
 )
-interface IosAppGraph {
+interface IosAppGraph : IosConferenceDependencies {
     val viewModelFactory: ViewModelProvider.Factory
     val appMessages: AppMessages
     val authDataStore: AuthDataStore

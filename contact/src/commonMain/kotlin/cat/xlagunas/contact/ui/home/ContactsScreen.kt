@@ -49,7 +49,6 @@ import cat.xlagunas.resources.app_name
 import cat.xlagunas.resources.contacts_accept
 import cat.xlagunas.resources.contacts_add_contact
 import cat.xlagunas.resources.contacts_call_description
-import cat.xlagunas.resources.contacts_calls_unavailable
 import cat.xlagunas.resources.contacts_empty_action
 import cat.xlagunas.resources.contacts_empty_message
 import cat.xlagunas.resources.contacts_empty_title
@@ -186,7 +185,6 @@ private fun AppMessageSnackbar(
             is AppMessage.WelcomeBack -> stringResource(Res.string.contacts_welcome_back, message.username)
             AppMessage.GoogleLinked -> stringResource(Res.string.social_linked)
             AppMessage.GoogleNotLinked -> stringResource(Res.string.social_not_linked)
-            AppMessage.CallsUnavailable -> stringResource(Res.string.contacts_calls_unavailable)
         }
     val currentOnMessageShown by rememberUpdatedState(onMessageShown)
     LaunchedEffect(message) {

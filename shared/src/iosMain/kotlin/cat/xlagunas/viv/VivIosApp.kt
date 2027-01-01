@@ -1,12 +1,15 @@
 package cat.xlagunas.viv
 
 import androidx.compose.material3.SnackbarHostState
+import cat.xlagunas.conference.ConferenceSettings
+import cat.xlagunas.conference.IosCall
+import cat.xlagunas.conference.IosCallPermissions
+import cat.xlagunas.conference.di.NativeCalls
 import cat.xlagunas.core.persistence.db.iosSqlDriver
 import cat.xlagunas.designsystem.components.VivMessages
 import cat.xlagunas.designsystem.platform.useScreenPositionsForDragVelocity
 import cat.xlagunas.designsystem.platform.vivBackgroundColor
-import cat.xlagunas.viv.call.CallLauncher
-import cat.xlagunas.viv.call.CallsUnavailable
+import cat.xlagunas.viv.call.IosCallLauncher
 import cat.xlagunas.viv.di.IosAppGraph
 import cat.xlagunas.viv.logging.configureLogging
 import cat.xlagunas.viv.navigation.CommandNavigator
@@ -17,22 +20,28 @@ import cat.xlagunas.viv.ui.voiceOverState
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
 
 /** The app that the Xcode project shows. Create one per process: it owns the database and the session. */
 class VivIosApp(
     baseUrl: String,
+    websocketUrl: String,
     debug: Boolean,
+    nativeCalls: NativeCalls,
 ) {
     private val notificationAccess = IosNotificationAccess()
 
-    // The graph needs the navigator, and calling needs the graph: the launcher looks it up when it is used.
-    private val navigator =
-        CommandNavigator(
-            CallLauncher { contactId, contactName, contactUsername, contactImageUrl ->
-                CallsUnavailable(graph.appMessages).start(contactId, contactName, contactUsername, contactImageUrl)
+    // The graph needs the navigator, and calling needs the graph and the navigation: both are looked up when used.
+    private val calls =
+        IosCallLauncher(
+            presenter = { navigation.controller },
+            createCall = { target, onClosed ->
+                IosCall(target, graph, ConferenceSettings(websocketUrl), nativeCalls, IosCallPermissions(), onClosed)
             },
+            keepAwake = { UIApplication.sharedApplication.idleTimerDisabled = it },
         )
+    private val navigator = CommandNavigator(calls)
     private val graph: IosAppGraph by lazy {
         createGraphFactory<IosAppGraph.Factory>().create(navigator, notificationAccess, iosSqlDriver("viv.db"), baseUrl)
     }
@@ -59,4 +68,7 @@ class VivIosApp(
 
     /** Always the same one, because the app has a single stack of screens. */
     fun viewController(): UIViewController = navigation.controller
+
+    /** Joins a call from its room, without waiting for the push that would announce it. */
+    fun joinRoom(roomId: String) = calls.join(roomId)
 }

@@ -77,12 +77,21 @@ jobs:
           :conference:compileKotlinIosArm64 :conference:iosSimulatorArm64Test
           :shared:compileKotlinIosArm64 :shared:iosSimulatorArm64Test
 
-      # The tests do not link the Shared framework or compile the Swift code.
-      - name: Build the app for the simulator
-        if: ${{ !cancelled() }} # also when a test fails, to report both
-        run: >-
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration E2E
-          -sdk iphonesimulator -derivedDataPath iosApp/build build
+      - name: Cache the Swift packages
+        if: ${{ !cancelled() }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: iosApp/build/SourcePackages
+          key: swift-packages-${{ runner.os }}-${{ hashFiles('iosApp/**/Package.resolved', 'iosApp/Packages/**') }}
+
+      # The tests above do not link the Shared framework or compile the Swift code. These run inside the app and
+      # connect real calls. The ones that need a signaling server are skipped.
+      - name: Build the app and run its tests on the simulator
+        if: ${{ !cancelled() }} # also when a test above fails, to report both
+        run: |
+          simulator=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id=$simulator" \
+            -derivedDataPath iosApp/build -resultBundlePath iosApp/build/tests.xcresult
 
       - name: Upload test reports
         if: failure()
@@ -92,4 +101,5 @@ jobs:
           path: |
             **/build/reports/tests/
             **/build/test-results/
+            iosApp/build/tests.xcresult
           retention-days: 7

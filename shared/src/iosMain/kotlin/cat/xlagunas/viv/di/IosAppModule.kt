@@ -22,7 +22,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.plugins.HttpTimeout
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -33,8 +32,13 @@ class IosAppModule {
     @SingleIn(AppScope::class)
     fun provideKeyValueStore(): KeyValueStore = UserDefaultsKeyValueStore("cat.xlagunas.viv.preferences")
 
+    /**
+     * Not `Dispatchers.IO`: its idle threads (kotlinx.coroutines 1.9) keep what they last ran, such as a whole finished
+     * call. On iOS, `Default` is a queue of the system, which adds threads when some are blocked.
+     */
     @Provides
-    fun provideCoroutineDispatchers(): CoroutineDispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default)
+    fun provideCoroutineDispatchers(): CoroutineDispatchers =
+        CoroutineDispatchers(io = Dispatchers.Default, main = Dispatchers.Main, default = Dispatchers.Default)
 
     @Provides
     @SingleIn(AppScope::class)
