@@ -48,13 +48,12 @@ class CommandNavigatorTest {
         }
 
     @Test
-    fun givenSocialRegistration_whenNavigating_thenNothingIsSent() =
+    fun givenSocialRegistration_whenNavigating_thenItIsPushed() =
         runTest {
             navigator.commands.test {
                 navigator.navigateToSocialRegistration()
-                navigator.navigateToContacts()
 
-                assertThat(awaitItem()).isEqualTo(NavCommand.Root(Route.Contacts))
+                assertThat(awaitItem()).isEqualTo(NavCommand.Push(Route.SocialRegistration))
             }
         }
 

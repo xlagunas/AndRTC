@@ -15,6 +15,8 @@ import cat.xlagunas.viv.logging.configureLogging
 import cat.xlagunas.viv.navigation.CommandNavigator
 import cat.xlagunas.viv.navigation.NativeNavigation
 import cat.xlagunas.viv.notification.IosNotificationAccess
+import cat.xlagunas.viv.social.NativeGoogle
+import cat.xlagunas.viv.social.NativeSocialSignIn
 import cat.xlagunas.viv.ui.ComposeScreens
 import cat.xlagunas.viv.ui.voiceOverState
 import dev.zacsweers.metro.createGraphFactory
@@ -29,6 +31,8 @@ class VivIosApp(
     websocketUrl: String,
     debug: Boolean,
     nativeCalls: NativeCalls,
+    /** Null hides everything about Google. */
+    nativeGoogle: NativeGoogle?,
 ) {
     private val notificationAccess = IosNotificationAccess()
 
@@ -43,7 +47,7 @@ class VivIosApp(
         )
     private val navigator = CommandNavigator(calls)
     private val graph: IosAppGraph by lazy {
-        createGraphFactory<IosAppGraph.Factory>().create(navigator, notificationAccess, iosSqlDriver("viv.db"), baseUrl)
+        createGraphFactory<IosAppGraph.Factory>().create(navigator, notificationAccess, iosSqlDriver("viv.db"), baseUrl, nativeGoogle)
     }
 
     init {
@@ -58,6 +62,7 @@ class VivIosApp(
                 viewModelFactory = graph.viewModelFactory,
                 messages = VivMessages(SnackbarHostState(), scope),
                 permission = notificationAccess,
+                signIn = nativeGoogle?.let { NativeSocialSignIn(it, graph.dispatchers) { screenInFront() } },
                 voiceOver = voiceOverState(),
                 onBack = { route -> scope.launch { navigation.goBack(from = route) } },
             )
@@ -65,6 +70,9 @@ class VivIosApp(
             scope.launch { navigator.commands.collect(native::execute) }
         }
     }
+
+    private fun screenInFront(): UIViewController =
+        generateSequence<UIViewController>(navigation.controller) { it.presentedViewController }.last()
 
     /** Always the same one, because the app has a single stack of screens. */
     fun viewController(): UIViewController = navigation.controller

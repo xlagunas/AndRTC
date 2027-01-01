@@ -20,6 +20,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import cat.xlagunas.core.notification.NotificationPermission
 import cat.xlagunas.designsystem.components.VivMessages
+import cat.xlagunas.user.social.SocialSignIn
 import cat.xlagunas.viv.navigation.NativeScreen
 import cat.xlagunas.viv.navigation.Route
 import platform.UIKit.UIViewController
@@ -32,6 +33,7 @@ class ComposeScreens(
     private val viewModelFactory: ViewModelProvider.Factory,
     private val messages: VivMessages,
     private val permission: NotificationPermission,
+    private val signIn: SocialSignIn?,
     private val voiceOver: State<Boolean>,
     private val onBack: (Route) -> Unit,
     private val host: (content: @Composable () -> Unit) -> UIViewController = { ComposeUIViewController(content = it) },
@@ -51,6 +53,7 @@ class ComposeScreens(
                             viewModelFactory,
                             messages,
                             permission,
+                            signIn,
                             onBack = { onBack(route) },
                             modifier = Modifier.semantics { this[Transitions] = transitions.intValue },
                         )

@@ -27,16 +27,22 @@ import cat.xlagunas.user.social.SocialLoginViewModel
 import cat.xlagunas.user.social.SocialRegisterViewModel
 import cat.xlagunas.viv.home.MainViewModel
 import cat.xlagunas.viv.notification.IosNotificationAccess
+import cat.xlagunas.viv.social.NativeGoogle
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import platform.UIKit.UIViewController
 import kotlin.reflect.KClass
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 class IosAppGraphTest {
     private val rule = CoreTestRule()
     private val navigator = RecordingNavigator()
     private val store = ViewModelStore()
+    private val google = CountingGoogle()
     private lateinit var graph: IosAppGraph
 
     private fun graphTest(test: () -> Unit) =
@@ -44,7 +50,7 @@ class IosAppGraphTest {
             val driver = iosSqlDriver(null)
             graph =
                 createGraphFactory<IosAppGraph.Factory>()
-                    .create(navigator, IosNotificationAccess(), driver, "http://localhost:1")
+                    .create(navigator, IosNotificationAccess(), driver, "http://localhost:1", google)
             graph.keyValueStore.clear()
             try {
                 test()
@@ -85,6 +91,33 @@ class IosAppGraphTest {
             }
             assertThat(graph.appMessages).isSameInstanceAs(graph.appMessages)
         }
+
+    @Test
+    fun givenGoogle_whenLogout_thenItsAccountIsForgotten() =
+        graphTest {
+            graph.authDataStore.insertAuthToken("token-123")
+
+            viewModel(ProfileViewModel::class).logout()
+
+            assertThat(navigator.calls.awaitCount(1)).containsExactly(NavigationCall.ToLogin)
+            runBlocking { withTimeout(5.seconds) { google.signedOut.await() } }
+        }
+
+    private class CountingGoogle : NativeGoogle {
+        val signedOut = CompletableDeferred<Unit>()
+
+        override fun signIn(
+            nonce: String,
+            presenter: UIViewController,
+            onToken: (String) -> Unit,
+            onCancelled: () -> Unit,
+            onFailed: () -> Unit,
+        ) = error("Nobody signs in here")
+
+        override fun signOut() {
+            signedOut.complete(Unit)
+        }
+    }
 
     // The iPhone has no push token yet, and that must not keep anybody logged in.
     @Test

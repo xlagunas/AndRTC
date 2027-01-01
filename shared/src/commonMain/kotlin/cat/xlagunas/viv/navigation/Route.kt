@@ -9,6 +9,9 @@ sealed interface Route {
 
     data object Registration : Route
 
+    /** "Choose your username", for a Google user without an account. */
+    data object SocialRegistration : Route
+
     data object Notifications : Route
 
     data object Contacts : Route

@@ -1,4 +1,6 @@
 appId: dev.xlagunas.viv.e2e.dev
+tags:
+  - ios
 ---
 # Order matters: clearState kills the previous app process, then the scenario is selected,
 # then the app launches against a freshly selected backend state.
@@ -12,10 +14,7 @@ appId: dev.xlagunas.viv.e2e.dev
 # The e2e build signs in with a fake Google that needs no account.
 - tapOn:
     id: login_google
-- extendedWaitUntil:
-    visible:
-      id: search
-    timeout: 10000
+- runFlow: ../subflows/enter_home.yaml
 - assertVisible: "Welcome back, anna"
 - runScript:
     file: ../scripts/assert_request.js
